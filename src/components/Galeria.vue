@@ -1,0 +1,68 @@
+<script setup>
+import { reactive, watch, onMounted, onBeforeUnmount } from 'vue'
+import { buscarFotos, photoQuery, googleImagens } from '../lib/fotos.js'
+import { ui } from '../store.js'
+
+const ph = reactive({ query: '', loading: false, error: '', list: [], idx: 0, extract: '', wiki: '' })
+
+watch(() => ui.fotoItem, async item => {
+  if (!item) return
+  Object.assign(ph, { query: photoQuery(item), list: [], idx: 0, extract: '', wiki: '', error: '', loading: true })
+  try {
+    const res = await buscarFotos(item)
+    if (ui.fotoItem === item) Object.assign(ph, res)
+  } catch (e) { ph.error = e.message || 'erro' }
+  ph.loading = false
+})
+
+const close = () => { ui.fotoItem = null }
+const next = () => { if (ph.list.length) ph.idx = (ph.idx + 1) % ph.list.length }
+const prev = () => { if (ph.list.length) ph.idx = (ph.idx + ph.list.length - 1) % ph.list.length }
+
+function onKey(e) {
+  if (!ui.fotoItem) return
+  if (e.key === 'Escape') close()
+  if (e.key === 'ArrowRight') next()
+  if (e.key === 'ArrowLeft') prev()
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+// deslizar o dedo para trocar de foto
+let x0 = null
+const touchStart = e => { x0 = e.changedTouches[0].clientX }
+function touchEnd(e) {
+  if (x0 === null) return
+  const dx = e.changedTouches[0].clientX - x0
+  x0 = null
+  if (Math.abs(dx) > 40) (dx < 0 ? next : prev)()
+}
+</script>
+
+<template>
+  <div class="modal" v-if="ui.fotoItem" @click.self="close">
+    <div class="box phbox">
+      <div class="phhead">
+        <h3>{{ ui.fotoItem.name }}</h3>
+        <button class="x" @click="close" aria-label="Fechar">×</button>
+      </div>
+      <div class="count">Fotos do Wikimedia Commons / Wikipédia (licenças livres) · busca: “{{ ph.query }}”</div>
+      <div v-if="ph.loading" class="count">Buscando fotos…</div>
+      <div v-else-if="ph.error" class="count">Não consegui buscar as fotos ({{ ph.error }}). <a :href="googleImagens(ui.fotoItem)" target="_blank" rel="noopener">Abrir no Google Imagens ↗</a></div>
+      <div v-else-if="!ph.list.length" class="count">Nenhuma foto encontrada. <a :href="googleImagens(ui.fotoItem)" target="_blank" rel="noopener">Abrir no Google Imagens ↗</a></div>
+      <template v-else>
+        <div class="phbig" @touchstart.passive="touchStart" @touchend="touchEnd">
+          <button class="nav" @click="prev" aria-label="Anterior">‹</button>
+          <img :src="ph.list[ph.idx].big" :alt="ph.list[ph.idx].title">
+          <button class="nav" @click="next" aria-label="Próxima">›</button>
+        </div>
+        <div class="count phcap">
+          {{ ph.idx + 1 }}/{{ ph.list.length }} · <a :href="ph.list[ph.idx].page" target="_blank" rel="noopener">{{ ph.list[ph.idx].title }}</a>
+          <span v-if="ph.list[ph.idx].artist">· {{ ph.list[ph.idx].artist }}</span>
+        </div>
+        <div class="phgrid"><img v-for="(f, k) in ph.list" :key="k" :src="f.thumb" :class="{ on: k === ph.idx }" @click="ph.idx = k" loading="lazy" :alt="f.title"></div>
+      </template>
+      <p v-if="ph.extract" class="phext">{{ ph.extract }} <a v-if="ph.wiki" :href="ph.wiki" target="_blank" rel="noopener">Wikipédia ↗</a></p>
+    </div>
+  </div>
+</template>
