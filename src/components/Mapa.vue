@@ -1,20 +1,27 @@
 <script setup>
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import L from 'leaflet'
-import Detalhe from './Detalhe.vue'
+import { Layers, LocateFixed, MapPin } from 'lucide-vue-next'
+import Ficha from './Ficha.vue'
 import { HOTEL, OSM_TILES, OSM_ATTRIBUTION } from '../lib/constantes.js'
-import { plan, byId, stats, usage, filtered, ui, color, sel, select } from '../store.js'
+import { useGeolocalizacao } from '../lib/useGeolocalizacao.js'
+import { plan, byId, stats, usage, filtered, ui, color, sel, abrirFicha, notify } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 
-const props = defineProps({ visible: { type: Boolean, default: true } })
+// paddingInferior: altura (px) coberta pela folha no celular, descontada ao enquadrar
+const props = defineProps({ visible: { type: Boolean, default: true }, paddingInferior: { type: Number, default: 0 } })
 const el = ref(null)
+const camadas = ref(false)
 const isFile = location.protocol === 'file:'
+const LARGURA_FICHA = 370 // painel da ficha no PC (360 + margem)
 
-let map, layerCat, layerPlan, pendingFit = false
+let map, layerCat, layerPlan, layerEu, pendingFit = false
 const routeCache = {}
 
-const pinIcon = (n, c, size = 24) => L.divIcon({
-  className: '', html: `<div class="pin" style="background:${c};width:${size}px;height:${size}px">${n}</div>`,
+const BED_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>'
+
+const pinIcon = (n, c, size, selecionado) => L.divIcon({
+  className: '', html: `<div class="pin${selecionado ? ' sel' : ''}" style="background:${c};width:${size}px;height:${size}px">${n}</div>`,
   iconSize: [size, size], iconAnchor: [size / 2, size / 2],
 })
 
@@ -30,6 +37,17 @@ async function streetLine(a, b) {
 }
 
 const hasSize = () => { const s = map.getSize(); return s.x > 0 && s.y > 0 }
+const fichaNoPainel = () => !isMobile.value && ui.ficha
+
+// Centraliza um ponto na área visível (fora do painel da ficha no PC e acima da folha no celular)
+function centralizar(lat, lng) {
+  if (!map || !hasSize()) return
+  const z = map.getZoom()
+  const dx = fichaNoPainel() ? LARGURA_FICHA / 2 : 0
+  const dy = props.paddingInferior / 2
+  const p = map.project([lat, lng], z).subtract([dx, -dy])
+  map.panTo(map.unproject(p, z))
+}
 
 let drawToken = 0
 async function draw(fit) {
@@ -38,22 +56,24 @@ async function draw(fit) {
   layerCat.clearLayers(); layerPlan.clearLayers()
   const planned = usage.value
   const all = ui.active === 'all'
+  const fichaLocal = ui.ficha?.localId
 
-  if (ui.showCatalog) filtered.value.forEach(i => {
+  if (ui.mapa.mostrarCatalogo) filtered.value.forEach(i => {
     if (planned[i.id] && all) return
-    L.circleMarker([i.lat, i.lng], { radius: i.id === ui.selId ? 8 : 5, color: '#fff', weight: 1, fillColor: planned[i.id] ? '#9ca3af' : '#374151', fillOpacity: 0.75 })
-      .bindTooltip(i.name + ' ' + i.flags.join(''))
-      .on('click', () => select(i.id))
+    L.circleMarker([i.lat, i.lng], { className: 'cat-dot', radius: i.id === fichaLocal ? 8 : 5, color: '#fff', weight: 1, fillColor: planned[i.id] ? '#9ca3af' : '#374151', fillOpacity: 0.8 })
+      .bindTooltip(i.name)
+      .on('click', () => abrirFicha(i.id))
       .addTo(layerCat)
   })
 
   L.marker([HOTEL.lat, HOTEL.lng], {
-    icon: L.divIcon({ className: '', html: '<div class="hotelpin" style="width:26px;height:26px">🏨</div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
-    zIndexOffset: 1000,
+    icon: L.divIcon({ className: '', html: `<div class="pin-hotel">${BED_SVG}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }),
+    zIndexOffset: 1000, title: 'Hotel New Yorker',
   }).bindTooltip('Hotel New Yorker').addTo(layerPlan)
 
   const bounds = [[HOTEL.lat, HOTEL.lng]]
   const idxs = all ? plan.days.map((_, i) => i) : [ui.active]
+  let fichaVisivel = false
   for (const i of idxs) {
     const d = plan.days[i]; if (!d) continue
     const pts = [HOTEL, ...d.stops.map(s => byId[s.id])]
@@ -63,7 +83,7 @@ async function draw(fit) {
       const a = pts[k], b = pts[k + 1]
       const lg = k < d.stops.length ? stats.value[i].legs[k] : stats.value[i].backLeg
       let line = [[a.lat, a.lng], [b.lat, b.lng]]
-      if (ui.streetRoutes && lg.mode === 'walk') {
+      if (ui.mapa.trajetoRuas && lg.mode === 'walk') {
         const s = await streetLine(a, b)
         if (token !== drawToken) return
         if (s) line = s
@@ -74,53 +94,100 @@ async function draw(fit) {
     d.stops.forEach((s, k) => {
       const p = byId[s.id]
       bounds.push([p.lat, p.lng])
-      L.marker([p.lat, p.lng], { icon: pinIcon(k + 1, c, all ? 20 : 26), zIndexOffset: 500 })
+      const selecionado = ui.ficha && (ui.ficha.stopUid ? ui.ficha.stopUid === s.uid : ui.ficha.localId === s.id)
+      if (ui.ficha?.localId === s.id) fichaVisivel = true
+      L.marker([p.lat, p.lng], { icon: pinIcon(k + 1, c, all ? 20 : 24, selecionado), zIndexOffset: selecionado ? 900 : 500 })
         .bindTooltip(`${d.date} · ${k + 1}. ${p.name}<br>${stats.value[i].times[k]}`)
-        .on('click', () => select(p.id))
+        .on('click', () => abrirFicha(p.id, s.uid))
         .addTo(layerPlan)
     })
   }
 
+  // local aberto na ficha que não está no dia exibido: pin próprio
+  if (fichaLocal && !fichaVisivel && byId[fichaLocal]) {
+    const p = byId[fichaLocal]
+    L.marker([p.lat, p.lng], {
+      icon: L.divIcon({ className: '', html: '<div class="pin-local"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }),
+      zIndexOffset: 950,
+    }).bindTooltip(p.name).addTo(layerPlan)
+  }
+
   if (fit) {
-    // mapa escondido (aba de outra tela no celular): enquadra quando aparecer
+    // mapa escondido (outra aba no celular): enquadra quando aparecer
     if (!hasSize()) { pendingFit = true; return }
     pendingFit = false
-    if (bounds.length > 1) map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 })
+    const pad = { paddingTopLeft: [fichaNoPainel() ? LARGURA_FICHA + 20 : 50, 50], paddingBottomRight: [50, 50 + props.paddingInferior], maxZoom: 15 }
+    if (bounds.length > 1) map.fitBounds(bounds, pad)
     else map.setView([HOTEL.lat, HOTEL.lng], 13)
   }
 }
 
+// ---------- minha localização ----------
+const geo = useGeolocalizacao()
+function botaoLocalizacao() {
+  if (!geo.ativo.value) geo.ligar()
+  else if (geo.posicao.value) centralizar(geo.posicao.value.lat, geo.posicao.value.lng)
+}
+let primeiraPosicao = true
+watch(geo.posicao, p => {
+  if (!map) return
+  layerEu.clearLayers()
+  if (!p) { primeiraPosicao = true; return } // rastreio parado: some o ponto; ao religar, recentraliza
+  L.circle([p.lat, p.lng], { radius: p.precisao, className: 'eu-precisao', color: '#2563eb', weight: 1, fillOpacity: 0.12 }).addTo(layerEu)
+  L.circleMarker([p.lat, p.lng], { className: 'eu-ponto', radius: 7, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(layerEu)
+  if (primeiraPosicao) { primeiraPosicao = false; centralizar(p.lat, p.lng) }
+})
+// avisa uma vez por falha (sem repetir a cada tentativa do GPS)
+let avisou = false
+watch(geo.erro, e => { if (e && !avisou) { avisou = true; notify('Localização indisponível') } else if (!e) avisou = false })
+const aoOcultar = () => { if (document.visibilityState === 'hidden') geo.desligar() }
+
 onMounted(() => {
-  map = L.map(el.value, { zoomControl: true }).setView([40.75, -73.98], 12)
+  map = L.map(el.value, { zoomControl: false }).setView([40.75, -73.98], 12)
+  L.control.zoom({ position: 'topright' }).addTo(map) // à esquerda ficaria sob a ficha
   // Somente tiles do OpenStreetMap. O OSM exige o cabeçalho Referer (ok em http/https).
-  L.tileLayer(OSM_TILES, { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', attribution: OSM_ATTRIBUTION }).addTo(map)
+  // crossOrigin: respostas CORS (não opacas), que o service worker consegue guardar.
+  L.tileLayer(OSM_TILES, { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', crossOrigin: 'anonymous', attribution: OSM_ATTRIBUTION }).addTo(map)
   layerCat = L.layerGroup().addTo(map)
   layerPlan = L.layerGroup().addTo(map)
+  layerEu = L.layerGroup().addTo(map)
   draw(true)
+  document.addEventListener('visibilitychange', aoOcultar)
 })
-onBeforeUnmount(() => { map?.remove(); map = null })
+onBeforeUnmount(() => { document.removeEventListener('visibilitychange', aoOcultar); geo.desligar(); map?.remove(); map = null })
 
-// Ao mostrar a aba Mapa no celular o Leaflet precisa recalcular o tamanho (senão fica cinza)
+// Ao mostrar o mapa (aba no celular) o Leaflet precisa recalcular o tamanho (senão fica cinza)
 watch(() => props.visible, v => {
-  if (!v || !map) return
-  nextTick(() => { map.invalidateSize(); if (pendingFit) draw(true); else if (sel.value) map.panTo([sel.value.lat, sel.value.lng]) })
+  if (!map) return
+  if (!v) { geo.desligar(); return }
+  nextTick(() => { map.invalidateSize(); if (pendingFit) draw(true); else if (sel.value) centralizar(sel.value.lat, sel.value.lng) })
 })
 watch(() => ui.active, () => nextTick(() => draw(true)))
-watch([plan, filtered, () => ui.showCatalog, () => ui.streetRoutes, () => ui.selId], () => draw(false), { deep: true })
-watch(() => ui.focusSeq, () => { const p = sel.value; if (map && p && hasSize()) map.panTo([p.lat, p.lng]) })
+// a altura da folha só chega depois do 1º desenho: reenquadra quando ela passa a ser conhecida
+let enquadrouComFolha = false
+watch(() => props.paddingInferior, n => { if (n && !enquadrouComFolha) { enquadrouComFolha = true; nextTick(() => draw(true)) } })
+watch([plan, filtered, () => ui.mapa.mostrarCatalogo, () => ui.mapa.trajetoRuas, () => ui.ficha], () => draw(false), { deep: true })
+watch(() => ui.focusSeq, () => nextTick(() => { const p = sel.value; if (p) centralizar(p.lat, p.lng) }))
 </script>
 
 <template>
-  <section class="pane mapwrap">
+  <section class="pane mapwrap" :class="{ 'mapa-neutro': ui.mapa.fundoNeutro }">
     <div ref="el" class="map"></div>
-    <div class="mapctl">
-      <b>{{ ui.active === 'all' ? 'Todos os dias' : plan.days[ui.active]?.date + ' · ' + (plan.days[ui.active]?.title || '') }}</b>
-      <label><input type="checkbox" v-model="ui.showCatalog"> mostrar catálogo filtrado</label>
-      <label><input type="checkbox" v-model="ui.streetRoutes"> trajeto pelas ruas (a pé)</label>
-      <span class="muted" v-if="ui.streetRoutes">Rotas via OSRM/OpenStreetMap; se falhar, linha reta.</span>
-      <span class="muted" v-else>Linhas retas; distâncias estimadas × 1,3.</span>
+    <div class="mapa-botoes">
+      <button type="button" class="mapa-btn" aria-label="Camadas" title="Camadas" :aria-expanded="camadas" @click="camadas = !camadas"><Layers class="ic" /></button>
+      <button type="button" class="mapa-btn" :class="{ on: geo.ativo.value }" aria-label="Minha localização" title="Minha localização" @click="botaoLocalizacao"><LocateFixed class="ic" /></button>
     </div>
+    <div v-if="camadas" class="mapa-camadas">
+      <b>{{ ui.active === 'all' ? 'Todos os dias' : plan.days[ui.active]?.date + ' · ' + (plan.days[ui.active]?.title || '') }}</b>
+      <label><input type="checkbox" v-model="ui.mapa.fundoNeutro"> Fundo neutro</label>
+      <label><input type="checkbox" v-model="ui.mapa.mostrarCatalogo"> Outros locais</label>
+      <label><input type="checkbox" v-model="ui.mapa.trajetoRuas"> Trajeto pelas ruas (a pé)</label>
+      <span class="muted">{{ ui.mapa.trajetoRuas ? 'Rotas via OSRM/OpenStreetMap; se falhar, linha reta.' : 'Linhas retas; distâncias estimadas × 1,3.' }}</span>
+    </div>
+    <button type="button" class="chip mapa-chip" :class="{ on: ui.mapa.mostrarCatalogo }" @click="ui.mapa.mostrarCatalogo = !ui.mapa.mostrarCatalogo">
+      <MapPin class="ic" aria-hidden="true" />{{ ui.mapa.mostrarCatalogo ? 'Esconder outros locais' : 'Mostrar outros locais' }}
+    </button>
     <div class="mapnote" v-if="isFile">O OpenStreetMap não libera o mapa para arquivos abertos direto do disco (file://). Use <code>npm run dev</code> ou o site publicado.</div>
-    <Detalhe v-if="!isMobile" />
+    <Ficha v-if="!isMobile && ui.ficha" class="ficha-painel" />
   </section>
 </template>

@@ -2,11 +2,15 @@
 
 Planejador da viagem a Nova York (16 a 21/05/2027), feito com Vite + Vue 3.
 
-- Catálogo de 186 locais em 12 regiões, com busca e filtros por prioridade, esforço e marcas (⭐ 🧒 🪑 🌧️ 🆕 🔁).
-- Colunas por dia: arrastar, reordenar e mover entre dias. Cada dia mostra horários, durações, notas, o modo de transporte entre paradas (🚶🚇🚕⛴️), km a pé, a volta ao hotel e o alerta "pesado p/ os avós".
-- Mapa Leaflet com tiles do **OpenStreetMap** (só OSM). Tem pins numerados saindo do Hotel New Yorker: linha contínua nos trechos a pé, tracejada nos de transporte.
-- Galeria de fotos da Wikimedia Commons e da Wikipédia (APIs públicas, sem chave).
-- O plano fica salvo no navegador (localStorage) e é compartilhado por **Exportar/Importar JSON**.
+- Catálogo de 186 locais em 12 regiões, com foto de capa, busca e filtros (prioridade, criança, descanso, chuva, esforço, região).
+- **Ficha do local**: capa, marcas, descrição, galeria de fotos (Wikimedia Commons/Wikipédia), "Como chegar" (Google Maps) e, vinda de uma parada, a seção **Neste dia** (horário, duração, transporte, nota, mover, tirar).
+- Dias como linha do tempo: hotel → paradas → volta, com trechos a pé/metrô/táxi/barco, km a pé e o alerta "pesado p/ os avós". Arrastar, reordenar e mover entre dias.
+- Mapa Leaflet com tiles do **OpenStreetMap** (só OSM) em fundo neutro, pins na cor do dia, "minha localização" e camadas.
+- **Modo Agora** durante a viagem: abre no dia de hoje, destaca a parada atual e a próxima, "Feito" e horários que se ajustam aos atrasos.
+- **Imprimir** com opções: todos os dias ou um dia, com ou sem o mapa do trajeto, com ou sem notas (o Ctrl+P direto sai o roteiro completo).
+- Dias com data no padrão "16/05 dom": o "+ dia" já cria a data seguinte, e o calendário ao lado troca a data.
+- Funciona sem internet (PWA) e pode ser instalado na tela inicial.
+- O plano fica salvo no navegador e é compartilhado por **Exportar/Importar JSON**.
 
 Site publicado: https://vendrame2.github.io/ViagemUSA2027/
 
@@ -16,40 +20,56 @@ Requer Node 20.19+ (ou 22.12+).
 
 ```bash
 npm install
-npm run dev       # http://localhost:5173/ViagemUSA2027/
-npm run build     # gera dist/
-npm run preview   # serve dist/ como no GitHub Pages
+npm run dev           # http://localhost:5173/ViagemUSA2027/
+npm run build         # gera dist/ (com service worker)
+npm run preview       # serve dist/ como no GitHub Pages
+npm test              # testes unitários (Vitest)
+npm run test:e2e      # E2E no Chrome do sistema (PC e celular), com rede local simulada
+npm run check:bundle  # JS inicial ≤ 200 KB gzip
 ```
+
+O plano real da família **não** fica no repositório (que é público). Para testar a importação dele:
+`PLANO_REAL="/caminho/nyc2027-plano.json" npm run test:e2e`.
+
+**Simular o modo Agora antes da viagem:** abra com `?hoje=2027-05-17&hora=10:30` no fim do endereço.
 
 ## Estrutura
 
 ```
 src/
-  data/locais.json      catálogo (regiões + 186 locais, um por linha)
-  data/proposta.js      proposta inicial dos dias (Roteiro_USA_2027.md v1.2)
-  store.js              estado: plano, filtros, resumo dos dias, ações, exportar/importar
-  sync/                 persistência (hoje localStorage; ponto de entrada do Supabase)
-  lib/                  constantes, cálculo de distâncias/tempos, busca de fotos, breakpoint
+  data/locais.json         catálogo (regiões + 186 locais, um por linha)
+  data/proposta.js         proposta inicial dos dias (Roteiro_USA_2027.md v1.2)
+  store.js                 estado: plano, filtros, ficha, modo Agora, exportar/importar
+  sync/                    persistência (hoje localStorage; ponto de entrada do Supabase)
+  lib/                     plano, cálculos, progresso (modo Agora), hoje (fuso NY), fotos/capas, links, ícones
   components/
-    Catalogo.vue        busca, filtros e lista (arrastar ou "+ dia")
-    Dias.vue / Dia.vue  barra de dias e coluna de cada dia
-    Mapa.vue            Leaflet + OpenStreetMap
-    Detalhe.vue         detalhe do local (sobre o mapa no PC, folha fixa no celular)
-    Galeria.vue         fotos (tela cheia no celular, deslizar para trocar)
-    EscolherDia.vue     escolha do dia ao tocar "+ dia"
-    ImportarModal.vue   importar plano JSON
+    Catalogo.vue, ItemLocal.vue, Capa.vue, Marcas.vue   lista de locais
+    Ficha.vue, NesteDia.vue                            ficha do local
+    Dias.vue, Dia.vue, SeletorDia.vue, CartaoAgora.vue  dias (linha do tempo) e modo Agora
+    Mapa.vue                                           Leaflet + OpenStreetMap
+    Roteiro.vue, FolhaDeslizante.vue, MenuAcoes.vue, EditarDia.vue   celular
+    Galeria.vue, EscolherDia.vue, ImportarModal.vue
+tests/unit, tests/e2e, tests/fixtures
 ```
 
 Para editar um local, altere a linha dele em `src/data/locais.json`. O `id` (`NYC-RR-NN`) precisa continuar estável, porque os planos exportados guardam só o `id`.
 
 ## Layout
 
-- **PC** (> 768 px): três painéis lado a lado (Locais · Dias · Mapa). Arraste do catálogo para um dia.
-- **Celular**: abas embaixo (Locais · Dias · Mapa).
-  - Em Locais, o botão **+ dia** de cada local agenda a visita.
-  - Em Dias, segure a parada por um instante e arraste para reordenar. Na visão "Todos", dá para arrastar entre dias; também existe "⇄ mover para outro dia".
-  - O menu ☰ tem Exportar/Importar.
-  - No celular, Exportar abre a folha de compartilhamento, que permite salvar direto no OneDrive.
+- **PC** (> 768 px): três painéis (Locais · Dias · Mapa). Arraste da lista para um dia; clique num local, pin ou parada para abrir a ficha sobre o mapa.
+- **Celular**: duas abas embaixo.
+  - **Locais**: busca, filtros e "+" em cada local para agendar; tocar abre a ficha por cima.
+  - **Roteiro**: mapa em tela cheia + folha com o dia (puxe pela alça: recolhida, meio, cheia). Tocar numa parada abre a ficha na folha ("‹" volta). Segure uma parada para reordenar; em "Todos", dá para arrastar entre dias.
+  - Menu "⋯": Editar dia, Exportar (abre a folha de compartilhamento, que permite salvar no OneDrive), Importar, Imprimir, Proposta inicial e Limpar.
+
+## Na viagem: instalar e usar sem internet
+
+- **Instalar:** abra o site no celular → menu do navegador → **Adicionar à tela inicial**. Ele abre como um app.
+- **Depois de instalar, importe o plano dentro do app** (⋯ → Importar). No iPhone o app instalado guarda os dados
+  separado do Safari e abre só com a proposta inicial; o app mostra um lembrete enquanto o plano não for importado.
+- **Sem internet:** o app, os locais e o plano abrem offline. O mapa mostra só as áreas que já foram vistas
+  (a política do OpenStreetMap proíbe baixar o mapa com antecedência), e as fotos precisam de conexão.
+- **Antes de viajar:** com wi-fi, abra cada dia no Roteiro e dê uma olhada no mapa dele, para deixá-lo guardado.
 
 ## Compartilhar o plano (OneDrive)
 

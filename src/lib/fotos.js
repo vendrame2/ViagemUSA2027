@@ -10,8 +10,6 @@ const PHOTO_Q = {
 
 export const photoQuery = item => PHOTO_Q[item.id] || item.name.replace(/[–—]/g, ' ') + ' New York'
 
-export const googleMaps = i => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.name + ' New York City')
-export const googleImagens = i => 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(i.name + ' New York City')
 
 const stripHtml = s => (s || '').replace(/<[^>]*>/g, '').trim()
 const cache = {}
@@ -21,9 +19,9 @@ export async function buscarFotos(item) {
   if (cache[item.id]) return cache[item.id]
   const query = photoQuery(item)
   const cu = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=24'
-    + '&gsrsearch=' + encodeURIComponent(query + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1200'
+    + '&gsrsearch=' + encodeURIComponent(query + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=960'
   const wu = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&gsrsearch=' + encodeURIComponent(query)
-    + '&prop=pageimages|extracts|info&inprop=url&piprop=thumbnail&pithumbsize=1200&exintro=1&explaintext=1&exsentences=3'
+    + '&prop=pageimages|extracts|info&inprop=url&piprop=thumbnail&pithumbsize=960&exintro=1&explaintext=1&exsentences=3'
   const [c, w] = await Promise.all([
     fetch(cu).then(r => r.json()).catch(() => null),
     fetch(wu).then(r => r.json()).catch(() => null),
@@ -49,4 +47,67 @@ export async function buscarFotos(item) {
   const res = { list, extract: wp ? wp.extract : '', wiki: wp ? wp.fullurl : '' }
   cache[item.id] = res
   return res
+}
+
+// ---------- capa de cada local ----------
+// A Wikimedia só serve miniaturas em larguras padrão (120, 250, 330, 500, 960, 1280…)
+const CAPA_CACHE = 'nyc2027-covers-cache-v1'
+const SEM_IMAGEM_VALIDADE = 7 * 24 * 3600 * 1000
+
+const semQuery = u => (u || '').split('?')[0]
+export const derivarThumb = url => semQuery(url).replace(/\/\d+px-/, '/250px-')
+
+function lerCache() { try { return JSON.parse(localStorage.getItem(CAPA_CACHE)) || {} } catch { return {} } }
+function gravarCache(id, valor) {
+  try { const c = lerCache(); c[id] = valor; localStorage.setItem(CAPA_CACHE, JSON.stringify(c)) } catch { /* cache é opcional */ }
+}
+
+// Fila simples: no máximo 3 buscas de capa ao mesmo tempo (rolar a lista rápido
+// dispararia dezenas de chamadas e a Wikimedia responde 429)
+const MAX_SIMULTANEAS = 3
+let emVoo = 0
+const fila = []
+function naFila(fn) {
+  return new Promise((resolve, reject) => {
+    const rodar = () => { emVoo++; fn().then(resolve, reject).finally(() => { emVoo--; fila.shift()?.() }) }
+    emVoo < MAX_SIMULTANEAS ? rodar() : fila.push(rodar)
+  })
+}
+
+const getJson = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null)
+
+// Capa automática: imagem principal da Wikipédia; se não houver, a 1ª da Commons.
+// Retorna { big, thumb, page } ou null. Falha de rede não fica em cache; "sem imagem" vale 7 dias.
+export async function buscarCapa(item) {
+  const c = lerCache()[item.id]
+  if (c && c.none && Date.now() - c.at < SEM_IMAGEM_VALIDADE) return null
+  if (c && c.big) return c
+  return naFila(() => buscarCapaRede(item))
+}
+
+async function buscarCapaRede(item) {
+  const c = lerCache()[item.id]
+  if (c && c.none && Date.now() - c.at < SEM_IMAGEM_VALIDADE) return null
+  if (c && c.big) return c
+
+  const query = photoQuery(item)
+  const w = await getJson('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&gsrsearch='
+    + encodeURIComponent(query) + '&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=960')
+  const wp = w && w.query && Object.values(w.query.pages)[0]
+  if (wp && wp.thumbnail) {
+    const big = semQuery(wp.thumbnail.source)
+    const capa = { big, thumb: derivarThumb(big), page: wp.fullurl }
+    gravarCache(item.id, capa)
+    return capa
+  }
+  const cm = await getJson('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=1'
+    + '&gsrsearch=' + encodeURIComponent(query + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url&iiurlwidth=960')
+  const ii = cm && cm.query && Object.values(cm.query.pages)[0]?.imageinfo?.[0]
+  if (ii && ii.thumburl) {
+    const capa = { big: semQuery(ii.thumburl), thumb: derivarThumb(ii.thumburl), page: ii.descriptionurl }
+    gravarCache(item.id, capa)
+    return capa
+  }
+  if (w && cm) gravarCache(item.id, { none: true, at: Date.now() }) // respondeu, mas sem imagem
+  return null
 }

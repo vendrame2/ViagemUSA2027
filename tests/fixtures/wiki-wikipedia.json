@@ -1,0 +1,28 @@
+{
+ "query": {
+  "pages": {
+   "31389": {
+    "pageid": 31389,
+    "ns": 0,
+    "title": "Times Square",
+    "index": 1,
+    "thumbnail": {
+     "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/New_york_times_square-terabass.jpg/960px-New_york_times_square-terabass.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+     "width": 960,
+     "height": 640
+    },
+    "extract": "Times Square is one of the world's busiest pedestrian intersections, tourist destinations, and entertainment hubs. It is formed by the junction of Broadway, Seventh Avenue, and 42nd Street in Midtown Manhattan, New York City. Together with adjacent Duffy Square, Times Square is a bowtie-shaped plaza five blocks long between 42nd and 47th Streets.",
+    "contentmodel": "wikitext",
+    "pagelanguage": "en",
+    "pagelanguagehtmlcode": "en",
+    "pagelanguagedir": "ltr",
+    "touched": "2026-12-08T22:52:47Z",
+    "lastrevid": 1389623168,
+    "length": 124439,
+    "fullurl": "https://en.wikipedia.org/wiki/Times_Square",
+    "editurl": "https://en.wikipedia.org/w/index.php?title=Times_Square&action=edit",
+    "canonicalurl": "https://en.wikipedia.org/wiki/Times_Square"
+   }
+  }
+ }
+}

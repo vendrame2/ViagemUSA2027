@@ -1,9 +1,13 @@
 // Estado compartilhado do app: catálogo, plano (dias e paradas), filtros e UI.
 import { reactive, computed, watch } from 'vue'
 import catalog from './data/locais.json'
-import { proposal, makeStop, makeDay, uid } from './data/proposta.js'
+import { proposal, makeStop, makeDay } from './data/proposta.js'
+import { normalizarPlano, ehProposta } from './lib/plano.js'
 import { COLORS, MODES } from './lib/constantes.js'
-import { dayStats } from './lib/calculos.js'
+import { dayStats, hhmm } from './lib/calculos.js'
+import { progressoDoDia } from './lib/progresso.js'
+import { proximaData } from './lib/datas.js'
+import { lerSimulacao, agoraNY, indiceDoDia } from './lib/hoje.js'
 import { storage } from './sync/index.js'
 import { isMobile } from './lib/useMobile.js'
 
@@ -18,53 +22,55 @@ export const modeIcon = k => (MODES.find(m => m.k === k) || {}).icon || ''
 export const cloneStop = item => makeStop(item.id)
 
 // ---------- plano ----------
-// Garante o formato e descarta paradas de locais que não existem mais no catálogo.
-// freshUids: gera uids novos para as paradas (usado na importação).
-function normalizePlan(p, freshUids = false) {
-  const days = (p.days || []).map(d => ({
-    uid: d.uid || uid(),
-    date: d.date || '',
-    title: d.title || '',
-    start: d.start || '09:00',
-    back: d.back ?? true,
-    note: d.note || '',
-    stops: (d.stops || []).filter(s => byId[s.id]).map(s => ({
-      mode: 'auto', note: '', ...s,
-      dur: s.dur ?? makeStop(s.id).dur,
-      uid: freshUids || !s.uid ? uid() : s.uid,
-    })),
-  }))
-  return { ...p, version: p.version || 1, days }
-}
-
 const saved = storage.load()
-export const plan = reactive(saved && Array.isArray(saved.days) ? normalizePlan(saved) : proposal())
-watch(plan, v => storage.save(v), { deep: true })
+export const plan = reactive(normalizarPlano(saved && Array.isArray(saved.days) ? saved : proposal(), byId))
+// immediate: grava já na abertura — senão a proposta inicial ganharia uids novos a cada
+// carga até a 1ª edição, e as marcações de "Feito" (por uid) se perderiam
+watch(plan, v => storage.save(v), { deep: true, immediate: true })
 
 // ---------- UI ----------
+const PREFS_KEY = 'nyc2027-prefs-v1'
+function carregarPrefs() {
+  const padrao = { fundoNeutro: false, mostrarCatalogo: false, trajetoRuas: false } // colorido, como o mapa do projeto AIS
+  try { return { ...padrao, ...JSON.parse(localStorage.getItem(PREFS_KEY)) } } catch { return padrao }
+}
 export const ui = reactive({
   active: 0,            // índice do dia em foco, ou 'all'
-  selId: null,          // local selecionado (detalhe)
+  ficha: null,          // { localId, stopUid, foco } da ficha aberta, ou null
   focusSeq: 0,          // incrementa a cada seleção, para o mapa centralizar
-  showCatalog: true,
-  streetRoutes: false,
-  tab: 'dias',          // aba no celular: 'locais' | 'dias' | 'mapa'
+  mapa: carregarPrefs(), // { fundoNeutro, mostrarCatalogo, trajetoRuas }, lembrado no aparelho
+  tab: 'roteiro',       // aba no celular: 'locais' | 'roteiro'
+  folha: 'meio',        // altura da folha do Roteiro: 'recolhida' | 'meio' | 'cheia'
+  editarDia: null,      // índice do dia em edição (celular)
   menu: false,          // menu do cabeçalho no celular
   showImport: false,
   pickFor: null,        // id do local que está escolhendo um dia ("+ dia")
   fotoItem: null,       // local com a galeria aberta
   toast: '',
+  toastAcao: null,      // { rotulo, fn } — ex.: Desfazer
+  regioesRecolhidas: [], // grupos de região recolhidos na lista de locais
+  arrastando: false,
+  imprimir: false,      // modal de opções de impressão aberto
+  impressao: { escopo: 'todos', dia: 0, mapa: false, notas: true }, // o que sai no papel (também no Ctrl+P)    // uma parada está sendo arrastada (trava a folha no celular)
 })
 
+watch(() => ui.mapa, v => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(v)) } catch { /* opcional */ } }, { deep: true })
+
 let toastTimer
-export function notify(msg) {
+export function notify(msg, acao = null) {
   ui.toast = msg
+  ui.toastAcao = acao
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { ui.toast = '' }, 2200)
+  toastTimer = setTimeout(() => { ui.toast = ''; ui.toastAcao = null }, acao ? 6000 : 2200)
+}
+export function executarAcaoToast() {
+  const a = ui.toastAcao
+  ui.toast = ''; ui.toastAcao = null
+  a?.fn()
 }
 
 // ---------- filtros ----------
-export const filters = reactive({ q: '', region: '', prio: [], flags: [], effort: [], hideUsed: false })
+export const filters = reactive({ q: '', regioes: [], prio: [], flags: [], effort: [], hideUsed: false })
 export const toggle = (arr, v) => { const k = arr.indexOf(v); k < 0 ? arr.push(v) : arr.splice(k, 1) }
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -80,14 +86,14 @@ export const filtered = computed(() => {
   const t = norm(filters.q.trim())
   return items.filter(i =>
     (!t || norm(i.name + ' ' + i.desc + ' ' + i.id).includes(t))
-    && (!filters.region || i.region === filters.region)
+    && (!filters.regioes.length || filters.regioes.includes(i.region))
     && (!filters.prio.length || filters.prio.includes(i.prio))
     && (!filters.effort.length || filters.effort.includes(i.effort))
     && filters.flags.every(f => i.flags.includes(f))
     && (!filters.hideUsed || !usage.value[i.id]))
 })
 export const activeFilterCount = computed(() =>
-  (filters.region ? 1 : 0) + filters.prio.length + filters.flags.length + filters.effort.length + (filters.hideUsed ? 1 : 0))
+  filters.regioes.length + filters.prio.length + filters.flags.length + filters.effort.length + (filters.hideUsed ? 1 : 0))
 
 export const groupedCatalog = computed(() => {
   const g = {}
@@ -96,10 +102,28 @@ export const groupedCatalog = computed(() => {
 })
 
 export const stats = computed(() => plan.days.map(d => dayStats(d, byId)))
-export const sel = computed(() => ui.selId && byId[ui.selId])
+export const selId = computed(() => ui.ficha?.localId ?? null)
+export const sel = computed(() => selId.value && byId[selId.value])
 
 // ---------- ações ----------
-export function select(id) { ui.selId = id; ui.focusSeq++ }
+// Ficha do local: aberta pela lista/pin (só localId) ou por uma parada (stopUid).
+// A parada é localizada pelo uid, então o mesmo local repetido no dia não se confunde.
+export function abrirFicha(localId, stopUid = null, foco = null) {
+  ui.ficha = { localId, stopUid, foco }
+  // aberta por uma parada: o mapa passa a mostrar o dia dela (exceto na visão "Todos")
+  const pos = localizarParada(stopUid)
+  if (pos && ui.active !== 'all') ui.active = pos.dayIdx
+  ui.focusSeq++
+}
+export function fecharFicha() { ui.ficha = null }
+export function localizarParada(stopUid) {
+  if (!stopUid) return null
+  for (let dayIdx = 0; dayIdx < plan.days.length; dayIdx++) {
+    const stopIdx = plan.days[dayIdx].stops.findIndex(s => s.uid === stopUid)
+    if (stopIdx >= 0) return { dayIdx, stopIdx }
+  }
+  return null
+}
 export function setActive(i) { ui.active = i }
 
 export function addTo(i, id) {
@@ -117,9 +141,22 @@ export function moveStop(from, idx, to) {
   notify(`${byId[s.id].name} → ${plan.days[to].date}`)
 }
 
+// Tira a parada do dia, com "Desfazer" no aviso (apagar com um toque é fácil de errar)
+export function tirarParada(dayIdx, stopIdx) {
+  const dia = plan.days[dayIdx]
+  const [s] = dia.stops.splice(stopIdx, 1)
+  if (!s) return
+  if (ui.ficha?.stopUid === s.uid) fecharFicha()
+  notify(`${byId[s.id].name} saiu de ${dia.date}`, {
+    rotulo: 'Desfazer',
+    fn: () => { const d = plan.days.find(x => x.uid === dia.uid); if (d) d.stops.splice(Math.min(stopIdx, d.stops.length), 0, s) },
+  })
+}
+
 export function addDay() {
   const n = plan.days.length
-  plan.days.push(makeDay('Dia ' + (n + 1), '', []))
+  // dia novo já com a data seguinte à última do plano (padrão "DD/MM ddd"); sem datas, "Dia N"
+  plan.days.push(makeDay(proximaData(plan.days) || 'Dia ' + (n + 1), '', []))
   ui.active = n
 }
 
@@ -131,11 +168,12 @@ export function removeDay(i) {
 
 function replacePlan(p, { keepActive = false } = {}) {
   plan.days.splice(0, plan.days.length, ...p.days)
+  plan.covers = p.covers || {}
   if (!keepActive) ui.active = 0
   else if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length ? plan.days.length - 1 : 'all'
 }
 
-export function resetPlan() { if (confirm('Substituir o plano atual pela proposta inicial do roteiro?')) replacePlan(proposal()) }
+export function resetPlan() { if (confirm('Substituir o plano atual pela proposta inicial do roteiro?')) replacePlan(normalizarPlano(proposal(), byId)) }
 export function clearPlan() { if (confirm('Esvaziar todos os dias?')) plan.days.forEach(d => d.stops.splice(0)) }
 
 // ---------- Exportar / Importar (compartilhamento via OneDrive) ----------
@@ -156,18 +194,93 @@ export async function exportJson() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
+// ---------- impressão ----------
+// Imprime com as opções escolhidas; com mapa, espera os tiles de cada mapa carregarem antes
+const PADRAO_IMPRESSAO = { escopo: 'todos', dia: 0, mapa: false, notas: true }
+let aguardando = null
+export function mapaImpressaoPronto(dayUid) {
+  if (!aguardando) return
+  aguardando.delete(dayUid)
+  if (!aguardando.size) { aguardando = null; dispararImpressao() }
+}
+function dispararImpressao() {
+  window.addEventListener('afterprint', () => { Object.assign(ui.impressao, PADRAO_IMPRESSAO) }, { once: true })
+  setTimeout(() => window.print(), 50)
+}
+export function imprimir(opcoes) {
+  Object.assign(ui.impressao, opcoes)
+  if (!opcoes.mapa) { dispararImpressao(); return }
+  const dias = plan.days.filter((d, i) => opcoes.escopo === 'todos' || i === opcoes.dia)
+  aguardando = new Set(dias.map(d => d.uid))
+}
+
+// ---------- modo Agora (durante a viagem) ----------
+// Relógio em America/New_York; ?hoje=AAAA-MM-DD&hora=HH:MM simula para testar antes da viagem
+const sim = lerSimulacao(location.search)
+export const relogio = reactive(agoraNY(sim))
+const atualizarRelogio = () => Object.assign(relogio, agoraNY(sim))
+if (!sim) {
+  setInterval(atualizarRelogio, 30000)
+  // app aberto em segundo plano (PWA): ao voltar, o relógio é atualizado na hora
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') atualizarRelogio() })
+}
+export const diaHojeIdx = computed(() => indiceDoDia(plan.days, relogio.data))
+
+// "Feito" fica só neste aparelho ({ stopUid: 'HH:MM' }), fora do JSON compartilhado
+// na simulação (?hoje=) as marcações ficam numa chave separada, para não contaminar a viagem real
+const PROGRESS_KEY = sim ? 'nyc2027-progress-sim-v1' : 'nyc2027-progress-v1'
+function carregarFeitos() { try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {} } catch { return {} } }
+export const feitos = reactive(carregarFeitos())
+watch(feitos, v => { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(v)) } catch { /* opcional */ } }, { deep: true })
+
+// Marca a parada e as anteriores do dia ainda não marcadas (se está aqui, já passou por elas)
+export function marcarFeito(stopUid) {
+  const pos = localizarParada(stopUid)
+  if (!pos) return
+  atualizarRelogio()
+  const agora = hhmm(relogio.minutos)
+  plan.days[pos.dayIdx].stops.slice(0, pos.stopIdx + 1).forEach(s => { if (!feitos[s.uid]) feitos[s.uid] = agora })
+}
+export function desfazerFeito(stopUid) { delete feitos[stopUid] }
+
+// Progresso só existe para o dia de hoje
+export function progressoDe(dayIdx) {
+  if (dayIdx !== diaHojeIdx.value || !plan.days[dayIdx]) return null
+  return progressoDoDia(plan.days[dayIdx], stats.value[dayIdx], feitos, relogio.minutos)
+}
+
+// Durante a viagem o app abre no dia de hoje, na aba Roteiro — e acompanha a virada do dia
+if (diaHojeIdx.value >= 0) { ui.active = diaHojeIdx.value; ui.tab = 'roteiro' }
+watch(diaHojeIdx, i => { if (i >= 0) ui.active = i })
+
+// ---------- app instalado (tela inicial) ----------
+// No iPhone o app instalado tem armazenamento próprio, separado do Safari: abre só com a proposta.
+const AVISO_KEY = 'nyc2027-aviso-importar-v1'
+const instalado = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
+export const avisoImportar = reactive({ dispensado: (() => { try { return localStorage.getItem(AVISO_KEY) === '1' } catch { return false } })() })
+export const mostrarAvisoImportar = computed(() => instalado && !avisoImportar.dispensado && ehProposta(plan, proposal()))
+export function dispensarAvisoImportar() {
+  avisoImportar.dispensado = true
+  try { localStorage.setItem(AVISO_KEY, '1') } catch { /* opcional */ }
+}
+
+// ---------- capas ----------
+// Capa escolhida na galeria; vai no JSON exportado, então a família vê a mesma foto
+export function definirCapa(localId, capa) { plan.covers[localId] = capa }
+export const capaEscolhida = localId => plan.covers?.[localId] || null
+
 // Lança erro se o texto não for um plano válido
 export function importPlan(txt) {
   const p = JSON.parse(txt)
   if (!p || !Array.isArray(p.days)) throw new Error('formato')
-  replacePlan(normalizePlan(p, true))
+  replacePlan(normalizarPlano(p, byId))
 }
 
 // ---------- sync futuro (no-op com o adaptador local) ----------
 if (storage.pull) {
-  storage.pull().then(p => { if (p && Array.isArray(p.days)) replacePlan(normalizePlan(p), { keepActive: true }) })
+  storage.pull().then(p => { if (p && Array.isArray(p.days)) replacePlan(normalizarPlano(p, byId), { keepActive: true }) })
     .catch(e => console.warn('Falha ao buscar o plano remoto.', e))
 }
 if (storage.subscribe) {
-  storage.subscribe(p => { if (p && Array.isArray(p.days)) replacePlan(normalizePlan(p), { keepActive: true }) })
+  storage.subscribe(p => { if (p && Array.isArray(p.days)) replacePlan(normalizarPlano(p, byId), { keepActive: true }) })
 }

@@ -1,58 +1,93 @@
 <script setup>
+import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2 } from 'lucide-vue-next'
 import Catalogo from './components/Catalogo.vue'
 import Dias from './components/Dias.vue'
 import Mapa from './components/Mapa.vue'
-import Detalhe from './components/Detalhe.vue'
+import Roteiro from './components/Roteiro.vue'
+import Ficha from './components/Ficha.vue'
+import FolhaDeslizante from './components/FolhaDeslizante.vue'
+import MenuAcoes from './components/MenuAcoes.vue'
+import EditarDia from './components/EditarDia.vue'
 import Galeria from './components/Galeria.vue'
 import EscolherDia from './components/EscolherDia.vue'
 import ImportarModal from './components/ImportarModal.vue'
-import { items, plannedCount, ui, exportJson, resetPlan, clearPlan } from './store.js'
+import ImprimirModal from './components/ImprimirModal.vue'
+import ImpressaoPlano from './components/ImpressaoPlano.vue'
+import { items, plannedCount, ui, exportJson, resetPlan, clearPlan, fecharFicha, executarAcaoToast, mostrarAvisoImportar, dispensarAvisoImportar } from './store.js'
 import { isMobile } from './lib/useMobile.js'
+import { useOnline } from './lib/useOnline.js'
 
-const tabs = [
-  { k: 'locais', icon: '📍', label: 'Locais' },
-  { k: 'dias', icon: '🗓️', label: 'Dias' },
-  { k: 'mapa', icon: '🗺️', label: 'Mapa' },
-]
-const show = k => !isMobile.value || ui.tab === k
-function act(fn) { ui.menu = false; fn() }
-const printPlan = () => window.print()
+const online = useOnline()
+
+const printPlan = () => { ui.imprimir = true }
+// ir para Locais fecha a ficha (senão ela cobriria a lista); "Ver no mapa" leva a ficha para o Roteiro
+function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
 </script>
 
 <template>
   <div class="app">
-    <header>
-      <h1>🗽 NYC 2027<span class="hide-m"> · Planejador</span></h1>
-      <span class="sub">{{ items.length }} locais · {{ plannedCount }} agendados<span class="hide-m"> · hotel New Yorker (481 8th Ave)</span></span>
-      <span class="sp"></span>
-      <button class="menu-btn" @click="ui.menu = !ui.menu" aria-label="Menu">☰</button>
-      <div class="actions" :class="{ open: ui.menu }">
-        <button @click="act(exportJson)" title="Baixar o plano em JSON">⬇ Exportar</button>
-        <button @click="act(() => ui.showImport = true)" title="Carregar um plano JSON">⬆ Importar</button>
-        <button @click="act(printPlan)" title="Imprimir os dias">🖨 Imprimir</button>
-        <button @click="act(resetPlan)" title="Voltar à proposta do Roteiro_USA_2027.md">↺ Proposta inicial</button>
-        <button @click="act(clearPlan)" title="Esvaziar todos os dias">🗑 Limpar</button>
-      </div>
-    </header>
-
-    <div class="main">
-      <Catalogo v-show="show('locais')" />
-      <Dias v-show="show('dias')" />
-      <Mapa v-show="show('mapa')" :visible="show('mapa')" />
+    <div v-if="!online" class="faixa-offline" role="status">Sem internet — mapa só das áreas já vistas; fotos indisponíveis</div>
+    <div v-if="mostrarAvisoImportar" class="aviso-importar" role="status">
+      <span>Importe o plano da família: o app instalado não vê o que foi feito no navegador.</span>
+      <button type="button" class="primary" @click="ui.showImport = true">Importar</button>
+      <button type="button" @click="dispensarAvisoImportar">Entendi</button>
     </div>
+    <!-- PC: três painéis -->
+    <template v-if="!isMobile">
+      <header>
+        <h1>NYC 2027</h1>
+        <span class="sub">{{ items.length }} locais · {{ plannedCount }} agendados · Hotel New Yorker (481 8th Ave)</span>
+        <span class="sp"></span>
+        <div class="actions">
+          <button @click="exportJson" title="Baixar o plano em JSON"><Download class="ic" aria-hidden="true" />Exportar</button>
+          <button @click="ui.showImport = true" title="Carregar um plano JSON"><Upload class="ic" aria-hidden="true" />Importar</button>
+          <button @click="printPlan" title="Imprimir os dias"><Printer class="ic" aria-hidden="true" />Imprimir</button>
+          <button @click="resetPlan" title="Voltar à proposta do Roteiro_USA_2027.md"><RotateCcw class="ic" aria-hidden="true" />Proposta inicial</button>
+          <button @click="clearPlan" title="Esvaziar todos os dias"><Trash2 class="ic" aria-hidden="true" />Limpar</button>
+        </div>
+      </header>
+      <div class="main">
+        <Catalogo />
+        <Dias />
+        <Mapa />
+      </div>
+    </template>
 
-    <!-- no celular o detalhe do local é uma folha fixa acima das abas, visível em qualquer aba -->
-    <Detalhe v-if="isMobile" sheet />
+    <!-- celular: abas Locais · Roteiro -->
+    <template v-else>
+      <div class="tela-m">
+        <section v-show="ui.tab === 'locais'" class="tela-locais">
+          <div class="topo-m">
+            <h1>NYC 2027</h1>
+            <span class="sub">{{ plannedCount }} agendados</span>
+            <span class="sp"></span>
+            <MenuAcoes />
+          </div>
+          <Catalogo />
+          <template v-if="ui.ficha && ui.tab === 'locais'">
+            <div class="veu" @click="fecharFicha"></div>
+            <FolhaDeslizante class="sobreposta" model-value="cheia" :topo="40" @update:model-value="v => v !== 'cheia' && fecharFicha()">
+              <Ficha />
+            </FolhaDeslizante>
+          </template>
+        </section>
+        <Roteiro v-show="ui.tab === 'roteiro'" :visible="ui.tab === 'roteiro'" />
+      </div>
+      <nav class="tabbar">
+        <button type="button" :class="{ on: ui.tab === 'locais' }" @click="irPara('locais')"><List class="ic" aria-hidden="true" />Locais</button>
+        <button type="button" :class="{ on: ui.tab === 'roteiro' }" @click="irPara('roteiro')"><MapIcon class="ic" aria-hidden="true" />Roteiro</button>
+      </nav>
+    </template>
 
-    <nav v-if="isMobile" class="tabbar">
-      <button v-for="t in tabs" :key="t.k" :class="{ on: ui.tab === t.k }" @click="ui.tab = t.k">
-        <span class="ic">{{ t.icon }}</span>{{ t.label }}
-      </button>
-    </nav>
-
-    <div class="toast" v-if="ui.toast">{{ ui.toast }}</div>
+    <div class="toast" v-if="ui.toast" role="status">
+      <span>{{ ui.toast }}</span>
+      <button v-if="ui.toastAcao" type="button" @click="executarAcaoToast">{{ ui.toastAcao.rotulo }}</button>
+    </div>
     <Galeria />
     <EscolherDia />
     <ImportarModal />
+    <EditarDia />
+    <ImprimirModal />
+    <Teleport to="body"><ImpressaoPlano /></Teleport>
   </div>
 </template>

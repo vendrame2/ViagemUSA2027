@@ -1,68 +1,83 @@
 <script setup>
 import { ref } from 'vue'
 import draggable from 'vuedraggable'
-import { PRIOS, EFFORTS, FLAG_DEFS } from '../lib/constantes.js'
-import { items, regions, regionKeys, filters, filtered, groupedCatalog, activeFilterCount, usage, ui, select, toggle, cloneStop } from '../store.js'
+import { Search, SlidersHorizontal, ChevronDown } from 'lucide-vue-next'
+import SelecaoRegioes from './SelecaoRegioes.vue'
+import ItemLocal from './ItemLocal.vue'
+import Marcas from './Marcas.vue'
+import { PRIOS, EFFORTS } from '../lib/constantes.js'
+import { ICONE_MARCA, ORDEM_MARCAS } from '../lib/icones.js'
+import { items, regions, filters, filtered, groupedCatalog, activeFilterCount, ui, selId, abrirFicha, toggle, cloneStop } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 
-const showFilters = ref(false) // no celular os filtros ficam recolhidos
+// Filtros rápidos sempre à vista; o resto fica no painel "Filtros"
+const RAPIDOS = [
+  { k: '⭐', label: 'Prioridade' },
+  { k: '🧒', label: 'Criança' },
+  { k: '🪑', label: 'Descanso' },
+  { k: '🌧️', label: 'Chuva' },
+]
+const painel = ref(false)
+// grupos recolhidos; durante a busca todos aparecem abertos, para nenhum resultado ficar escondido
+const recolhido = r => !filters.q.trim() && ui.regioesRecolhidas.includes(r)
+const alternarGrupo = r => toggle(ui.regioesRecolhidas, r)
 </script>
 
 <template>
-  <section class="pane cat">
+  <section class="pane cat catalogo">
     <div class="filters">
-      <div class="searchrow">
-        <input type="search" v-model="filters.q" placeholder="Buscar local ou descrição…">
-        <button v-if="isMobile" class="ftoggle" :class="{ on: showFilters }" @click="showFilters = !showFilters">
-          Filtros<span v-if="activeFilterCount"> ({{ activeFilterCount }})</span>
+      <label class="busca">
+        <Search class="ic" aria-hidden="true" />
+        <input type="search" v-model="filters.q" placeholder="Buscar local ou descrição…" aria-label="Buscar local">
+      </label>
+      <div class="chips">
+        <button v-for="r in RAPIDOS" :key="r.k" type="button" class="chip" :class="{ on: filters.flags.includes(r.k) }"
+          :aria-pressed="filters.flags.includes(r.k)" @click="toggle(filters.flags, r.k)">
+          <component :is="ICONE_MARCA[r.k]" class="ic" aria-hidden="true" />{{ r.label }}
+        </button>
+        <button type="button" class="chip" :class="{ on: painel }" :aria-expanded="painel" @click="painel = !painel">
+          <SlidersHorizontal class="ic" aria-hidden="true" />Filtros<span v-if="activeFilterCount" class="badge-n">{{ activeFilterCount }}</span>
         </button>
       </div>
-      <template v-if="!isMobile || showFilters">
-        <select v-model="filters.region">
-          <option value="">Todas as regiões</option>
-          <option v-for="k in regionKeys" :key="k" :value="k">{{ k }}. {{ regions[k] }}</option>
-        </select>
+
+      <div v-if="painel" class="painel-filtros">
+        <SelecaoRegioes />
         <div class="chips">
-          <span v-for="p in PRIOS" :key="p" class="chip" :class="{ on: filters.prio.includes(p) }" @click="toggle(filters.prio, p)">{{ p }}</span>
+          <button v-for="p in PRIOS" :key="p" type="button" class="chip" :class="{ on: filters.prio.includes(p) }" @click="toggle(filters.prio, p)">{{ p }}</button>
         </div>
         <div class="chips">
-          <span v-for="f in FLAG_DEFS" :key="f.k" class="chip" :class="{ on: filters.flags.includes(f.k) }" @click="toggle(filters.flags, f.k)" :title="f.label">{{ f.k }} {{ f.short }}</span>
+          <button v-for="e in EFFORTS" :key="e" type="button" class="chip" :class="{ on: filters.effort.includes(e) }" @click="toggle(filters.effort, e)">Esforço {{ e.toLowerCase() }}</button>
         </div>
         <div class="chips">
-          <span v-for="e in EFFORTS" :key="e" class="chip" :class="{ on: filters.effort.includes(e) }" @click="toggle(filters.effort, e)">Esforço {{ e.toLowerCase() }}</span>
+          <button v-for="f in ORDEM_MARCAS.slice(4)" :key="f" type="button" class="chip" :class="{ on: filters.flags.includes(f) }" @click="toggle(filters.flags, f)">
+            <component :is="ICONE_MARCA[f]" class="ic" aria-hidden="true" />{{ f === '🆕' ? 'Novo' : 'Já em 2014' }}
+          </button>
         </div>
         <label class="count"><input type="checkbox" v-model="filters.hideUsed"> ocultar já agendados</label>
-      </template>
+        <div class="legenda"><Marcas :flags="ORDEM_MARCAS" com-nome /></div>
+      </div>
+
       <div class="count">
         {{ filtered.length }} de {{ items.length }} locais ·
-        {{ isMobile ? 'toque em “+ dia” para agendar' : 'arraste para um dia ou clique para ver no mapa' }}
+        {{ isMobile ? 'toque em + para agendar' : 'arraste para um dia ou clique para ver' }}
       </div>
     </div>
 
     <div class="list">
       <template v-for="g in groupedCatalog" :key="g.region">
-        <div class="reg">{{ g.region }}. {{ regions[g.region] }}</div>
-        <!-- no celular o catálogo e os dias ficam em abas diferentes: sem arrastar, usa-se o botão "+ dia" -->
+        <button type="button" class="reg" :aria-expanded="!recolhido(g.region)" @click="alternarGrupo(g.region)">
+          <ChevronDown class="ic reg-seta" aria-hidden="true" />{{ g.region }} · {{ regions[g.region] }}<span class="reg-n">{{ g.items.length }}</span>
+        </button>
+        <!-- no celular catálogo e dias ficam em abas diferentes: sem arrastar, usa-se o "+".
+             scroll=false: sem isso o autoscroll rola o painel de dias ao cruzar a borda e o alvo foge -->
         <draggable :list="g.items" item-key="id" :group="{ name: 'plan', pull: 'clone', put: false }" :sort="false" :clone="cloneStop"
           ghost-class="ghost" :force-fallback="true" :fallback-on-body="true" :disabled="isMobile"
-          filter=".addbtn" :prevent-on-filter="false">
+          filter=".add" :prevent-on-filter="false" :scroll="false" v-if="!recolhido(g.region)">
           <template #item="{ element }">
-            <div class="card" :class="{ sel: ui.selId === element.id }" @click="select(element.id)">
-              <div class="t">{{ element.name }}</div>
-              <div class="m">
-                <span class="tag" :class="'p-' + element.prio">{{ element.prio }}</span>
-                <span :class="'e-' + element.effort">esforço {{ element.effort.toLowerCase() }}</span>
-                <span>{{ element.flags.join(' ') }}</span>
-              </div>
-              <div class="used">
-                <span v-for="(d, k) in usage[element.id] || []" :key="k" class="dot" :style="{ background: d.color }" :title="'Em ' + d.label"></span>
-              </div>
-              <button class="addbtn" title="Adicionar a um dia" @click.stop="ui.pickFor = element.id">+ dia</button>
-            </div>
+            <ItemLocal :local="element" :sel="selId === element.id" @abrir="abrirFicha(element.id)" @adicionar="ui.pickFor = element.id" />
           </template>
         </draggable>
       </template>
     </div>
-    <div class="legend">⭐ prioridade da família · 🧒 criança (7) · 🪑 descanso/bom para os avós · 🌧️ dia de chuva · 🆕 novo · 🔁 já no roteiro de 2014</div>
   </section>
 </template>

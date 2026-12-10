@@ -35,15 +35,17 @@ const EW = { Baixo: 1, Moderado: 2, Alto: 3, 'Variável': 2 }
 // Resumo do dia: trechos, horários, km a pé, volta ao hotel e nível de esforço para os avós
 export function dayStats(d, byId) {
   let prev = HOTEL, t = toMin(d.start), walkKm = 0, eff = 0
-  const legs = [], times = []
+  const legs = [], times = [], inicios = [], fins = []
   d.stops.forEach(s => {
     const p = byId[s.id]
     const l = leg(prev, p, s.mode)
     legs.push(l)
     if (l.mode === 'walk') walkKm += l.km
     t += l.min
+    inicios.push(t)
     times.push(hhmm(t) + '–' + hhmm(t + (s.dur || 0)))
     t += (s.dur || 0)
+    fins.push(t)
     eff += EW[p.effort] || 1
     prev = p
   })
@@ -59,7 +61,7 @@ export function dayStats(d, byId) {
     : score <= 5 ? { label: 'leve', cls: '' }
       : score <= 9 ? { label: 'moderado', cls: 'warn' }
         : { label: 'pesado p/ os avós', cls: 'bad' }
-  return { legs, times, walkKm, totalMin, backLeg, end: d.stops.length ? hhmm(t) : '', level }
+  return { legs, times, inicios, fins, walkKm, totalMin, backLeg, end: d.stops.length ? hhmm(t) : '', level }
 }
 
 export const fmtKm = k => (k < 1 ? Math.round(k * 1000 / 10) * 10 + ' m' : k.toFixed(1).replace('.', ',') + ' km')

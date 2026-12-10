@@ -1,7 +1,8 @@
 <script setup>
 import { reactive, watch, onMounted, onBeforeUnmount } from 'vue'
-import { buscarFotos, photoQuery, googleImagens } from '../lib/fotos.js'
-import { ui } from '../store.js'
+import { buscarFotos, photoQuery, derivarThumb } from '../lib/fotos.js'
+import { googleImagens } from '../lib/links.js'
+import { ui, definirCapa, notify } from '../store.js'
 
 const ph = reactive({ query: '', loading: false, error: '', list: [], idx: 0, extract: '', wiki: '' })
 
@@ -16,6 +17,12 @@ watch(() => ui.fotoItem, async item => {
 })
 
 const close = () => { ui.fotoItem = null }
+function usarComoCapa() {
+  const f = ph.list[ph.idx]
+  if (!f || !ui.fotoItem) return
+  definirCapa(ui.fotoItem.id, { big: f.big, thumb: derivarThumb(f.big), page: f.page })
+  notify('Capa definida')
+}
 const next = () => { if (ph.list.length) ph.idx = (ph.idx + 1) % ph.list.length }
 const prev = () => { if (ph.list.length) ph.idx = (ph.idx + ph.list.length - 1) % ph.list.length }
 
@@ -59,6 +66,7 @@ function touchEnd(e) {
         <div class="count phcap">
           {{ ph.idx + 1 }}/{{ ph.list.length }} · <a :href="ph.list[ph.idx].page" target="_blank" rel="noopener">{{ ph.list[ph.idx].title }}</a>
           <span v-if="ph.list[ph.idx].artist">· {{ ph.list[ph.idx].artist }}</span>
+          <button class="capa-btn" @click="usarComoCapa">Usar como capa</button>
         </div>
         <div class="phgrid"><img v-for="(f, k) in ph.list" :key="k" :src="f.thumb" :class="{ on: k === ph.idx }" @click="ph.idx = k" loading="lazy" :alt="f.title"></div>
       </template>

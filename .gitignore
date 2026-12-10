@@ -32,3 +32,10 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Mockups do brainstorming (visual companion)
+.superpowers/
+
+# Playwright
+test-results/
+playwright-report/

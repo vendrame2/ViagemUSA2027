@@ -1,0 +1,42 @@
+<script setup>
+import { computed } from 'vue'
+import MapaImpressao from './MapaImpressao.vue'
+import { MODES } from '../lib/constantes.js'
+import { NOME_MARCA } from '../lib/icones.js'
+import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
+import { plan, byId, stats, ui, mapaImpressaoPronto } from '../store.js'
+
+// Versão para papel (também a do Ctrl+P): roteiro legível, com mapa opcional por dia
+const op = computed(() => ui.impressao)
+const dias = computed(() => plan.days.map((d, i) => ({ d, i })).filter(({ i }) => op.value.escopo === 'todos' || i === op.value.dia))
+const modo = k => (MODES.find(m => m.k === k) || {}).label || k
+const marcas = flags => flags.map(f => NOME_MARCA[f]).filter(Boolean).join(', ')
+</script>
+
+<template>
+  <div class="impressao" :class="{ 'com-mapa': op.mapa }">
+    <header class="imp-topo">NYC 2027 · Roteiro{{ op.escopo === 'dia' ? '' : ' completo' }}</header>
+    <section v-for="{ d, i } in dias" :key="d.uid" class="imp-dia">
+      <h2>{{ d.date }} · {{ d.title || 'sem tema' }}</h2>
+      <p class="imp-resumo">
+        Saída do hotel {{ d.start }}<template v-if="stats[i].end"> · volta ~{{ stats[i].end }}</template>
+        · {{ fmtKm(stats[i].walkKm) }} a pé · {{ fmtMin(stats[i].totalMin) }}<template v-if="stats[i].level.label"> · {{ stats[i].level.label }}</template>
+      </p>
+      <MapaImpressao v-if="op.mapa" :day="d" :index="i" @pronto="mapaImpressaoPronto(d.uid)" />
+      <ol class="imp-paradas">
+        <li v-for="(s, k) in d.stops" :key="s.uid">
+          <div class="imp-trecho">{{ modo(stats[i].legs[k].mode) }} · {{ fmtKm(stats[i].legs[k].km) }} · {{ stats[i].legs[k].min }} min</div>
+          <div class="imp-parada">
+            <span class="imp-hora">{{ hhmm(stats[i].inicios[k]) }}–{{ hhmm(stats[i].fins[k]) }}</span>
+            <b>{{ byId[s.id]?.name }}</b> <span class="imp-dur">({{ s.dur || 0 }} min)</span>
+            <span v-if="marcas(byId[s.id]?.flags || [])" class="imp-marcas"> · {{ marcas(byId[s.id].flags) }}</span>
+          </div>
+          <div v-if="op.notas && s.note" class="imp-nota">Nota: {{ s.note }}</div>
+        </li>
+      </ol>
+      <p v-if="d.back && d.stops.length" class="imp-volta">Volta ao hotel: {{ modo(stats[i].backLeg.mode) }} · {{ fmtKm(stats[i].backLeg.km) }} · {{ stats[i].backLeg.min }} min</p>
+      <p v-if="!d.stops.length" class="imp-vazio">Nenhuma parada planejada.</p>
+      <p v-if="op.notas && d.note" class="imp-obs">Observações: {{ d.note }}</p>
+    </section>
+  </div>
+</template>
