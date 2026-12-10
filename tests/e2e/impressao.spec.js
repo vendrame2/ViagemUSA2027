@@ -72,3 +72,29 @@ test('celular: impressão sai completa também da aba Locais', async ({ page, is
   await expect(page.locator('.impressao .imp-dia')).toHaveCount(6)
   await expect(page.locator('.tabbar')).toBeHidden()
 })
+
+test('mapa impresso com o trajeto a pé pelas ruas', async ({ page, isMobile }) => {
+  const rotas = []
+  page.on('request', r => { if (r.url().includes('routing.openstreetmap.de')) rotas.push(r.url()) })
+  await abrirComPrintFalso(page)
+  await abrirImprimir(page, isMobile)
+  const box = page.locator('.imprimir-box')
+  await box.getByLabel('Um dia', { exact: true }).check()
+  await box.getByLabel('Qual dia').selectOption({ label: '17/05 seg · Rockefeller e Top of the Rock' })
+  await box.getByLabel('Mapa do trajeto').check()
+  await box.getByLabel('Trajeto a pé pelas ruas').check()
+  await box.getByRole('button', { name: 'Imprimir' }).click()
+  await expect.poll(() => imprimiu(page)).toBe(1)
+  expect(rotas).toHaveLength(3) // dia 17: três trechos a pé
+  // as linhas a pé seguem a rota (3 pontos), não a reta (2)
+  const vertices = await page.locator('.impressao .imp-mapa path.trecho-ape').evaluateAll(ps => ps.map(p => (p.getAttribute('d').match(/L/g) || []).length + 1))
+  expect(vertices).toEqual([3, 3, 3])
+})
+
+test('trajeto pelas ruas só fica disponível com o mapa marcado', async ({ page, isMobile }) => {
+  await abrirComPrintFalso(page)
+  await abrirImprimir(page, isMobile)
+  const box = page.locator('.imprimir-box')
+  await box.getByLabel('Mapa do trajeto').uncheck()
+  await expect(box.getByLabel('Trajeto a pé pelas ruas')).toBeDisabled()
+})

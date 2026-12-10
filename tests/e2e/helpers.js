@@ -15,7 +15,12 @@ export async function redeLocal(page, { wiki = 'vazio' } = {}) {
     contentType: 'application/json',
     body: wiki === 'fixture' ? fixture(r.request().url().includes('commons') ? 'wiki-commons.json' : 'wiki-wikipedia.json') : '{}',
   }))
-  await page.route(/^https:\/\/routing\.openstreetmap\.de\//, r => r.abort())
+  // rotas a pé (OSRM): uma linha com um ponto no meio, para dar para ver que não é reta
+  await page.route(/^https:\/\/routing\.openstreetmap\.de\//, r => {
+    const [a, b] = r.request().url().split('/foot/')[1].split('?')[0].split(';').map(p => p.split(',').map(Number))
+    const meio = [(a[0] + b[0]) / 2 + 0.0005, (a[1] + b[1]) / 2 + 0.0005]
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { coordinates: [a, meio, b] } }] }) })
+  })
 }
 
 // Abre o app com o localStorage limpo (e, opcionalmente, um plano já salvo)

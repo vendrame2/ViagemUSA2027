@@ -22,7 +22,7 @@ const marcas = flags => flags.map(f => NOME_MARCA[f]).filter(Boolean).join(', ')
         Saída do hotel {{ d.start }}<template v-if="stats[i].end"> · volta ~{{ stats[i].end }}</template>
         · {{ fmtKm(stats[i].walkKm) }} a pé · {{ fmtMin(stats[i].totalMin) }}<template v-if="stats[i].level.label"> · {{ stats[i].level.label }}</template>
       </p>
-      <MapaImpressao v-if="op.mapa" :day="d" :index="i" @pronto="mapaImpressaoPronto(d.uid)" />
+      <MapaImpressao v-if="op.mapa" :day="d" :index="i" :ruas="op.ruas" @pronto="mapaImpressaoPronto(d.uid)" />
       <ol class="imp-paradas">
         <li v-for="(s, k) in d.stops" :key="s.uid">
           <div class="imp-trecho">{{ modo(stats[i].legs[k].mode) }} · {{ fmtKm(stats[i].legs[k].km) }} · {{ stats[i].legs[k].min }} min</div>

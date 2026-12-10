@@ -5,6 +5,7 @@ import { Layers, LocateFixed, MapPin } from 'lucide-vue-next'
 import Ficha from './Ficha.vue'
 import { HOTEL, OSM_TILES, OSM_ATTRIBUTION } from '../lib/constantes.js'
 import { useGeolocalizacao } from '../lib/useGeolocalizacao.js'
+import { rotaAPe } from '../lib/rotas.js'
 import { plan, byId, stats, usage, filtered, ui, color, sel, abrirFicha, notify } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 
@@ -16,7 +17,6 @@ const isFile = location.protocol === 'file:'
 const LARGURA_FICHA = 370 // painel da ficha no PC (360 + margem)
 
 let map, layerCat, layerPlan, layerEu, pendingFit = false
-const routeCache = {}
 
 const BED_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>'
 
@@ -24,17 +24,6 @@ const pinIcon = (n, c, size, selecionado) => L.divIcon({
   className: '', html: `<div class="pin${selecionado ? ' sel' : ''}" style="background:${c};width:${size}px;height:${size}px">${n}</div>`,
   iconSize: [size, size], iconAnchor: [size / 2, size / 2],
 })
-
-// Trajeto a pé pelas ruas (OSRM do OpenStreetMap); null se falhar
-async function streetLine(a, b) {
-  const key = [a.lat, a.lng, b.lat, b.lng].join()
-  if (routeCache[key]) return routeCache[key]
-  try {
-    const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`)
-    const j = await r.json()
-    return (routeCache[key] = j.routes[0].geometry.coordinates.map(([x, y]) => [y, x]))
-  } catch { return null }
-}
 
 const hasSize = () => { const s = map.getSize(); return s.x > 0 && s.y > 0 }
 const fichaNoPainel = () => !isMobile.value && ui.ficha
@@ -84,7 +73,7 @@ async function draw(fit) {
       const lg = k < d.stops.length ? stats.value[i].legs[k] : stats.value[i].backLeg
       let line = [[a.lat, a.lng], [b.lat, b.lng]]
       if (ui.mapa.trajetoRuas && lg.mode === 'walk') {
-        const s = await streetLine(a, b)
+        const s = await rotaAPe(a, b)
         if (token !== drawToken) return
         if (s) line = s
       }

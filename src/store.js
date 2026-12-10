@@ -51,7 +51,7 @@ export const ui = reactive({
   regioesRecolhidas: [], // grupos de região recolhidos na lista de locais
   arrastando: false,
   imprimir: false,      // modal de opções de impressão aberto
-  impressao: { escopo: 'todos', dia: 0, mapa: false, notas: true }, // o que sai no papel (também no Ctrl+P)    // uma parada está sendo arrastada (trava a folha no celular)
+  impressao: { escopo: 'todos', dia: 0, mapa: false, ruas: false, notas: true }, // o que sai no papel (também no Ctrl+P)    // uma parada está sendo arrastada (trava a folha no celular)
 })
 
 watch(() => ui.mapa, v => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(v)) } catch { /* opcional */ } }, { deep: true })
@@ -196,7 +196,7 @@ export async function exportJson() {
 
 // ---------- impressão ----------
 // Imprime com as opções escolhidas; com mapa, espera os tiles de cada mapa carregarem antes
-const PADRAO_IMPRESSAO = { escopo: 'todos', dia: 0, mapa: false, notas: true }
+const PADRAO_IMPRESSAO = { escopo: 'todos', dia: 0, mapa: false, ruas: false, notas: true }
 let aguardando = null
 export function mapaImpressaoPronto(dayUid) {
   if (!aguardando) return

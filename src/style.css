@@ -408,3 +408,5 @@ button.primary:hover{background:#1d4ed8}
   .impressao,.impressao.com-mapa{display:block!important;position:static;width:auto}
   .imp-dia+.imp-dia{break-before:page}
 }
+.imprimir-box label.linha.sub{padding-left:24px}
+.imprimir-box label.linha.off{color:var(--cinza-2)}

@@ -61,3 +61,11 @@ test('localização negada: aviso e mapa segue', async ({ page, context }) => {
   await expect(page.locator('.toast')).toContainText('Localização indisponível')
   await expect(page.locator('img.leaflet-tile').first()).toBeVisible()
 })
+
+test('trajeto pelas ruas na tela segue a rota a pé', async ({ page }) => {
+  await abrirApp(page)
+  await page.getByRole('button', { name: 'Camadas' }).click()
+  await page.getByLabel('Trajeto pelas ruas (a pé)').check()
+  // dia 16/05: hotel → 3 paradas → hotel, tudo a pé (4 trechos), cada um com 3 pontos na rota simulada
+  await expect.poll(() => page.locator('.mapwrap path.leaflet-interactive').evaluateAll(ps => ps.filter(p => !p.getAttribute('stroke-dasharray')).map(p => (p.getAttribute('d').match(/L/g) || []).length + 1))).toEqual([3, 3, 3, 3])
+})
