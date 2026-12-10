@@ -15,10 +15,16 @@ export async function redeLocal(page, { wiki = 'vazio' } = {}) {
     contentType: 'application/json',
     body: wiki === 'fixture' ? fixture(r.request().url().includes('commons') ? 'wiki-commons.json' : 'wiki-wikipedia.json') : '{}',
   }))
-  // rotas a pé (OSRM): uma linha com um ponto no meio, para dar para ver que não é reta
-  await page.route(/^https:\/\/routing\.openstreetmap\.de\//, r => {
+  // rotas a pé (OSRM): uma linha com um ponto no meio, para dar para ver que não é reta.
+  // Como o servidor público real, recusa (429) pedidos simultâneos.
+  let emVoo = 0
+  await page.route(/^https:\/\/routing\.openstreetmap\.de\//, async r => {
+    if (emVoo > 0) return r.fulfill({ status: 429, contentType: 'text/html', body: '<html>Too Many Requests</html>' })
+    emVoo++
+    await new Promise(res => setTimeout(res, 60))
+    emVoo--
     const [a, b] = r.request().url().split('/foot/')[1].split('?')[0].split(';').map(p => p.split(',').map(Number))
-    const meio = [(a[0] + b[0]) / 2 + 0.0005, (a[1] + b[1]) / 2 + 0.0005]
+    const meio = [(a[0] + b[0]) / 2 + 0.004, (a[1] + b[1]) / 2 + 0.004] // desvio visível mesmo no zoom 12 (o Leaflet simplifica < 1 px)
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { coordinates: [a, meio, b] } }] }) })
   })
 }

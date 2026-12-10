@@ -1,13 +1,45 @@
 // Rota a pé pelas ruas (OSRM do OpenStreetMap). Devolve [[lat, lng], …] ou null se falhar
-// (quem chama desenha a linha reta). Resultado guardado em memória.
-const cache = {}
+// (quem chama desenha a linha reta).
+// O servidor público recusa rajadas (HTTP 429): os pedidos vão em fila, um de cada vez, com um
+// intervalo; um 429 espera e tenta de novo. As rotas não mudam, então ficam guardadas no aparelho.
+const URL_OSRM = 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/'
+const CHAVE = 'nyc2027-rotas-v1'
+const INTERVALO_MS = 300
+const TENTATIVAS = 4
+const ESPERA_429_MS = 2000
+
+const espera = ms => new Promise(r => setTimeout(r, ms))
+function lerCache() { try { return JSON.parse(localStorage.getItem(CHAVE)) || {} } catch { return {} } }
+const cache = lerCache()
+function guardar(key, rota) {
+  cache[key] = rota
+  try { localStorage.setItem(CHAVE, JSON.stringify(cache)) } catch { /* sem espaço: fica só na memória */ }
+}
+
+let fila = Promise.resolve()
+const naFila = fn => { const p = fila.then(fn); fila = p.then(() => espera(INTERVALO_MS), () => espera(INTERVALO_MS)); return p }
+
+async function buscar(a, b) {
+  for (let t = 1; t <= TENTATIVAS; t++) {
+    let r
+    try { r = await fetch(`${URL_OSRM}${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`) } catch { return null }
+    if (r.status === 429) {
+      const depois = Number(r.headers?.get?.('retry-after')) * 1000
+      await espera(depois > 0 ? depois : ESPERA_429_MS * t)
+      continue
+    }
+    try {
+      const j = await r.json()
+      return j.routes[0].geometry.coordinates.map(([x, y]) => [y, x])
+    } catch { return null }
+  }
+  return null
+}
 
 export async function rotaAPe(a, b) {
   const key = [a.lat, a.lng, b.lat, b.lng].join()
   if (cache[key]) return cache[key]
-  try {
-    const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`)
-    const j = await r.json()
-    return (cache[key] = j.routes[0].geometry.coordinates.map(([x, y]) => [y, x]))
-  } catch { return null }
+  const rota = await naFila(() => (cache[key] ? cache[key] : buscar(a, b)))
+  if (rota) guardar(key, rota)
+  return rota
 }

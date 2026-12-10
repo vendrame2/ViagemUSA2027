@@ -98,3 +98,18 @@ test('trajeto pelas ruas só fica disponível com o mapa marcado', async ({ page
   await box.getByLabel('Mapa do trajeto').uncheck()
   await expect(box.getByLabel('Trajeto a pé pelas ruas')).toBeDisabled()
 })
+
+test('todos os dias com trajeto a pé: todos os dias saem pelas ruas', async ({ page, isMobile }) => {
+  test.setTimeout(90_000)
+  await abrirComPrintFalso(page)
+  await abrirImprimir(page, isMobile)
+  const box = page.locator('.imprimir-box')
+  await box.getByLabel('Mapa do trajeto').check()
+  await box.getByLabel('Trajeto a pé pelas ruas').check()
+  await box.getByRole('button', { name: 'Imprimir' }).click()
+  await expect.poll(() => imprimiu(page), { timeout: 60_000 }).toBe(1)
+  const porDia = await page.locator('.imp-dia').evaluateAll(ds => ds.map(d => [...d.querySelectorAll('path.trecho-ape')].map(p => (p.getAttribute('d').match(/L/g) || []).length + 1)))
+  // todo trecho a pé de todos os dias segue a rota (3 pontos na rota simulada), nenhum em linha reta (2)
+  expect(porDia.flat().length).toBeGreaterThan(10)
+  expect(porDia.flat().every(n => n === 3), JSON.stringify(porDia)).toBe(true)
+})

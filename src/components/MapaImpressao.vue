@@ -39,7 +39,8 @@ onMounted(async () => {
   if (bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 16 })
   else map.setView([HOTEL.lat, HOTEL.lng], 14)
   tiles.addTo(map)
-  setTimeout(pronto, 8000) // sem internet: imprime mesmo assim, com o que carregou
+  // conta só a partir daqui (as rotas, em fila, podem demorar): sem internet, imprime com o que carregou
+  setTimeout(pronto, 8000)
 })
 onBeforeUnmount(() => { map?.remove(); map = null })
 </script>

@@ -210,6 +210,7 @@ function dispararImpressao() {
 export function imprimir(opcoes) {
   Object.assign(ui.impressao, opcoes)
   if (!opcoes.mapa) { dispararImpressao(); return }
+  notify(opcoes.ruas ? 'Preparando a impressão (mapas e rotas a pé)…' : 'Preparando a impressão (mapas)…')
   const dias = plan.days.filter((d, i) => opcoes.escopo === 'todos' || i === opcoes.dia)
   aguardando = new Set(dias.map(d => d.uid))
 }
