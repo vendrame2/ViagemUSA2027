@@ -1,10 +1,11 @@
 <script setup>
 import { computed, ref, reactive, nextTick } from 'vue'
-import { X, Plus, Pencil, Trash2 } from 'lucide-vue-next'
+import { X, Plus, Pencil, Trash2, Ticket } from 'lucide-vue-next'
 import { CATEGORIAS, SITUACOES, MOEDAS, LANCAMENTOS_MAX, novoLancamento, liquido } from '../lib/lancamentos.js'
 import { fmtUSD, fmtBRL, normalizarCambio } from '../lib/custos.js'
 import { lerDinheiro, escreverDinheiro } from '../lib/dinheiro.js'
-import { plan, ui, byId, custos, totaisCustos, estadoDetalhes, notify, diaDoLancamento } from '../store.js'
+import { pareceSegredo, MSG_SEGREDO } from '../lib/reservas.js'
+import { plan, ui, byId, custos, totaisCustos, estadoDetalhes, notify, diaDoLancamento, todosLancamentos } from '../store.js'
 import { ehAtividade } from '../lib/atividades.js'
 
 // Tela "Custos da viagem": lançamentos da família (hospedagem, transporte, ingressos comprados…) e os
@@ -12,6 +13,8 @@ import { ehAtividade } from '../lib/atividades.js'
 // Real sem câmbio fica à parte; valores com estimativa incompleta aparecem como "pelo menos" (≥).
 const fechar = () => { ui.custos = false; cancelar() }
 const lancs = computed(() => plan.lancamentos || [])
+// valores das reservas (editados na reserva da parada)
+const daReserva = computed(() => todosLancamentos.value.filter(l => l.origem === 'reserva'))
 const pessoas = computed(() => plan.grupo?.pessoas || [])
 const t = computed(() => totaisCustos.value)
 const rotCat = k => CATEGORIAS.find(c => c.k === k)?.rotulo || k
@@ -100,6 +103,10 @@ function salvar() {
   const quem = rascunho.participantes.filter(u => pessoas.value.some(p => p.uid === u))
   if (editando.value === 'novo' && lancs.value.length >= LANCAMENTOS_MAX) return (erro.value = `No máximo ${LANCAMENTOS_MAX} lançamentos.`)
   if (!descricao) return (erro.value = 'Informe a descrição (até 80 caracteres).')
+  for (const [campo, texto] of [['Descrição', descricao], ['Observação', rascunho.obs]]) {
+    const s = pareceSegredo(texto)
+    if (s) return (erro.value = `${MSG_SEGREDO[s]} em ${campo}: não guarde aqui (os dados não são criptografados).`)
+  }
   if (!Number.isFinite(v) || v > 1e6) return (erro.value = 'O valor vai de 0 a 1.000.000 (ex.: 1.250,90).')
   if (!Number.isFinite(desc) || desc > v) return (erro.value = 'O desconto vai de 0 até o valor (ex.: 50,00).')
   if (pessoas.value.length && !quem.length) return (erro.value = 'Escolha ao menos uma pessoa.')
@@ -188,7 +195,7 @@ function trocarDia() { if (!paradasDoDia.value.some(s => s.uid === rascunho.para
         </div>
       </form>
 
-      <ul v-if="lancs.length" class="custos-lista">
+      <ul v-if="lancs.length || daReserva.length" class="custos-lista">
         <li v-for="l in lancs" :key="l.uid">
           <div class="custos-item">
             <b>{{ nomeLanc(l) }}</b>
@@ -198,6 +205,14 @@ function trocarDia() { if (!paradasDoDia.value.some(s => s.uid === rascunho.para
           <span class="custos-item-val">{{ fmtMoeda(liquido(l), l.moeda) }}<small v-if="l.desconto"> ({{ fmtMoeda(l.valor, l.moeda) }} − {{ fmtMoeda(l.desconto, l.moeda) }})</small></span>
           <button type="button" :aria-label="`Editar ${nomeLanc(l)}`" title="Editar" :disabled="editando !== null" @click="abrirForm(l, $event)"><Pencil class="ic" aria-hidden="true" /></button>
           <button type="button" class="perigo" :aria-label="`Tirar ${nomeLanc(l)}`" title="Tirar" @click="tirar(l)"><Trash2 class="ic" aria-hidden="true" /></button>
+        </li>
+        <li v-for="l in daReserva" :key="l.uid" class="custos-da-reserva">
+          <div class="custos-item">
+            <b>{{ l.descricao }}</b>
+            <span>{{ rotCat(l.categoria) }} · {{ rotSit(l.situacao) }} · {{ nomeDia(l) }} · pela reserva</span>
+          </div>
+          <span class="custos-item-val">{{ fmtMoeda(l.valor, l.moeda) }}</span>
+          <button type="button" :aria-label="`Abrir reserva de ${l.descricao.replace(/^Reserva: /, '')}`" title="Abrir a reserva" @click="ui.reserva = { stopUid: l.parada }"><Ticket class="ic" aria-hidden="true" /></button>
         </li>
       </ul>
       <p v-else class="ind-vazio">Nenhum lançamento: hospedagem, transporte, alimentação, ingressos comprados…</p>

@@ -585,6 +585,8 @@ button.primary:hover{background:#1d4ed8}
 @media (max-width:768px){
   .editar-dia select{min-height:44px}
   .menu-lista button{min-height:44px} /* itens do menu "⋯" com alvo de toque de 44 px */
+  /* o menu cabe na tela (abaixo do topo e acima da barra de abas): o que sobrar rola dentro dele */
+  .menu-lista{max-height:calc(100dvh - var(--tabh) - 90px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
 }
 
 /* ---------- plano B (#7) ---------- */
@@ -762,4 +764,26 @@ button.primary:hover{background:#1d4ed8}
   .custos-lista li{flex-wrap:wrap}
   .custos-item{flex:1 1 100%}
   .custos-item-val{margin-right:auto;text-align:left}
+}
+
+/* ---------- reservas (#12) ---------- */
+.neste-dia .reserva .v{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap;text-align:right}
+.reserva-abrir{display:inline-flex;align-items:center;gap:4px}
+.reserva-link{display:inline-flex;margin-left:6px;color:var(--accent);vertical-align:middle}
+.reserva-link .ic{width:15px;height:15px}
+#fixo-pela-reserva{color:var(--cinza-1);margin-left:6px}
+.reserva-parada{max-width:620px}
+.reserva-form .largo-nota{flex-basis:100%;margin:0}
+.reserva-tirar{margin-left:auto}
+.reservas-viagem{max-width:620px}
+.reservas-resumo{font-size:13px;font-weight:600;color:var(--tinta);margin:0 0 6px}
+.reservas-lista{list-style:none;margin:0;padding:0}
+.reservas-lista li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--cinza-4);font-size:13px}
+.reservas-lista li button{display:inline-flex;align-items:center;gap:4px}
+.reserva-falta .custos-item span{color:var(--pes-tx);font-weight:600}
+.custos-da-reserva .custos-item b{font-weight:600}
+@media (max-width:760px){
+  .modal .box.reserva-parada,.modal .box.reservas-viagem{width:100%;max-width:none}
+  .reserva-parada button,.reservas-viagem button,.reserva-abrir{min-height:44px}
+  .reserva-link{min-width:44px;min-height:44px;align-items:center;justify-content:center;margin:-12px -10px -12px 0}
 }

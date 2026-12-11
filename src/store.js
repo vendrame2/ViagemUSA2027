@@ -18,7 +18,7 @@ import { usarPlanoB, normalizarDurPlanoB } from './lib/planoB.js'
 import { alertasDaViagem } from './lib/alertas.js'
 import { carregarDetalhes, detalhesDados, detalhesEstado } from './lib/detalhes.js'
 import { custoDaViagem, custoDaParada } from './lib/custos.js'
-import { lancamentosDasReservas } from './lib/reservas.js'
+import { lancamentosDasReservas, reservaAtiva } from './lib/reservas.js'
 import { normalizarLancamentos, refsDoPlano, ligacoesDeIngresso, totaisDeCustos, somaLancamentos, paradaDia, diaEfetivo } from './lib/lancamentos.js'
 
 // ---------- catálogo ----------
@@ -111,6 +111,8 @@ export const ui = reactive({
   indicadoresViagem: false, // painel de indicadores da viagem aberto
   grupo: false,         // tela do grupo da viagem aberta
   custos: false,        // tela dos custos da viagem aberta
+  reserva: null,        // formulário da reserva de uma parada: { stopUid }
+  reservas: false,      // lista das reservas da viagem aberta
   marcarEndereco: null, // endereço digitado no painel ao começar a marcar (vai junto com o ponto)
   fotoItem: null,       // local com a galeria aberta
   toast: '',
@@ -235,6 +237,23 @@ export function abrirFicha(localId, stopUid = null, foco = null) {
   ui.focusSeq++
 }
 export function fecharFicha() { ui.ficha = null }
+// grava (ou tira, com nova = null) a reserva de uma parada, mantendo o horário fixo em acordo:
+// o fixo que vinha da reserva antiga sai; uma reserva ativa com horário define o fixo
+export function definirReserva(stopUid, nova) {
+  const p = localizarParada(stopUid)
+  if (!p) return
+  const s = plan.days[p.dayIdx].stops[p.stopIdx]
+  const antiga = s.reserva
+  if (reservaAtiva(antiga) && antiga.horario && s.fixo === antiga.horario) delete s.fixo
+  if (nova) { s.reserva = nova; if (reservaAtiva(nova) && nova.horario) s.fixo = nova.horario }
+  else delete s.reserva
+}
+// necessidade de reserva segundo os detalhes turísticos (obrigatoria · recomendada · nao_necessaria) ou null
+export function necessidadeDosDetalhes(s) {
+  const t = s?.id && detalhesLocais.value?.[s.id]?.reserva?.valor?.tipo
+  return ['obrigatoria', 'recomendada', 'nao_necessaria'].includes(t) ? t : null
+}
+
 export function localizarParada(stopUid) {
   if (!stopUid) return null
   for (let dayIdx = 0; dayIdx < plan.days.length; dayIdx++) {

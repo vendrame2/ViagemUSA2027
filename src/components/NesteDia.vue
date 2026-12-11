@@ -1,14 +1,15 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue'
-import { Trash2, Check, Undo2, X } from 'lucide-vue-next'
+import { Trash2, Check, Undo2, X, Ticket, ExternalLink } from 'lucide-vue-next'
 import { hhmm } from '../lib/calculos.js'
 import { MODES } from '../lib/constantes.js'
 import { ehAtividade, fixoValido, temPosicao } from '../lib/atividades.js'
 import { PRIORIDADES } from '../lib/prioridade.js'
 import PlanoB from './PlanoB.vue'
+import { reservaAtiva, resumoReserva } from '../lib/reservas.js'
 import { textoIngresso, detalheIngresso } from '../lib/custosTexto.js'
 import { fmtKm } from '../lib/calculos.js'
-import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe, custoParada, estadoDetalhes, ingressosDaParada } from '../store.js'
+import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe, custoParada, estadoDetalhes, ingressosDaParada, necessidadeDosDetalhes } from '../store.js'
 
 // Seção "Neste dia" da ficha (e do painel da atividade): horário, horário fixo, prioridade no dia,
 // duração, como chegar, nota, mover e tirar
@@ -37,6 +38,10 @@ function marcarPrioridade(k) {
   if (stop.value.prioridade === k) delete stop.value.prioridade
   else stop.value.prioridade = k
 }
+// reserva: o horário de uma reserva ativa manda no horário fixo (o campo fica travado)
+const fixoPelaReserva = computed(() => Boolean(reservaAtiva(stop.value?.reserva) && stop.value.reserva.horario))
+const DICA_RESERVA = { obrigatoria: 'exige reserva (detalhes turísticos)', recomendada: 'reserva recomendada (detalhes turísticos)' }
+const textoReserva = computed(() => stop.value?.reserva ? resumoReserva(stop.value.reserva) : DICA_RESERVA[necessidadeDosDetalhes(stop.value)] || 'nenhuma')
 // horário fixo: vazio tira; só guarda HH:MM válido
 function definirFixo(v) {
   if (!v) delete stop.value.fixo
@@ -73,8 +78,9 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
     <div class="row">
       <span>Horário fixo</span>
       <span class="v">
-        <input type="time" class="fixo" :value="stop.fixo || ''" aria-label="Horário fixo" @change="definirFixo($event.target.value)">
-        <button v-if="stop.fixo" type="button" class="tirar-fixo" aria-label="Tirar horário fixo" title="Tirar horário fixo" @click="definirFixo('')"><X class="ic" /></button>
+        <input type="time" class="fixo" :value="stop.fixo || ''" aria-label="Horário fixo" :disabled="fixoPelaReserva" :aria-describedby="fixoPelaReserva ? 'fixo-pela-reserva' : undefined" @change="definirFixo($event.target.value)">
+        <small v-if="fixoPelaReserva" id="fixo-pela-reserva">pela reserva</small>
+        <button v-if="stop.fixo && !fixoPelaReserva" type="button" class="tirar-fixo" aria-label="Tirar horário fixo" title="Tirar horário fixo" @click="definirFixo('')"><X class="ic" /></button>
       </span>
     </div>
     <!-- "no dia": não confundir com a marca "Prioridade" (⭐) do catálogo, que é do local -->
@@ -100,6 +106,13 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
     <div v-else-if="trecho.mode" class="row">
       <span>Chegar</span>
       <span class="v">{{ MODES.find(m => m.k === trecho.mode)?.label }} <small>{{ fmtKm(trecho.km) }} · ~{{ trecho.min }} min</small></span>
+    </div>
+    <div class="row reserva">
+      <span>Reserva</span>
+      <span class="v">
+        <span>{{ textoReserva }}<a v-if="stop.reserva?.link" class="reserva-link" :href="stop.reserva.link" target="_blank" rel="noopener noreferrer" aria-label="Abrir o link da reserva"><ExternalLink class="ic" aria-hidden="true" /></a></span>
+        <button type="button" class="reserva-abrir" :aria-label="stop.reserva ? 'Editar reserva' : 'Adicionar reserva'" @click="ui.reserva = { stopUid }"><Ticket class="ic" aria-hidden="true" />{{ stop.reserva ? 'Editar' : 'Registrar' }}</button>
+      </span>
     </div>
     <div v-if="ingresso" class="row ingresso">
       <span>Ingresso</span>
