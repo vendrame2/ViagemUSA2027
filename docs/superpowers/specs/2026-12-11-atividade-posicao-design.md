@@ -24,15 +24,18 @@ Testado: a consulta aceita pedidos direto do navegador (CORS), e um endereço re
      A posição é gravada direto.
    - **Colar só um endereço, ou o texto inteiro que o Google Maps compartilha** (nome, endereço e link curto):
      - O texto, sem os links, vira o endereço.
-     - Ao tocar **Localizar**, o app consulta o texto inteiro e lista até 5 resultados dentro da área de NY, cada um com o endereço completo.
+     - Ao tocar **Localizar**, o app consulta o texto inteiro e lista até 5 resultados dentro da área do destino do dia, cada um com o endereço completo.
      - Se nada for encontrado e o texto tiver mais de uma linha, o app faz uma **segunda e última** consulta sem a primeira linha. No texto compartilhado pelo Google Maps, essa linha é o nome do lugar, que o OpenStreetMap nem sempre conhece. A segunda consulta vai pelo menos 1 s depois da primeira.
      - Num teste, nome mais endereço de um lugar desconhecido do OpenStreetMap não achou nada, e só o endereço achou.
-     - Escolher um grava a posição. Sem resultado, aparece "Nenhum lugar encontrado em NY" e nada é gravado.
+     - Escolher um grava a posição. Sem resultado, aparece "Nenhum lugar encontrado em Nova York" (o destino do dia) e nada é gravado.
    - **Marcar no mapa:** o botão **Marcar no mapa** põe o mapa em modo de escolha, com a faixa "Toque no mapa onde fica · Cancelar". O ponto tocado é gravado.
    - **Link curto sozinho** (`maps.app.goo.gl`, `goo.gl/maps`): aparece o aviso "Este link curto não traz a posição. Cole o endereço ou marque no mapa".
-3. **Área de NY:** latitude de 40,45 a 41,0 e longitude de −74,30 a −73,65.
-   - Cobre os cinco distritos, Jersey City e Hoboken, e os aeroportos JFK, LaGuardia e Newark.
-   - Coordenadas fora dela são recusadas com o aviso "Fora da área de Nova York". **O app nunca grava posição fora da área e nunca inventa uma.**
+3. **Área do destino do dia** (pedido do dono: o contexto é o dia):
+   - A área válida vem do **destino do dia**, e não de um valor fixo no código. Ela vale para validar o ponto (colado, marcado ou da busca), para limitar a busca de endereço e para o aviso.
+   - Por enquanto existe um único destino, **Nova York**, e todo dia é desse destino. A área de Nova York vai de 40,45 a 41,0 de latitude e de −74,30 a −73,65 de longitude. Cobre os cinco distritos, Jersey City e Hoboken, e os aeroportos JFK, LaGuardia e Newark.
+   - O destino de cada dia (Nova York, Orlando…), com a área e o hotel de cada um, é da preparação para múltiplos destinos (#22). Lá, Orlando entra como mais um destino, sem mexer de novo nas atividades. Aqui não se cria Orlando, porque sem o hotel de lá os trechos seriam calculados a partir do hotel de Nova York.
+   - Coordenadas fora da área do destino do dia são recusadas com o aviso "Fora da área de Nova York (destino deste dia)". **O app nunca grava posição fora da área do dia e nunca inventa uma.**
+   - Ao mover uma atividade com posição para outro dia, a posição continua valendo se estiver na área do destino do novo dia. Hoje é sempre a mesma.
 4. **Cálculo do dia:** com posição, a atividade entra no trajeto como um local.
    - O trecho vai da posição anterior até ela, com km e minutos reais.
    - O modo do trecho pode ser escolhido como num local ("Chegar": automático, a pé, metrô/ônibus, táxi, barco).
@@ -48,7 +51,7 @@ Testado: a consulta aceita pedidos direto do navegador (CORS), e um endereço re
 7. **Impressão:** a linha da atividade mostra o endereço, quando houver.
 8. **Persistência:**
    - Os dados ficam em `atividade: { tipo, titulo, onde, pos?: { lat, lng }, endereco? }`.
-   - `onde: 'local'` só vale com `pos` válida, ou seja, números dentro da área. Sem isso, a normalização usa o "onde" padrão do tipo.
+   - `onde: 'local'` só vale com `pos` válida, ou seja, números dentro da área do destino do dia. Sem isso, a normalização usa o "onde" padrão do tipo.
    - `pos` e `endereco` ficam guardados mesmo quando a pessoa muda o "onde", para ela poder voltar atrás sem perder o que escolheu.
    - `endereco` é texto aparado, com até 200 caracteres.
    - Uma versão anterior do app (só com "aqui" e "hotel") lê `onde: 'local'` como o padrão do tipo, sem quebrar.
@@ -59,12 +62,12 @@ Testado: a consulta aceita pedidos direto do navegador (CORS), e um endereço re
 - Abrir links curtos do Google Maps.
 - Mostrar o endereço de um ponto marcado no mapa (geocodificação reversa).
 - Posição para os locais do catálogo, ou editar o catálogo.
-- Área de Orlando: fica para a preparação de múltiplos destinos (#22).
+- Destino por dia, Orlando e hotel por destino: ficam para a preparação de múltiplos destinos (#22). Aqui só se lê a área a partir do dia, com um único destino.
 
 ## Anti-objetivos
 
 - Gravar uma posição que a pessoa não escolheu. Um resultado da busca é sempre escolhido da lista, e um ponto marcado é onde ela tocou.
-- Gravar posição fora da área, ou "aproximada" sem que a pessoa veja qual é. A lista mostra o endereço completo de cada resultado.
+- Gravar posição fora da área do destino do dia, ou "aproximada" sem que a pessoa veja qual é. A lista mostra o endereço completo de cada resultado.
 - Mandar qualquer dado para fora sem a pessoa pedir. A única consulta externa acontece ao tocar **Localizar**.
 - Título ou endereço digitado pela pessoa ser interpretado como HTML, por exemplo nos tooltips do Leaflet, que aceitam HTML.
 
@@ -76,7 +79,7 @@ Testado: a consulta aceita pedidos direto do navegador (CORS), e um endereço re
   - nada de consulta automática;
   - crédito "© OpenStreetMap" junto dos resultados;
   - resultados guardados no aparelho, para não repetir a mesma consulta;
-  - parâmetros `format=jsonv2`, `limit=5`, `countrycodes=us`, e a área como `viewbox`, com `bounded=1`.
+  - parâmetros `format=jsonv2`, `limit=5`, `countrycodes=us`, e a área do destino do dia como `viewbox`, com `bounded=1`.
 - **Sem internet:** Localizar fica desativado, com o aviso "Sem internet: cole coordenadas ou marque no mapa". Colar coordenadas e marcar no mapa continuam funcionando.
 - **Limites do projeto:**
   - O JS inicial fica em no máximo 200 KB gzip, e não se importa o conjunto inteiro de ícones (`icons` do lucide-vue-next).
@@ -98,7 +101,7 @@ Testado: a consulta aceita pedidos direto do navegador (CORS), e um endereço re
 
 - **Abordagem 2** (dono).
 - **Minhas, a partir da conversa** (o dono pode mudar qualquer uma):
-  - Limites da área de NY, incluindo Newark e Jersey City.
+  - A área vem do destino do dia (pedido do dono). Há um único destino agora, e Orlando fica para a #22. Os limites da área de Nova York incluem Newark e Jersey City.
   - Ordem de leitura do link (`!3d!4d` antes de `@`).
   - A busca lista até 5 resultados e é a pessoa quem escolhe; nenhum é gravado sozinho.
   - O título da atividade não muda sozinho com o nome do lugar.
