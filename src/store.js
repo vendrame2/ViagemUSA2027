@@ -12,7 +12,7 @@ import { storage } from './sync/index.js'
 import { NOTA_MAX, proximoNaoAvaliado, classeDe, contarClasses } from './lib/curadoria.js'
 import { CHAVE_EDITADO, lerVersoes, salvarVersao, compararPlanos, maisAntigo } from './lib/versoes.js'
 import { isMobile } from './lib/useMobile.js'
-import { nomeDaParada } from './lib/atividades.js'
+import { nomeDaParada, criarAtividade } from './lib/atividades.js'
 
 // ---------- catálogo ----------
 export const items = catalog.items
@@ -98,6 +98,7 @@ export const ui = reactive({
   showImport: false,
   showVersoes: false,   // tela "Versões anteriores"
   pickFor: null,        // id do local que está escolhendo um dia ("+ dia")
+  atividadePara: null,  // índice do dia que está escolhendo o tipo de atividade ("+ atividade")
   fotoItem: null,       // local com a galeria aberta
   toast: '',
   toastAcao: null,      // { rotulo, fn } — ex.: Desfazer
@@ -192,6 +193,16 @@ export function addTo(i, id) {
   plan.days[i].stops.push(makeStop(id))
   ui.active = i
   notify(`${byId[id].name} → ${plan.days[i].date}`)
+}
+
+// Atividade própria (refeição, descanso, check-in…) no fim do dia; depois pode ser arrastada
+export function addAtividade(dayIdx, tipo) {
+  const s = criarAtividade(tipo)
+  const dia = plan.days[dayIdx]
+  if (!s || !dia) return
+  dia.stops.push(s)
+  ui.active = dayIdx
+  notify(`${s.atividade.titulo} → ${dia.date}`)
 }
 
 // Move uma parada para o fim de outro dia (alternativa ao arrastar, no celular)

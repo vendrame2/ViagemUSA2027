@@ -6,6 +6,8 @@ import Ficha from './Ficha.vue'
 import { HOTEL, OSM_TILES, OSM_ATTRIBUTION } from '../lib/constantes.js'
 import { useGeolocalizacao } from '../lib/useGeolocalizacao.js'
 import { rotaAPe } from '../lib/rotas.js'
+import { trechosReais } from '../lib/calculos.js'
+import { ehAtividade, numerosDoDia } from '../lib/atividades.js'
 import { plan, byId, stats, usage, filtered, ui, color, sel, abrirFicha, notify } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 import { classeDe } from '../lib/curadoria.js'
@@ -70,12 +72,9 @@ async function draw(fit) {
   let fichaVisivel = false
   for (const i of idxs) {
     const d = plan.days[i]; if (!d) continue
-    const pts = [HOTEL, ...d.stops.map(s => byId[s.id])]
-    if (d.back && d.stops.length) pts.push(HOTEL)
     const c = color(i)
-    for (let k = 0; k < pts.length - 1; k++) {
-      const a = pts[k], b = pts[k + 1]
-      const lg = k < d.stops.length ? stats.value[i].legs[k] : stats.value[i].backLeg
+    // linhas só entre posições reais (atividades "aqui" e hotel→hotel não têm trecho)
+    for (const { a, b, leg: lg } of trechosReais(d, stats.value[i], byId)) {
       let line = [[a.lat, a.lng], [b.lat, b.lng]]
       if (ui.mapa.trajetoRuas && lg.mode === 'walk') {
         const s = await rotaAPe(a, b)
@@ -85,13 +84,16 @@ async function draw(fit) {
       // a pé: linha contínua; transporte: tracejada
       L.polyline(line, { color: c, weight: all ? 3 : 4, opacity: 0.85, dashArray: lg.mode === 'walk' ? null : '6 8' }).addTo(layerPlan)
     }
+    // pinos só dos locais, com o mesmo número da linha do tempo
+    const numeros = numerosDoDia(d.stops)
     d.stops.forEach((s, k) => {
+      if (ehAtividade(s)) return
       const p = byId[s.id]
       bounds.push([p.lat, p.lng])
       const selecionado = ui.ficha && (ui.ficha.stopUid ? ui.ficha.stopUid === s.uid : ui.ficha.localId === s.id)
       if (ui.ficha?.localId === s.id) fichaVisivel = true
-      L.marker([p.lat, p.lng], { icon: pinIcon(k + 1, c, all ? 20 : 24, selecionado), zIndexOffset: selecionado ? 900 : 500 })
-        .bindTooltip(`${d.date} · ${k + 1}. ${p.name}<br>${stats.value[i].times[k]}`)
+      L.marker([p.lat, p.lng], { icon: pinIcon(numeros[k], c, all ? 20 : 24, selecionado), zIndexOffset: selecionado ? 900 : 500 })
+        .bindTooltip(`${d.date} · ${numeros[k]}. ${p.name}<br>${stats.value[i].times[k]}`)
         .on('click', () => abrirFicha(p.id, s.uid))
         .addTo(layerPlan)
     })

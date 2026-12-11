@@ -1,28 +1,7 @@
 import { test, expect } from './fixtures.js'
-import { abrirApp, EMOJIS_MARCAS } from './helpers.js'
+import { abrirApp, arrastar, EMOJIS_MARCAS } from './helpers.js'
 
 test.skip(({ isMobile }) => isMobile, 'layout de celular coberto em celular.spec.js')
-
-async function arrastar(page, de, para) {
-  const a = await de.boundingBox(), b = await para.boundingBox()
-  await page.mouse.move(a.x + a.width / 2, a.y + Math.min(14, a.height / 2))
-  await page.mouse.down()
-  // ritmo humano (~1,2 s): arrastes rápidos escondiam o autoscroll das colunas
-  const passos = 40
-  for (let k = 1; k <= passos; k++) {
-    await page.mouse.move(a.x + a.width / 2 + (b.x + b.width / 2 - a.x - a.width / 2) * k / passos,
-      a.y + 14 + (b.y + b.height - 6 - a.y - 14) * k / passos)
-    await page.waitForTimeout(30)
-  }
-  // parar sobre o alvo antes de soltar (sob carga o Sortable processa o último movimento com atraso)
-  const fx = b.x + b.width / 2, fy = b.y + b.height - 6
-  await page.mouse.move(fx, fy - 2)
-  await page.waitForTimeout(120)
-  await page.mouse.move(fx, fy)
-  await page.waitForTimeout(120)
-  await page.mouse.up()
-  await page.waitForTimeout(250)
-}
 
 test('arrastar da lista para o dia 6 vazio', async ({ page }) => {
   await abrirApp(page)

@@ -1,10 +1,11 @@
 <script setup>
 import { computed } from 'vue'
 import draggable from 'vuedraggable'
-import { BedDouble, Clock, Footprints, Trash2, Check } from 'lucide-vue-next'
+import { BedDouble, Clock, Footprints, Trash2, Check, Lock, Plus } from 'lucide-vue-next'
 import Marcas from './Marcas.vue'
 import CartaoAgora from './CartaoAgora.vue'
-import { ICONE_MODO } from '../lib/icones.js'
+import { ICONE_MODO, ICONE_ATIVIDADE } from '../lib/icones.js'
+import { ehAtividade, nomeDaParada, numerosDoDia } from '../lib/atividades.js'
 import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
 import { dataISODoDia, rotuloData } from '../lib/datas.js'
 import { byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada } from '../store.js'
@@ -27,6 +28,10 @@ const p = computed(() => props.progresso)
 const ini = k => (p.value ? p.value.paradas[k].ini : st.value.inicios[k])
 const desvio = k => p.value && Math.abs(p.value.paradas[k].ini - p.value.paradas[k].iniPrevisto) >= 5
 const fimDia = computed(() => (p.value && p.value.voltaAjustada !== null ? hhmm(p.value.voltaAjustada) : st.value.end))
+// números só para os locais (batem com os pinos); espera/atraso do horário fixo (ajustados no modo Agora)
+const numeros = computed(() => numerosDoDia(props.day.stops))
+const espera = k => (p.value ? p.value.paradas[k].espera : st.value.esperas[k])
+const atrasoFixo = k => (p.value ? p.value.paradas[k].atraso : st.value.atrasos[k])
 
 // No celular, com "Todos" empilhados, não troca para a visão de um dia só ao soltar
 function trocarData(iso) { const r = rotuloData(iso); if (r) props.day.date = r }
@@ -67,22 +72,29 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
         @change="onChange" @start="ui.arrastando = true" @end="ui.arrastando = false">
         <template #item="{ element, index: k }">
           <div class="tl-item">
-            <div class="leg" :class="{ long: st.legs[k].mode === 'walk' && st.legs[k].km > 1 }">
+            <div v-if="st.legs[k].mode" class="leg" :class="{ long: st.legs[k].mode === 'walk' && st.legs[k].km > 1 }">
               <component :is="ICONE_MODO[st.legs[k].mode]" class="ic" aria-hidden="true" />{{ fmtKm(st.legs[k].km) }} · {{ st.legs[k].min }} min
             </div>
-            <div class="stop" :class="{ sel: ui.ficha?.stopUid === element.uid, agora: p?.atual === k, proxima: p?.proxima === k, feita: p?.paradas[k].feita }" @click="abrirFicha(element.id, element.uid)">
-              <div class="num" :style="{ borderColor: c, color: c }"><Check v-if="p?.paradas[k].feita" class="ic" aria-label="Feito" /><template v-else>{{ k + 1 }}</template></div>
+            <div class="stop" :class="{ sel: ui.ficha?.stopUid === element.uid, agora: p?.atual === k, proxima: p?.proxima === k, feita: p?.paradas[k].feita }" @click="abrirFicha(element.id ?? null, element.uid)">
+              <div class="num" :class="{ 'num-atividade': ehAtividade(element) }" :style="{ borderColor: c, color: c }">
+                <Check v-if="p?.paradas[k].feita" class="ic" aria-label="Feito" />
+                <component :is="ICONE_ATIVIDADE[element.atividade.tipo]" v-else-if="ehAtividade(element)" class="ic" aria-hidden="true" />
+                <template v-else>{{ numeros[k] }}</template>
+              </div>
               <div class="body">
                 <div class="t">
-                  {{ byId[element.id]?.name }}
+                  {{ nomeDaParada(element, byId) }}
+                  <span v-if="element.atividade?.onde === 'hotel'" class="selo selo-hotel">no hotel</span>
                   <span v-if="p?.atual === k" class="selo selo-agora">agora</span>
                   <span v-else-if="p?.proxima === k" class="selo selo-proxima">próxima</span>
                 </div>
                 <div class="m">
-                  <span>{{ hhmm(ini(k)) }}<s v-if="desvio(k)" class="previsto">{{ hhmm(p.paradas[k].iniPrevisto) }}</s></span>
+                  <span>{{ hhmm(ini(k)) }}<s v-if="desvio(k)" class="previsto">{{ hhmm(p.paradas[k].iniPrevisto) }}</s><Lock v-if="element.fixo" class="ic ic-fixo" role="img" :aria-label="'horário fixo ' + element.fixo" /></span>
+                  <span v-if="espera(k) > 0" class="chip-espera">espera {{ espera(k) }} min</span>
+                  <span v-if="atrasoFixo(k) > 0" class="fixo-atraso">atraso {{ atrasoFixo(k) }} min</span>
                   <span v-if="p?.atual === k && p.atrasoMin > 0" class="atraso">atrasado {{ p.atrasoMin }} min</span>·
-                  <button type="button" class="dur-link" :aria-label="(element.dur || 0) + ' min'" @click.stop="abrirFicha(element.id, element.uid, 'duracao')">{{ element.dur || 0 }} min</button>
-                  <Marcas :flags="byId[element.id]?.flags" />
+                  <button type="button" class="dur-link" :aria-label="(element.dur || 0) + ' min'" @click.stop="abrirFicha(element.id ?? null, element.uid, 'duracao')">{{ element.dur || 0 }} min</button>
+                  <Marcas v-if="!ehAtividade(element)" :flags="byId[element.id]?.flags" />
                 </div>
                 <div v-if="element.note" class="nota-txt">{{ element.note }}</div>
               </div>
@@ -91,9 +103,10 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
           </div>
         </template>
       </draggable>
-      <div v-if="day.back && day.stops.length" class="leg volta">
+      <div v-if="day.back && day.stops.length && st.backLeg.mode" class="leg volta">
         <BedDouble class="ic" aria-hidden="true" />volta ao hotel · {{ fmtKm(st.backLeg.km) }} · {{ st.backLeg.min }} min
       </div>
+      <button type="button" class="mais-atividade" aria-label="Adicionar atividade" @click="ui.atividadePara = index"><Plus class="ic" aria-hidden="true" />atividade</button>
     </div>
   </div>
 </template>

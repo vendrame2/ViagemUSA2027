@@ -8,6 +8,7 @@ import MenuAcoes from './MenuAcoes.vue'
 import Dia from './Dia.vue'
 import Ficha from './Ficha.vue'
 import { fmtKm, hhmm } from '../lib/calculos.js'
+import { ehAtividade, numerosDoDia } from '../lib/atividades.js'
 import { plan, stats, ui, fecharFicha, localizarParada, progressoDe } from '../store.js'
 
 // Aba Roteiro do celular: mapa em tela cheia + folha com o dia (ou a ficha do local)
@@ -27,7 +28,11 @@ const voltar = computed(() => {
   const p = localizarParada(ui.ficha?.stopUid)
   if (!p) return 'Voltar'
   const d = plan.days[p.dayIdx]
-  return `${d.date} · parada ${p.stopIdx + 1} de ${d.stops.length}`
+  const s = d.stops[p.stopIdx]
+  // atividade: pelo título; local: pelo número (só os locais são numerados, como os pinos)
+  if (ehAtividade(s)) return `${d.date} · ${s.atividade.titulo}`
+  const numeros = numerosDoDia(d.stops)
+  return `${d.date} · parada ${numeros[p.stopIdx]} de ${numeros.filter(Boolean).length}`
 })
 </script>
 

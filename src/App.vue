@@ -10,6 +10,7 @@ import MenuAcoes from './components/MenuAcoes.vue'
 import EditarDia from './components/EditarDia.vue'
 import Galeria from './components/Galeria.vue'
 import EscolherDia from './components/EscolherDia.vue'
+import EscolherAtividade from './components/EscolherAtividade.vue'
 import ImportarModal from './components/ImportarModal.vue'
 import VersoesModal from './components/VersoesModal.vue'
 import ImprimirModal from './components/ImprimirModal.vue'
@@ -87,6 +88,7 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
     </div>
     <Galeria />
     <EscolherDia />
+    <EscolherAtividade />
     <ImportarModal />
     <VersoesModal />
     <EditarDia />
