@@ -91,3 +91,14 @@ test('ciclo formado entre rodada e consolidado é recusado', () => {
   expect(resultado).toBeNull()
   expect(erros.some(e => e.includes('ciclo'))).toBe(true)
 })
+
+test('campo preenchido que volta como desconhecido também gera aviso', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  const r = rodada()
+  r.gerado_em = '2026-12-20'
+  r.locais['NYC-01-03'].verificado_em = '2026-12-20'
+  r.locais['NYC-01-03'].precos = { status: 'desconhecido' }
+  const { avisos, erros } = mesclar(c, r)
+  expect(erros).toEqual([])
+  expect(avisos.some(a => a.startsWith('NYC-01-03:') && a.includes('precos'))).toBe(true)
+})

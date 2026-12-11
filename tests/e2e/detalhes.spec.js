@@ -89,3 +89,44 @@ test.describe('offline', () => {
     await context.setOffline(false)
   })
 })
+
+test('campos só "desconhecido" ou "não se aplica" não criam seção vazia e vão para "não verificado"', async ({ page, isMobile }) => {
+  const d = { schema: 'nyc2027-locais-detalhes', versao: 1, gerado_em: '2026-12-15', fontes: {}, locais: { 'NYC-01-07': {
+    verificado_em: '2026-12-15', categoria: 'compras',
+    duracao_min: { status: 'desconhecido' }, transporte: { status: 'desconhecido' },
+    ingressos_url: { status: 'nao_se_aplica' }, endereco: { status: 'nao_se_aplica' },
+  } } }
+  await abrirApp(page, { detalhes: d })
+  const ficha = await abrirFicha(page, isMobile, 'NYC-01-07')
+  await expect(ficha.locator('.nao-verificado')).toContainText('duração')
+  await expect(ficha.locator('.nao-verificado')).toContainText('como chegar')
+  await expect(ficha.locator('summary', { hasText: 'Planejamento' })).toHaveCount(0)
+  await expect(ficha.locator('summary', { hasText: 'Como chegar' })).toHaveCount(0)
+})
+
+test('só um link que não é https não cria a seção Planejamento', async ({ page, isMobile }) => {
+  const d = { schema: 'nyc2027-locais-detalhes', versao: 1, gerado_em: '2026-12-15', fontes: { s: { titulo: 'Site', url: 'https://example.org/', tipo: 'oficial' } }, locais: { 'NYC-01-07': {
+    verificado_em: '2026-12-15', categoria: 'compras',
+    site_oficial: { valor: 'http://inseguro.example.org', status: 'confirmado', fonte: 's' },
+  } } }
+  await abrirApp(page, { detalhes: d })
+  const ficha = await abrirFicha(page, isMobile, 'NYC-01-07')
+  await expect(ficha.locator('summary', { hasText: 'Fontes e atualização' })).toHaveCount(1)
+  await expect(ficha.locator('summary', { hasText: 'Planejamento' })).toHaveCount(0)
+})
+
+test('observações (obs) de cada campo aparecem na ficha', async ({ page, isMobile }) => {
+  const d = { schema: 'nyc2027-locais-detalhes', versao: 1, gerado_em: '2026-12-15', fontes: { s: { titulo: 'Site', url: 'https://example.org/', tipo: 'oficial' } }, locais: { 'NYC-01-07': {
+    verificado_em: '2026-12-15', categoria: 'compras',
+    reserva: { valor: { tipo: 'recomendada' }, status: 'confirmado', fonte: 's', obs: 'Só para o tour guiado.' },
+    ingressos_url: { valor: 'https://example.org/tour', status: 'confirmado', fonte: 's', obs: 'Ingresso apenas do tour.' },
+    duracao_min: { valor: { recomendada: 30 }, status: 'estimado', fonte: 'curadoria', obs: 'Visita rápida.' },
+    horarios: { valor: { resumo: 'Diariamente 10h–20h' }, status: 'confirmado', fonte: 's', referencia: '2026-12', obs: 'Feriados variam.' },
+    clima: { valor: { ambiente: 'interno', chuva: 'bom' }, status: 'estimado', fonte: 'curadoria', obs: 'Boa opção para dia de chuva.' },
+  } } }
+  await abrirApp(page, { detalhes: d })
+  const ficha = await abrirFicha(page, isMobile, 'NYC-01-07')
+  await ficha.locator('summary', { hasText: 'Planejamento' }).evaluate(s => { s.parentElement.open = true })
+  for (const t of ['Só para o tour guiado.', 'Ingresso apenas do tour.', 'Visita rápida.', 'Feriados variam.', 'Boa opção para dia de chuva.']) await expect(ficha).toContainText(t)
+  await expect(ficha.locator('details.secao', { hasText: 'Acessibilidade e conforto' }).locator('.selo-curadoria')).toHaveText('sugestão')
+})

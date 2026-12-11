@@ -2,6 +2,8 @@
 // (regras: docs/contrato-dados/LOCAIS_DETALHES_SCHEMA.md §11). Função pura: não grava nada.
 import { validarDetalhes, fontesDoRegistro, ciclosDeRelacao } from './validar.mjs'
 
+const temValor = e => !!e && typeof e === 'object' && !Array.isArray(e) && 'valor' in e
+
 export function mesclarRodada(consolidado, rodada, catalogo, { hoje = new Date().toISOString().slice(0, 10) } = {}) {
   const avisos = [], erros = []
   if (rodada?.exemplo === true) return { resultado: null, avisos, erros: ['arquivo de exemplo (exemplo=true) não pode ser consolidado'] }
@@ -29,7 +31,10 @@ export function mesclarRodada(consolidado, rodada, catalogo, { hoje = new Date()
     }
     if (antigo) {
       const removidos = Object.keys(antigo).filter(k => !(k in novo))
+      // campo que tinha valor e voltou sem ele (desconhecido/não se aplica) também é perda de informação
+      const semValor = Object.keys(antigo).filter(k => k in novo && temValor(antigo[k]) && !temValor(novo[k]))
       if (removidos.length) avisos.push(`${id}: substituição remove ${removidos.join(', ')}`)
+      if (semValor.length) avisos.push(`${id}: substituição deixa sem valor ${semValor.join(', ')}`)
     }
     res.locais[id] = novo
   }

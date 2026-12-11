@@ -15,9 +15,14 @@ const props = defineProps({
 })
 
 const r = computed(() => props.registro)
-const val = campo => (r.value[campo] && typeof r.value[campo] === 'object' ? r.value[campo].valor : undefined)
-const selo = campo => seloStatus(r.value[campo])
-const semValor = campo => r.value[campo] && !('valor' in r.value[campo]) // não se aplica / desconhecido declarado
+// envelope do campo; dado malformado (fora do contrato) vira ausência, sem quebrar a ficha
+const env = campo => { const e = r.value[campo]; return e && typeof e === 'object' && !Array.isArray(e) ? e : null }
+const val = campo => env(campo)?.valor
+const obs = campo => (typeof env(campo)?.obs === 'string' ? env(campo).obs : '')
+const selo = campo => seloStatus(env(campo))
+// "não se aplica" declarado aparece como selo; "desconhecido" vai para a lista "Ainda não verificado"
+const naoSeAplica = campo => env(campo)?.status === 'nao_se_aplica' && !('valor' in env(campo))
+const desconhecido = campo => env(campo)?.status === 'desconhecido' && !('valor' in env(campo))
 const lista = obj => Object.entries(obj || {})
 
 const noCatalogo = id => byId[id] ? id : null
@@ -56,9 +61,14 @@ const duracao = computed(() => {
   return `${d.recomendada} min${faixa}`
 })
 
-const temPlanejamento = computed(() => ['duracao_min', 'horarios', 'reserva', 'restricoes', 'site_oficial', 'ingressos_url'].some(k => r.value[k]))
-const temConforto = computed(() => linhasEsforco.value.length || linhasAcesso.value.length || linhasClima.value.length || semValor('acessibilidade'))
-const temTransporte = computed(() => r.value.transporte || r.value.endereco)
+const linkSite = computed(() => linkSeguro(val('site_oficial')))
+const linkIngressos = computed(() => linkSeguro(val('ingressos_url')))
+// cada seção só aparece se tiver algo para mostrar (não basta a chave existir)
+const temPlanejamento = computed(() => !!(duracao.value || val('horarios') || naoSeAplica('horarios') || val('reserva')
+  || val('restricoes') || naoSeAplica('restricoes') || linkSite.value || linkIngressos.value))
+const temPrecos = computed(() => !!(val('precos') || naoSeAplica('precos')))
+const temConforto = computed(() => !!(linhasEsforco.value.length || linhasAcesso.value.length || linhasClima.value.length || naoSeAplica('acessibilidade')))
+const temTransporte = computed(() => !!(val('endereco') || val('transporte')?.metro?.length || val('transporte')?.alternativas))
 const temRelacoes = computed(() => parteDe.value || partes.value.length || relacionados.value.length)
 
 // fontes usadas pelo registro (campos, curiosidades, relação e editoriais)
@@ -70,7 +80,11 @@ const fontesUsadas = computed(() => {
 const usaCuradoria = computed(() => JSON.stringify(r.value).includes('"fonte":"curadoria"'))
 
 const PRINCIPAIS = { descricao: 'descrição', destaques: 'destaques', duracao_min: 'duração', precos: 'preços', reserva: 'reserva', horarios: 'horários', clima: 'clima', esforco: 'esforço', acessibilidade: 'acessibilidade', publico: 'público', transporte: 'como chegar' }
-const naoVerificados = computed(() => Object.entries(PRINCIPAIS).filter(([k]) => !(k in r.value)).map(([, nome]) => nome))
+const OUTROS = { restricoes: 'restrições', endereco: 'endereço', site_oficial: 'site oficial', ingressos_url: 'ingressos' }
+const naoVerificados = computed(() => [
+  ...Object.entries(PRINCIPAIS).filter(([k]) => !(k in r.value) || desconhecido(k)),
+  ...Object.entries(OUTROS).filter(([k]) => desconhecido(k)),
+].map(([, nome]) => nome))
 
 const abertaInicial = i => i < (isMobile.value ? 1 : 3)
 </script>
@@ -84,7 +98,7 @@ const abertaInicial = i => i < (isMobile.value ? 1 : 3)
         <p v-if="linhasPublico.length">
           <b>Para o grupo:</b> {{ linhasPublico.join(' · ') }}
           <span v-if="selo('publico')" class="selo" :class="selo('publico').classe">{{ selo('publico').texto }}</span>
-          <br v-if="r.publico.obs"><span v-if="r.publico.obs" class="obs">{{ r.publico.obs }}</span>
+          <br v-if="obs('publico')"><span v-if="obs('publico')" class="obs">{{ obs('publico') }}</span>
         </p>
       </div>
     </details>
@@ -93,9 +107,11 @@ const abertaInicial = i => i < (isMobile.value ? 1 : 3)
       <summary>Planejamento</summary>
       <div class="secao-corpo">
         <p v-if="duracao"><b>Duração sugerida:</b> {{ duracao }} <span v-if="selo('duracao_min')" class="selo" :class="selo('duracao_min').classe">{{ selo('duracao_min').texto }}</span></p>
-        <template v-if="r.horarios">
+        <p v-if="duracao && obs('duracao_min')" class="obs">{{ obs('duracao_min') }}</p>
+        <template v-if="val('horarios') || naoSeAplica('horarios')">
           <p v-if="val('horarios')"><b>Horários:</b> {{ val('horarios').resumo }} <span v-if="selo('horarios')" class="selo" :class="selo('horarios').classe">{{ selo('horarios').texto }}</span></p>
-          <p v-else><b>Horários:</b> <span class="selo selo-neutro">{{ selo('horarios')?.texto }}</span> <span v-if="r.horarios.obs" class="obs">{{ r.horarios.obs }}</span></p>
+          <p v-else><b>Horários:</b> <span class="selo selo-neutro">{{ selo('horarios')?.texto }}</span></p>
+          <p v-if="obs('horarios')" class="obs">{{ obs('horarios') }}</p>
           <table v-if="textoSemana(val('horarios')?.semana).length" class="semana">
             <tr v-for="d in textoSemana(val('horarios').semana)" :key="d.dia"><th>{{ d.dia }}</th><td>{{ d.texto }}</td></tr>
           </table>
@@ -104,19 +120,23 @@ const abertaInicial = i => i < (isMobile.value ? 1 : 3)
         </template>
         <p v-if="val('reserva')"><b>Reserva:</b> {{ ROTULOS.reserva[val('reserva').tipo] }}<template v-if="val('reserva').antecedencia"> ({{ val('reserva').antecedencia }})</template>
           <span v-if="selo('reserva')" class="selo" :class="selo('reserva').classe">{{ selo('reserva').texto }}</span></p>
+        <p v-if="val('reserva') && obs('reserva')" class="obs">{{ obs('reserva') }}</p>
         <p v-if="val('restricoes')"><b>Restrições:</b>
           <template v-if="val('restricoes').idade_minima != null"> idade mínima {{ val('restricoes').idade_minima }} anos.</template>
           <template v-if="val('restricoes').altura_minima_cm != null"> altura mínima {{ val('restricoes').altura_minima_cm }} cm.</template>
           <template v-if="val('restricoes').texto"> {{ val('restricoes').texto }}</template></p>
-        <p v-else-if="semValor('restricoes')"><b>Restrições:</b> <span class="selo selo-neutro">{{ selo('restricoes')?.texto }}</span></p>
-        <p class="links">
-          <a v-if="linkSeguro(val('site_oficial'))" :href="linkSeguro(val('site_oficial'))" target="_blank" rel="noopener noreferrer">Site oficial<ExternalLink class="ic" aria-hidden="true" /></a>
-          <a v-if="linkSeguro(val('ingressos_url'))" :href="linkSeguro(val('ingressos_url'))" target="_blank" rel="noopener noreferrer">Ingressos<ExternalLink class="ic" aria-hidden="true" /></a>
+        <p v-else-if="naoSeAplica('restricoes')"><b>Restrições:</b> <span class="selo selo-neutro">{{ selo('restricoes')?.texto }}</span></p>
+        <p v-if="(val('restricoes') || naoSeAplica('restricoes')) && obs('restricoes')" class="obs">{{ obs('restricoes') }}</p>
+        <p v-if="linkSite || linkIngressos" class="links">
+          <a v-if="linkSite" :href="linkSite" target="_blank" rel="noopener noreferrer">Site oficial<ExternalLink class="ic" aria-hidden="true" /></a>
+          <a v-if="linkIngressos" :href="linkIngressos" target="_blank" rel="noopener noreferrer">Ingressos<ExternalLink class="ic" aria-hidden="true" /></a>
         </p>
+        <p v-if="linkSite && obs('site_oficial')" class="obs">Site oficial: {{ obs('site_oficial') }}</p>
+        <p v-if="linkIngressos && obs('ingressos_url')" class="obs">Ingressos: {{ obs('ingressos_url') }}</p>
       </div>
     </details>
 
-    <details v-if="r.precos" class="secao" :open="abertaInicial(2)">
+    <details v-if="temPrecos" class="secao" :open="abertaInicial(2)">
       <summary>Preços</summary>
       <div class="secao-corpo">
         <p v-if="val('precos')">{{ precoTexto(val('precos')) }} <span v-if="selo('precos')" class="selo" :class="selo('precos').classe">{{ selo('precos').texto }}</span></p>
@@ -124,7 +144,7 @@ const abertaInicial = i => i < (isMobile.value ? 1 : 3)
         <p v-if="val('precos')?.gratis" class="obs">Não pagam: {{ val('precos').gratis }}</p>
         <p v-if="val('precos')?.taxas" class="obs">Taxas: {{ val('precos').taxas }}</p>
         <p v-if="val('precos')?.obs_desconto" class="obs">Descontos: {{ val('precos').obs_desconto }}</p>
-        <p v-if="r.precos.obs" class="obs">{{ r.precos.obs }}</p>
+        <p v-if="obs('precos')" class="obs">{{ obs('precos') }}</p>
       </div>
     </details>
 
@@ -132,11 +152,12 @@ const abertaInicial = i => i < (isMobile.value ? 1 : 3)
       <summary>Acessibilidade e conforto</summary>
       <div class="secao-corpo">
         <p v-if="linhasEsforco.length">{{ linhasEsforco.join(' · ') }} <span v-if="selo('esforco')" class="selo" :class="selo('esforco').classe">{{ selo('esforco').texto }}</span></p>
-        <p v-if="r.esforco?.obs" class="obs">{{ r.esforco.obs }}</p>
+        <p v-if="linhasEsforco.length && obs('esforco')" class="obs">{{ obs('esforco') }}</p>
         <p v-if="linhasAcesso.length">{{ linhasAcesso.join(' · ') }} <span v-if="selo('acessibilidade')" class="selo" :class="selo('acessibilidade').classe">{{ selo('acessibilidade').texto }}</span></p>
-        <p v-else-if="semValor('acessibilidade')"><b>Acessibilidade:</b> <span class="selo selo-neutro">{{ selo('acessibilidade')?.texto }}</span></p>
-        <p v-if="r.acessibilidade?.obs" class="obs">{{ r.acessibilidade.obs }}</p>
-        <p v-if="linhasClima.length">{{ linhasClima.join(' · ') }}</p>
+        <p v-else-if="naoSeAplica('acessibilidade')"><b>Acessibilidade:</b> <span class="selo selo-neutro">{{ selo('acessibilidade')?.texto }}</span></p>
+        <p v-if="(linhasAcesso.length || naoSeAplica('acessibilidade')) && obs('acessibilidade')" class="obs">{{ obs('acessibilidade') }}</p>
+        <p v-if="linhasClima.length">{{ linhasClima.join(' · ') }} <span v-if="selo('clima')" class="selo" :class="selo('clima').classe">{{ selo('clima').texto }}</span></p>
+        <p v-if="linhasClima.length && obs('clima')" class="obs">{{ obs('clima') }}</p>
       </div>
     </details>
 
@@ -144,13 +165,14 @@ const abertaInicial = i => i < (isMobile.value ? 1 : 3)
       <summary>Como chegar</summary>
       <div class="secao-corpo">
         <p v-if="val('endereco')">{{ val('endereco') }}</p>
+        <p v-if="val('endereco') && obs('endereco')" class="obs">{{ obs('endereco') }}</p>
         <ul v-if="val('transporte')?.metro?.length" class="metro">
           <li v-for="(m, i) in val('transporte').metro" :key="i">
             Metrô {{ m.estacao }} · linhas {{ (m.linhas || []).join(', ') }}<template v-if="m.distancia_m != null"> · {{ m.distancia_m }} m</template><template v-if="m.acessivel"> · estação acessível: {{ ROTULOS.simParcialNao[m.acessivel] }}</template>
           </li>
         </ul>
         <p v-if="val('transporte')?.alternativas" class="obs">{{ val('transporte').alternativas }}</p>
-        <p v-if="r.transporte?.obs" class="obs">{{ r.transporte.obs }}</p>
+        <p v-if="val('transporte') && obs('transporte')" class="obs">{{ obs('transporte') }}</p>
       </div>
     </details>
 
