@@ -278,6 +278,7 @@ Ao aplicar o plano, ele inteiro segue o arquivo ou a cópia, inclusive campos qu
   - uma parada com `id` válido e `atividade` perde a `atividade`; um `id` desconhecido com `atividade` válida vira atividade;
   - uids repetidos ou inválidos em eventos, lançamentos e pessoas são refeitos;
   - chaves desconhecidas dentro de `grupo` são descartadas, e `alertasDispensados` é filtrado;
+  - **ao abrir o app**, saem sem aviso as referências que o próprio app mantém para o Desfazer: `evento` de uma atividade cujo evento foi removido, `parada`/`dia` de um lançamento cuja parada ou dia foi removido e `participantes` que saíram do grupo (na importação de outro aparelho elas ainda aparecem como ignoradas);
   - **ao abrir o app**, o plano guardado é normalizado sem a lista de avisos. Se algo foi ignorado (ex.: um local que saiu do catálogo, uma data `2027-02-30` de um JSON editado à mão), o plano como estava é guardado em Versões antes de ser sobrescrito, e o app avisa com um atalho para Versões. A limpeza de `alertasDispensados` não conta.
 - **Comparação Atual × Arquivo**, com cópia automática em Versões e Desfazer.
 
