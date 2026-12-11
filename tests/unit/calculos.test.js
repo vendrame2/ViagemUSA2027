@@ -252,3 +252,9 @@ test('folga não entra na saída do hotel quando o dia começa sem deslocamento'
   expect(checkout.legs.map(l => l.folga)).toEqual([0, 0])
   expect(checkout.inicios).toEqual([540, 590])
 })
+
+test('dia pesado se chama só "pesado"', () => {
+  const altos = ['NYC-03-05', 'NYC-09-01', 'NYC-12-10'].map((id, k) => ({ uid: 'p' + k, id, dur: 180, note: '', mode: 'auto' }))
+  const st = dayStats(dia(altos), byId)
+  expect(st.level).toEqual({ label: 'pesado', cls: 'bad' })
+})

@@ -104,7 +104,7 @@ export function dayStats(d, byId) {
   const level = !d.stops.length ? { label: '', cls: '' }
     : score <= 5 ? { label: 'leve', cls: '' }
       : score <= 9 ? { label: 'moderado', cls: 'warn' }
-        : { label: 'pesado p/ os avós', cls: 'bad' }
+        : { label: 'pesado', cls: 'bad' }
   return { legs, times, inicios, fins, esperas, atrasos, walkKm, totalMin, ativoMin, backLeg, end: d.stops.length ? hhmm(t) : '', level }
 }
 
