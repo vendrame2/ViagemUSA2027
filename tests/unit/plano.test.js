@@ -37,3 +37,9 @@ test('descarta paradas de ids fora do catálogo e preenche padrões', () => {
   expect(p.days[0].stops).toHaveLength(1)
   expect(p.days[0].stops[0]).toMatchObject({ id: 'NYC-01-01', dur: 45, note: '', mode: 'auto' })
 })
+
+test('curadoria ausente vira {} e a presente é normalizada', () => {
+  expect(normalizarPlano(structuredClone(fixture), byId).curadoria).toEqual({})
+  const p = normalizarPlano({ ...structuredClone(fixture), curadoria: { 'NYC-01-01': { c: 'quero' }, 'NYC-99-99': { c: 'quero' } } }, byId)
+  expect(p.curadoria).toEqual({ 'NYC-01-01': { c: 'quero' } })
+})

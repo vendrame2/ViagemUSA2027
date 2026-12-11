@@ -2,6 +2,7 @@
 // Mantém os uids existentes (as marcações de "Feito" dependem deles) e só gera
 // um novo quando o uid falta ou já apareceu antes no mesmo arquivo.
 import { uid, makeStop } from '../data/proposta.js'
+import { normalizarCuradoria } from './curadoria.js'
 
 export function normalizarPlano(p, byId) {
   const vistos = new Set()
@@ -31,7 +32,7 @@ export function normalizarPlano(p, byId) {
     Object.entries(p.covers || {}).filter(([id, c]) => byId[id] && c && c.thumb && c.big),
   )
 
-  return { ...p, version: p.version || 1, days, covers }
+  return { ...p, version: p.version || 1, days, covers, curadoria: normalizarCuradoria(p.curadoria, byId) }
 }
 
 // true se o plano ainda é a proposta inicial, sem nenhuma edição (uids e datas de exportação não contam)
