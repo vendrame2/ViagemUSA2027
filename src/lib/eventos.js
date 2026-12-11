@@ -14,6 +14,9 @@ export const EVENTOS_MAX = 100
 const STATUS = new Set(STATUS_EVENTO.map(s => s.k)), IMP = new Set(IMPACTOS.map(i => i.k)), NEC = new Set(NECESSIDADE_EVENTO.map(n => n.k))
 export const rotuloStatusEvento = k => STATUS_EVENTO.find(s => s.k === k)?.rotulo || k
 export const rotuloImpacto = k => IMPACTOS.find(i => i.k === k)?.rotulo || k
+// lotação no feminino (baixa · média · alta); mobilidade como "impacto … na mobilidade"
+export const ROTULO_LOTACAO = { baixo: 'baixa', medio: 'média', alto: 'alta' }
+export const textoImpacto = ev => [ev.lotacao && `lotação ${ROTULO_LOTACAO[ev.lotacao]}`, ev.mobilidade && `impacto ${rotuloImpacto(ev.mobilidade)} na mobilidade`].filter(Boolean).join(' · ')
 
 const isoValido = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'))
 const texto = (v, max) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : '')

@@ -782,9 +782,36 @@ button.primary:hover{background:#1d4ed8}
 .reservas-lista li button{display:inline-flex;align-items:center;gap:4px}
 .reserva-falta .custos-item span{color:var(--pes-tx);font-weight:600}
 .custos-da-reserva .custos-item b{font-weight:600}
+
+/* ---------- eventos do período (#13) ---------- */
+.eventos-viagem{max-width:680px}
+.eventos-lista{list-style:none;margin:0;padding:0}
+.eventos-lista li{padding:8px 0;border-bottom:1px solid var(--cinza-4);font-size:13px}
+.evento-cab{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.evento-status{font-size:12px;font-weight:600;color:var(--ok)}
+.evento-previsao .evento-status{color:var(--warn)}
+.evento-cancelado .evento-status{color:var(--bad)}
+.evento-cancelado .evento-cab b{text-decoration:line-through}
+.evento-datas,.evento-info,.evento-verif{margin:2px 0 0;color:var(--cinza-1);font-size:12.5px}
+.evento-datas{color:var(--tinta)}
+.evento-acoes{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.evento-acoes select{font:inherit;border:1px solid var(--cinza-3);border-radius:8px;padding:4px 6px;max-width:100%}
+.evento-acoes button{display:inline-flex;align-items:center;gap:4px}
+.eventos-form textarea{font:inherit;font-size:14px;border:1px solid var(--cinza-3);border-radius:8px;padding:5px 7px;resize:vertical}
+.ind-eventos ul{margin:4px 0 0;padding-left:18px;font-size:13px}
+.evento-linha{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px;font-size:12.5px;font-weight:600;color:var(--ok)}
+.evento-linha.evento-previsao{color:var(--warn)}
+.evento-linha.evento-cancelado{color:var(--bad)}
+.evento-ver{font-size:12px}
 @media (max-width:760px){
   .modal .box.reserva-parada,.modal .box.reservas-viagem{width:100%;max-width:none}
   .reserva-form>label{flex-basis:100%} /* no celular, um campo por linha (o status cabe inteiro) */
+  .modal .box.eventos-viagem{width:100%;max-width:none}
+  .eventos-form>label{flex-basis:100%}
+  .eventos-form textarea{font-size:16px;min-height:44px}
+  .eventos-viagem button,.evento-acoes select,.evento-ver{min-height:44px}
+  .evento-acoes select{font-size:16px}
+  .eventos-lista .reserva-link{min-width:44px;min-height:44px;align-items:center;justify-content:center;margin:-12px -10px -12px 0}
   .reserva-parada button,.reservas-viagem button,.reserva-abrir{min-height:44px}
   .reserva-link{min-width:44px;min-height:44px;align-items:center;justify-content:center;margin:-12px -10px -12px 0}
 }

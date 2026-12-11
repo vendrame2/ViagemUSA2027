@@ -19,6 +19,7 @@ import { alertasDaViagem } from './lib/alertas.js'
 import { carregarDetalhes, detalhesDados, detalhesEstado } from './lib/detalhes.js'
 import { custoDaViagem, custoDaParada } from './lib/custos.js'
 import { lancamentosDasReservas, reservaAtiva, reservaDaParada } from './lib/reservas.js'
+import { atividadeDoEvento } from './lib/eventos.js'
 import { normalizarLancamentos, refsDoPlano, ligacoesDeIngresso, totaisDeCustos, somaLancamentos, paradaDia, diaEfetivo } from './lib/lancamentos.js'
 
 // ---------- catálogo ----------
@@ -113,6 +114,7 @@ export const ui = reactive({
   custos: false,        // tela dos custos da viagem aberta
   reserva: null,        // formulário da reserva de uma parada: { stopUid }
   reservas: false,      // lista das reservas da viagem aberta
+  eventos: false,       // lista dos eventos do período aberta
   marcarEndereco: null, // endereço digitado no painel ao começar a marcar (vai junto com o ponto)
   fotoItem: null,       // local com a galeria aberta
   toast: '',
@@ -292,6 +294,16 @@ export function addAtividade(dayIdx, tipo) {
   dia.stops.push(s)
   ui.active = dayIdx
   notify(`${s.atividade.titulo} → ${dia.date}`)
+}
+
+// Evento do período no fim de um dia, como atividade "Evento" (título, horário fixo, reserva pendente…)
+export function incluirEvento(eventoUid, dayIdx) {
+  const ev = (plan.eventos || []).find(e => e.uid === eventoUid)
+  const dia = plan.days[dayIdx]
+  if (!ev || !dia) return
+  dia.stops.push(atividadeDoEvento(ev))
+  ui.active = dayIdx
+  notify(`${ev.nome} → ${dia.date}`)
 }
 
 // Posição de uma atividade "num endereço": só dentro da área do destino do dia, nunca inventada

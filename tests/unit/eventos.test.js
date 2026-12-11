@@ -97,3 +97,9 @@ test('plano: eventos normalizados antes dos dias; stop.evento só se o evento ex
 test('importar sem os eventos marca a perda', () => {
   expect(compararPlanos({ days: [], eventos: [EV()] }, { days: [] }).find(l => l.campo === 'eventos')).toMatchObject({ rotulo: 'Eventos', atual: 1, arquivo: 0, perde: true })
 })
+
+import { textoImpacto } from '../../src/lib/eventos.js'
+test('texto do impacto (lotação no feminino)', () => {
+  expect(textoImpacto(EV({ lotacao: 'alto', mobilidade: 'medio' }))).toBe('lotação alta · impacto médio na mobilidade')
+  expect(textoImpacto(EV())).toBe('')
+})

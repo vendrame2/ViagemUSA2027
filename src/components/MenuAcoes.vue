@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { Ellipsis, Download, Upload, Printer, RotateCcw, Trash2, Pencil, History, Copy, BarChart3, Users, Wallet, Ticket } from 'lucide-vue-next'
+import { Ellipsis, Download, Upload, Printer, RotateCcw, Trash2, Pencil, History, Copy, BarChart3, Users, Wallet, Ticket, CalendarDays } from 'lucide-vue-next'
 import { ui, exportJson, resetPlan, clearPlan, duplicarDia } from '../store.js'
 
 // Menu "⋯" do celular: ações gerais do plano (e "Editar dia" quando há um dia aberto)
@@ -23,6 +23,7 @@ const imprimir = () => { ui.imprimir = true }
         <button type="button" @click="act(() => ui.indicadoresViagem = true)"><BarChart3 class="ic" aria-hidden="true" />Indicadores da viagem</button>
         <button type="button" @click="act(() => ui.custos = true)"><Wallet class="ic" aria-hidden="true" />Custos da viagem</button>
         <button type="button" @click="act(() => ui.reservas = true)"><Ticket class="ic" aria-hidden="true" />Reservas da viagem</button>
+        <button type="button" @click="act(() => ui.eventos = true)"><CalendarDays class="ic" aria-hidden="true" />Eventos da viagem</button>
         <button type="button" @click="act(exportJson)"><Download class="ic" aria-hidden="true" />Exportar</button>
         <button type="button" @click="act(() => ui.showImport = true)"><Upload class="ic" aria-hidden="true" />Importar</button>
         <button type="button" @click="act(imprimir)"><Printer class="ic" aria-hidden="true" />Imprimir</button>

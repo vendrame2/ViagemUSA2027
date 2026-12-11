@@ -8,11 +8,15 @@ import { carregarDetalhes } from '../lib/detalhes.js'
 import { fmtKm, fmtMin } from '../lib/calculos.js'
 import { plan, byId, stats, ui, custos, estadoDetalhes, lancamentosDoDia } from '../store.js'
 import { blocoCusto } from '../lib/custosTexto.js'
+import { eventosDoDia, rotuloStatusEvento, textoDatas, textoImpacto } from '../lib/eventos.js'
 
 // Painel "Indicadores" de um dia: números com a origem, distribuição do tempo, ambiente e esforço
 // explicado. Detalhes turísticos baixados sob demanda (como na ficha); sem eles, "indisponível".
 const dia = computed(() => (ui.indicadoresDia !== null ? plan.days[ui.indicadoresDia] : null))
 const fechar = () => { ui.indicadoresDia = null }
+// eventos do período que caem neste dia (com o status: confirmado, previsão ou cancelado)
+const eventosNoDia = computed(() => (dia.value ? eventosDoDia(plan.eventos, dia.value) : []))
+const impactoEv = textoImpacto
 
 const detalhes = ref(undefined) // undefined = carregando · null = indisponível · objeto = locais
 watch(dia, async d => {
@@ -94,6 +98,13 @@ const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
       </div>
 
       <DistribuicaoTempo :tempo="ind.tempo" vazio="Nenhuma parada neste dia." />
+
+      <section v-if="eventosNoDia.length" class="ind-secao ind-eventos">
+        <h4>Eventos neste dia</h4>
+        <ul>
+          <li v-for="ev in eventosNoDia" :key="ev.uid"><b>{{ ev.nome }}</b> — {{ rotuloStatusEvento(ev.status) }} · {{ textoDatas(ev) }}<template v-if="impactoEv(ev)"> · {{ impactoEv(ev) }}</template></li>
+        </ul>
+      </section>
 
       <section class="ind-secao">
         <h4>Ambiente</h4>

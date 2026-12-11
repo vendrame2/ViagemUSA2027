@@ -1,5 +1,5 @@
 <script setup>
-import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2, History, BarChart3, Users, Wallet, Ticket } from 'lucide-vue-next'
+import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2, History, BarChart3, Users, Wallet, Ticket, CalendarDays } from 'lucide-vue-next'
 import Catalogo from './components/Catalogo.vue'
 import Dias from './components/Dias.vue'
 import Mapa from './components/Mapa.vue'
@@ -33,6 +33,7 @@ const ImportarModal = janela(() => import('./components/ImportarModal.vue'), 'sh
 const VersoesModal = janela(() => import('./components/VersoesModal.vue'), 'showVersoes')
 const ReservasViagem = janela(() => import('./components/ReservasViagem.vue'), 'reservas')
 const ReservaParada = janela(() => import('./components/ReservaParada.vue'), 'reserva')
+const EventosViagem = janela(() => import('./components/EventosViagem.vue'), 'eventos')
 reabrirDepoisDaRecarga(ui)
 
 const online = useOnline()
@@ -63,6 +64,7 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
           <button @click="ui.indicadoresViagem = true" title="Indicadores da viagem e limites do esforço"><BarChart3 class="ic" aria-hidden="true" />Indicadores</button>
           <button @click="ui.custos = true" title="Lançamentos e totais dos custos da viagem"><Wallet class="ic" aria-hidden="true" />Custos</button>
           <button @click="ui.reservas = true" title="Reservas registradas e as que faltam"><Ticket class="ic" aria-hidden="true" />Reservas</button>
+          <button @click="ui.eventos = true" title="Eventos do período (confirmados ou previstos)"><CalendarDays class="ic" aria-hidden="true" />Eventos</button>
           <button @click="printPlan" title="Imprimir os dias"><Printer class="ic" aria-hidden="true" />Imprimir</button>
           <button @click="ui.showVersoes = true" title="Cópias guardadas antes de importar, limpar ou usar a proposta"><History class="ic" aria-hidden="true" />Versões</button>
           <button @click="resetPlan" title="Voltar à proposta do Roteiro_USA_2027.md"><RotateCcw class="ic" aria-hidden="true" />Proposta inicial</button>
@@ -116,6 +118,7 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
     <ImportarModal v-if="ui.showImport" />
     <VersoesModal v-if="ui.showVersoes" />
     <ReservasViagem v-if="ui.reservas" />
+    <EventosViagem v-if="ui.eventos" />
     <ReservaParada v-if="ui.reserva" />
     <EditarDia />
     <ImprimirModal />
