@@ -122,7 +122,10 @@ export function normalizarPlano(p, byId, A = null) {
   const eventosUids = new Set((eventos || []).map(e => e.uid))
   const diasValidos = (p.days || []).filter(ehObjeto)
   if (A) A.dias += (p.days || []).length - diasValidos.length
+  // campos extras do dia são preservados (compatibilidade com versões futuras), como no topo e nas paradas
+  const extrasDoDia = d => Object.fromEntries(Object.entries(d).filter(([k]) => !['uid', 'date', 'title', 'start', 'back', 'note', 'folga', 'stops'].includes(k)))
   const days = diasValidos.map(d => ({
+    ...extrasDoDia(d),
     uid: uidUnico(d.uid),
     date: texto(d.date, 'data'),
     title: texto(d.title, 'tema'),

@@ -1,0 +1,201 @@
+{
+  "formato": "nyc2027-contexto-ia",
+  "versao": 1,
+  "geradoEm": "2026-12-11T12:00:00.000Z",
+  "instrucoes": "Você está ajudando uma família a planejar uma viagem a Nova York (maio de 2027). Este arquivo foi gerado pelo app de planejamento dela e traz: o catálogo de locais (catalogo, com ids), as regiões, o plano atual (plano), um resumo de cada dia (resumoDosDias: horários, caminhada, esforço e alertas do app), os custos e o esquema JSON do plano (esquemaPlano).\n\nO que você pode fazer: reorganizar os dias (ordem das paradas, troca entre dias, durações), tirar ou acrescentar locais do catálogo, acrescentar atividades próprias (refeições, descanso, tempo livre, encontro…) e sugerir horários fixos.\n\nRegras:\n1. Use só locais do catálogo, pelo id (ex.: \"NYC-01-02\"). Para um lugar fora do catálogo, use uma atividade própria (atividade.tipo, por exemplo \"encontro\", \"livre\" ou \"evento\") com o endereço em atividade.endereco.\n2. Mantenha os mesmos dias, na mesma ordem (uid, date, start e back de cada um); reorganize as paradas dentro e entre eles.\n3. Copie cada parada mantida com todos os campos (uid, reserva, evento, planoB, durPlanoB, prioridade, fixo, note), mudando só o necessário; paradas novas podem vir sem uid. dur é em minutos.\n4. Respeite as reservas confirmadas ou pagas (stop.reserva) e os horários fixos delas (stop.fixo), e as datas dos eventos (plano.eventos).\n5. Use a curadoria da família (plano.curadoria: imperdivel, quero, talvez, alternativa, descartado) como o sinal mais forte do que incluir; não inclua o que foi descartado.\n6. Considere os limites de esforço da família (plano.limitesEsforco) e os alertas do resumo.\n7. Não invente informações (preços, horários de funcionamento): o que não está no arquivo é desconhecido.\n8. Não inclua dados pessoais.\n\nResponda com um único JSON, sem texto fora dele:\n{\"formato\":\"nyc2027-plano-ia\",\"versao\":1,\"explicacao\":\"resumo curto das mudanças, em português\",\"plano\":{\"version\":1,\"days\":[...]}}\nOs dias seguem esquemaPlano ($defs.dia). Só os dias são usados: grupo, avaliações, custos, câmbio e eventos ficam como estão no app.\nMarcas dos locais: Prioridade, Criança (bom para crianças), Descanso (lugar para sentar), Bom com chuva, Novo, 2014 (visitado na viagem de 2014).",
+  "privacidade": {
+    "grupo": "omitido",
+    "notas": "incluídas",
+    "linksDeReserva": "omitidos",
+    "capas": "omitidas",
+    "lancamentos": "só os totais",
+    "enderecos": "incluídos"
+  },
+  "regioes": {
+    "01": "Midtown / Times Square / Rockefeller Center",
+    "07": "Upper East Side"
+  },
+  "catalogo": [
+    {
+      "id": "NYC-01-02",
+      "nome": "Rockefeller Center",
+      "regiao": "01",
+      "prioridade": "Alta",
+      "esforco": "Baixo",
+      "marcas": [
+        "Prioridade",
+        "2014"
+      ],
+      "descricao": "Complexo art déco com praça, lojas e decoração sazonal.",
+      "lat": 40.7587,
+      "lng": -73.9787
+    },
+    {
+      "id": "NYC-01-04",
+      "nome": "St. Patrick's Cathedral",
+      "regiao": "01",
+      "prioridade": "Alta",
+      "esforco": "Baixo",
+      "marcas": [
+        "Prioridade",
+        "2014",
+        "Bom com chuva"
+      ],
+      "descricao": "Catedral neogótica histórica na Fifth Avenue.",
+      "lat": 40.7585,
+      "lng": -73.976
+    },
+    {
+      "id": "NYC-07-01",
+      "nome": "Metropolitan Museum of Art – The Met",
+      "regiao": "07",
+      "prioridade": "Alta",
+      "esforco": "Moderado",
+      "marcas": [
+        "Prioridade",
+        "2014",
+        "Bom com chuva"
+      ],
+      "descricao": "Grande museu de arte e história; selecionar poucas galerias.",
+      "lat": 40.7794,
+      "lng": -73.9632
+    }
+  ],
+  "plano": {
+    "version": 1,
+    "days": [
+      {
+        "uid": "d1",
+        "date": "17/05 seg",
+        "title": "Midtown (exemplo fictício)",
+        "start": "09:00",
+        "back": true,
+        "note": "",
+        "folga": 10,
+        "stops": [
+          {
+            "mode": "auto",
+            "note": "",
+            "uid": "s1",
+            "id": "NYC-01-02",
+            "dur": 60,
+            "fixo": "10:30",
+            "prioridade": "essencial",
+            "planoB": {
+              "chuva": "NYC-07-01"
+            },
+            "durPlanoB": {
+              "NYC-07-01": 120
+            },
+            "reserva": {
+              "status": "confirmada",
+              "horario": "10:30",
+              "valor": 77,
+              "moeda": "USD",
+              "local": "NYC-01-02"
+            }
+          },
+          {
+            "mode": "auto",
+            "note": "",
+            "uid": "s2",
+            "atividade": {
+              "tipo": "almoco",
+              "titulo": "Almoço",
+              "onde": "aqui"
+            },
+            "dur": 60
+          },
+          {
+            "mode": "auto",
+            "note": "",
+            "uid": "s3",
+            "atividade": {
+              "tipo": "evento",
+              "titulo": "Festival Fictício",
+              "onde": "local",
+              "pos": {
+                "lat": 40.7505,
+                "lng": -73.9934
+              },
+              "endereco": "Endereço fictício, 1"
+            },
+            "dur": 120,
+            "fixo": "19:00",
+            "evento": "e1"
+          }
+        ]
+      }
+    ],
+    "curadoria": {
+      "NYC-01-02": {
+        "c": "imperdivel",
+        "nota": "Nota de exemplo"
+      }
+    },
+    "limitesEsforco": {
+      "leve": 6,
+      "moderado": 12
+    },
+    "cambio": {
+      "brlPorUsd": 5.4,
+      "data": "2026-12-11"
+    },
+    "eventos": [
+      {
+        "uid": "e1",
+        "nome": "Festival Fictício",
+        "inicio": "2027-05-17",
+        "status": "previsao",
+        "horario": "19:00",
+        "horarioFim": "21:00"
+      }
+    ]
+  },
+  "resumoDosDias": [
+    {
+      "uid": "d1",
+      "data": "17/05 seg",
+      "tema": "Midtown (exemplo fictício)",
+      "saida": "09:00",
+      "fim": "21:30",
+      "kmAPe": 2.4,
+      "esforco": "moderado",
+      "alertas": [
+        "Evento sem confirmação: Festival Fictício: datas previstas por edições anteriores — confirme na fonte oficial."
+      ]
+    }
+  ],
+  "custos": {
+    "usd": 1077,
+    "brlSemCambio": 0,
+    "incompleto": false,
+    "porCategoria": [
+      {
+        "categoria": "Ingressos",
+        "usd": 77,
+        "brlSemCambio": 0,
+        "estimado": false
+      },
+      {
+        "categoria": "Hospedagem",
+        "usd": 1000,
+        "brlSemCambio": 0,
+        "estimado": false
+      }
+    ]
+  },
+  "respostaEsperada": {
+    "formato": "nyc2027-plano-ia",
+    "versao": 1,
+    "explicacao": "texto curto",
+    "plano": {
+      "version": 1,
+      "days": "[dias no formato esquemaPlano.$defs.dia]"
+    }
+  },
+  "esquemaPlano": {
+    "$comment": "No arquivo real: o esquema completo do plano (plano.schema.json)."
+  },
+  "$comment": "Exemplo fictício e reduzido: o arquivo real traz os 186 locais do catálogo e o esquema completo do plano."
+}

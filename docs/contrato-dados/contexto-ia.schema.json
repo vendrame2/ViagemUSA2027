@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vendrame2.github.io/ViagemUSA2027/schemas/contexto-ia.schema.json",
+  "title": "Contexto para IA do planejador NYC 2027 (nyc2027-contexto-ia, versão 1)",
+  "description": "Arquivo gerado pelo app (janela Importar → \"Baixar contexto para IA\") para a família levar a uma IA externa. Nada é enviado pelo app. Ver PLANO.md, seção Contexto para IA. Exemplo reduzido: contexto-ia.exemplo.json.",
+  "type": "object",
+  "required": ["formato", "versao", "geradoEm", "instrucoes", "privacidade", "regioes", "catalogo", "plano", "resumoDosDias", "respostaEsperada", "esquemaPlano"],
+  "properties": {
+    "$comment": { "type": "string" },
+    "formato": { "const": "nyc2027-contexto-ia" },
+    "versao": { "const": 1 },
+    "geradoEm": { "type": "string", "description": "Data e hora da geração (ISO 8601)." },
+    "instrucoes": { "type": "string", "minLength": 1, "description": "Instruções em pt-BR para a IA: o que pode mudar, regras e formato da resposta." },
+    "privacidade": {
+      "type": "object",
+      "required": ["grupo", "notas", "linksDeReserva", "capas", "lancamentos", "enderecos"],
+      "properties": {
+        "grupo": { "enum": ["incluído", "omitido"] },
+        "notas": { "enum": ["incluídas", "omitidas"] },
+        "linksDeReserva": { "const": "omitidos" },
+        "capas": { "const": "omitidas" },
+        "lancamentos": { "const": "só os totais" },
+        "enderecos": { "const": "incluídos" }
+      }
+    },
+    "regioes": { "type": "object", "additionalProperties": { "type": "string" } },
+    "catalogo": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "nome", "regiao", "marcas", "lat", "lng"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Z]{3}-\\d{2}-\\d{2}$" },
+          "nome": { "type": "string" },
+          "regiao": { "type": "string" },
+          "prioridade": { "type": "string" },
+          "esforco": { "type": "string" },
+          "marcas": { "type": "array", "items": { "type": "string" } },
+          "descricao": { "type": "string" },
+          "lat": { "type": "number" },
+          "lng": { "type": "number" }
+        }
+      }
+    },
+    "plano": { "$ref": "https://vendrame2.github.io/ViagemUSA2027/schemas/plano.schema.json" },
+    "resumoDosDias": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["uid", "alertas"],
+        "properties": {
+          "uid": { "type": "string" },
+          "data": { "type": "string" },
+          "tema": { "type": "string" },
+          "saida": { "type": "string" },
+          "fim": { "type": ["string", "null"] },
+          "kmAPe": { "type": "number" },
+          "esforco": { "type": ["string", "null"] },
+          "alertas": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "custos": {
+      "type": ["object", "null"],
+      "properties": {
+        "usd": { "type": "number" },
+        "brlSemCambio": { "type": "number" },
+        "incompleto": { "type": "boolean" },
+        "porCategoria": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "respostaEsperada": { "type": "object" },
+    "esquemaPlano": { "type": "object" }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "formato": "nyc2027-plano-ia",
+  "versao": 1,
+  "explicacao": "Almoço antes do Rockefeller Center, para chegar descansado ao horário da reserva (10:30 continua fixo).",
+  "plano": {
+    "version": 1,
+    "days": [
+      {
+        "uid": "d1",
+        "date": "17/05 seg",
+        "title": "Midtown (exemplo fictício)",
+        "start": "09:00",
+        "back": true,
+        "note": "",
+        "folga": 10,
+        "stops": [
+          {
+            "mode": "auto",
+            "note": "",
+            "uid": "s2",
+            "atividade": {
+              "tipo": "almoco",
+              "titulo": "Almoço",
+              "onde": "aqui"
+            },
+            "dur": 60
+          },
+          {
+            "mode": "auto",
+            "note": "",
+            "uid": "s1",
+            "id": "NYC-01-02",
+            "dur": 60,
+            "fixo": "10:30",
+            "prioridade": "essencial",
+            "planoB": {
+              "chuva": "NYC-07-01"
+            },
+            "durPlanoB": {
+              "NYC-07-01": 120
+            },
+            "reserva": {
+              "status": "confirmada",
+              "horario": "10:30",
+              "valor": 77,
+              "moeda": "USD",
+              "local": "NYC-01-02"
+            }
+          },
+          {
+            "mode": "auto",
+            "note": "",
+            "uid": "s3",
+            "atividade": {
+              "tipo": "evento",
+              "titulo": "Festival Fictício",
+              "onde": "local",
+              "pos": {
+                "lat": 40.7505,
+                "lng": -73.9934
+              },
+              "endereco": "Endereço fictício, 1"
+            },
+            "dur": 120,
+            "fixo": "19:00",
+            "evento": "e1"
+          }
+        ]
+      }
+    ]
+  }
+}

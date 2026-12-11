@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vendrame2.github.io/ViagemUSA2027/schemas/resposta-ia.schema.json",
+  "title": "Resposta de uma IA para o planejador NYC 2027 (nyc2027-plano-ia, versão 1)",
+  "description": "O que a IA devolve e a família cola (ou abre) na janela Importar. Só os dias são usados no modo \"Só o roteiro\": o resto vem do plano atual, e dias e paradas que já existem (mesmo uid; parada no mesmo local) recuperam do plano atual os campos que a resposta não trouxer. O app também aceita a resposta dentro de um bloco de código Markdown ou com texto em volta. Exemplo: resposta-ia.exemplo.json.",
+  "type": "object",
+  "required": ["formato", "versao", "plano"],
+  "properties": {
+    "formato": { "const": "nyc2027-plano-ia" },
+    "versao": { "const": 1 },
+    "explicacao": { "type": "string", "maxLength": 2000, "description": "Resumo das mudanças, mostrado como texto puro (o app corta em 2000 caracteres)." },
+    "plano": {
+      "type": "object",
+      "required": ["days"],
+      "properties": {
+        "version": { "const": 1 },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["stops"],
+            "properties": {
+              "uid": { "type": "string" },
+              "stops": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Local do catálogo (id) ou atividade própria (atividade); os demais campos seguem plano.schema.json ($defs.parada).",
+                  "anyOf": [
+                    { "type": "object", "required": ["id"] },
+                    { "type": "object", "required": ["atividade"] }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
