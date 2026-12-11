@@ -77,3 +77,47 @@ test('nome, números e destino', () => {
   expect(destinoDaParada(ativ('descanso'), byId)).toBe(HOTEL)
   expect(destinoDaParada(stops[2], byId)).toBe(byId['NYC-01-02'])
 })
+
+// ---------- posição e endereço (#6) ----------
+import { ENDERECO_MAX, temPosicao } from '../../src/lib/atividades.js'
+const K = { lat: 40.72244, lng: -73.98733 }
+const ORLANDO = { lat: 28.5383, lng: -81.3792 }
+
+test('onde local com pos válida fica', () => {
+  expect(normalizarAtividade({ tipo: 'almoco', titulo: 'Almoço', onde: 'local', pos: { ...K } })).toEqual({ tipo: 'almoco', titulo: 'Almoço', onde: 'local', pos: K })
+})
+
+test('onde local sem pos volta ao padrão', () => {
+  expect(normalizarAtividade({ tipo: 'almoco', titulo: 'A', onde: 'local' }).onde).toBe('aqui')
+  expect(normalizarAtividade({ tipo: 'checkin', titulo: 'A', onde: 'local' }).onde).toBe('hotel')
+})
+
+test('pos fora da área some', () => {
+  const a = normalizarAtividade({ tipo: 'almoco', titulo: 'A', onde: 'local', pos: ORLANDO })
+  expect(a.onde).toBe('aqui')
+  expect('pos' in a).toBe(false)
+  expect('pos' in normalizarAtividade({ tipo: 'almoco', titulo: 'A', onde: 'aqui', pos: { lat: 'x', lng: 1 } })).toBe(false)
+})
+
+test('pos e endereço ficam com outro onde', () => {
+  expect(normalizarAtividade({ tipo: 'almoco', titulo: 'A', onde: 'aqui', pos: K, endereco: '205 E Houston St' }))
+    .toEqual({ tipo: 'almoco', titulo: 'A', onde: 'aqui', pos: K, endereco: '205 E Houston St' })
+})
+
+test('endereço aparado; vazio ou > 200 some', () => {
+  expect(normalizarAtividade({ tipo: 'almoco', titulo: 'A', endereco: '  205 E Houston St  ' }).endereco).toBe('205 E Houston St')
+  expect(ENDERECO_MAX).toBe(200)
+  for (const endereco of ['   ', 'x'.repeat(201), 42]) expect('endereco' in normalizarAtividade({ tipo: 'almoco', titulo: 'A', endereco })).toBe(false)
+  expect(normalizarAtividade({ tipo: 'almoco', titulo: 'A', endereco: 'x'.repeat(200) }).endereco).toHaveLength(200)
+})
+
+test('temPosicao', () => {
+  expect(temPosicao({ uid: 'a', atividade: { tipo: 'almoco', titulo: 'A', onde: 'local', pos: K } })).toBe(true)
+  expect(temPosicao({ uid: 'a', atividade: { tipo: 'almoco', titulo: 'A', onde: 'aqui', pos: K } })).toBe(false)
+  expect(temPosicao({ uid: 'a', atividade: { tipo: 'almoco', titulo: 'A', onde: 'local' } })).toBe(false)
+  expect(temPosicao({ uid: 'l', id: 'NYC-01-01' })).toBe(false)
+})
+
+test('destinoDaParada de atividade com posição', () => {
+  expect(destinoDaParada({ uid: 'a', atividade: { tipo: 'almoco', titulo: 'Almoço', onde: 'local', pos: K } }, byId)).toEqual({ name: 'Almoço', lat: 40.72244, lng: -73.98733 })
+})

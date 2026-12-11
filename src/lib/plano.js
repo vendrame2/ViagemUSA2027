@@ -4,17 +4,19 @@
 import { uid, makeStop } from '../data/proposta.js'
 import { normalizarCuradoria } from './curadoria.js'
 import { TIPO, normalizarAtividade, fixoValido } from './atividades.js'
+import { destinoDoDia } from './destinos.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
 // O id do catálogo vence: uma parada com id válido é local e perde o campo atividade.
-function normalizarParada(s, byId, uidUnico) {
+// area: a do destino do dia (valida a posição de uma atividade num endereço)
+function normalizarParada(s, byId, uidUnico, area) {
   if (!s || typeof s !== 'object') return null
   let base
   if (byId[s.id]) {
     const { atividade, ...resto } = s
     base = { mode: 'auto', note: '', ...resto, dur: s.dur ?? makeStop(s.id).dur }
   } else {
-    const atividade = normalizarAtividade(s.atividade)
+    const atividade = normalizarAtividade(s.atividade, area)
     if (!atividade) return null
     const { id, ...resto } = s
     base = { mode: 'auto', note: '', ...resto, atividade, dur: s.dur ?? TIPO[atividade.tipo].dur }
@@ -38,7 +40,7 @@ export function normalizarPlano(p, byId) {
     start: d.start || '09:00',
     back: d.back ?? true,
     note: d.note || '',
-    stops: (d.stops || []).map(s => normalizarParada(s, byId, uidUnico)).filter(Boolean),
+    stops: (d.stops || []).map(s => normalizarParada(s, byId, uidUnico, destinoDoDia(d).area)).filter(Boolean),
   }))
 
   const covers = Object.fromEntries(

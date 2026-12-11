@@ -101,3 +101,11 @@ test('fixo ou título de atividade tiram o plano da proposta', () => {
   outroTitulo.days[0].stops.at(-1).atividade.titulo = 'Outro'
   expect(ehProposta(outroTitulo, comAtividade)).toBe(false)
 })
+
+test('normalização usa a área do destino do dia', () => {
+  const p = normalizarPlano(dia([almoco({ atividade: { tipo: 'almoco', titulo: 'A', onde: 'local', pos: { lat: 28.5383, lng: -81.3792 } } })]), byId)
+  expect(p.days[0].stops[0].atividade.onde).toBe('aqui')
+  expect('pos' in p.days[0].stops[0].atividade).toBe(false)
+  const ok = normalizarPlano(dia([almoco({ atividade: { tipo: 'almoco', titulo: 'A', onde: 'local', pos: { lat: 40.72244, lng: -73.98733 } } })]), byId)
+  expect(ok.days[0].stops[0].atividade).toMatchObject({ onde: 'local', pos: { lat: 40.72244, lng: -73.98733 } })
+})
