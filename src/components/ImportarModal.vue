@@ -11,8 +11,10 @@ const text = ref('')
 // "Tudo" substitui o plano; "Só o roteiro" usa os dias do arquivo e mantém o resto do plano atual
 // (já vem marcado quando o arquivo é a resposta de uma IA)
 const modo = ref('tudo')
+const modoManual = ref(false) // a escolha da pessoa vale até o texto ser apagado
 const ehDeIA = computed(() => ehRespostaDeIA(text.value))
-watch(ehDeIA, ia => { modo.value = ia ? 'roteiro' : 'tudo' })
+watch(ehDeIA, ia => { if (!modoManual.value && ia) modo.value = 'roteiro' })
+watch(text, t => { if (!t.trim()) { modoManual.value = false; modo.value = 'tudo' } })
 // leitura (JSON → migração → normalização, com erro compreensível e avisos do que será ignorado)
 const lido = computed(() => (text.value.trim() ? lerPlano(text.value, byId, modo.value === 'roteiro' ? { base: plan } : {}) : null))
 const comparacao = computed(() => comparacaoImportacao(lido.value))
@@ -32,8 +34,9 @@ function onFile(e) { const f = e.target.files[0]; if (f) f.text().then(t => { te
 const iaGrupo = ref(plan.grupo?.contextoIA === true)
 const iaNotas = ref(true)
 function baixarContexto() {
-  const ctx = montarContexto({ plano: JSON.parse(JSON.stringify(plan)), catalogo, ...dadosParaContexto(), esquema, opcoes: { grupo: iaGrupo.value, notas: iaNotas.value } })
-  baixarArquivo(`nyc2027-contexto-ia-${new Date().toLocaleDateString('sv')}.json`, JSON.stringify(ctx))
+  const grupo = Boolean(plan.grupo) && iaGrupo.value
+  const ctx = montarContexto({ plano: JSON.parse(JSON.stringify(plan)), catalogo, ...dadosParaContexto({ grupo }), esquema, opcoes: { grupo, notas: iaNotas.value } })
+  baixarArquivo(`nyc2027-contexto-ia-${new Date().toLocaleDateString('sv')}.json`, JSON.stringify(ctx), 'Contexto para IA · NYC 2027')
 }
 </script>
 
@@ -48,7 +51,8 @@ function baixarContexto() {
         <label v-if="plan.grupo"><input type="checkbox" v-model="iaGrupo"> Incluir o perfil do grupo</label>
         <label><input type="checkbox" v-model="iaNotas"> Incluir notas e observações</label>
         <button type="button" @click="baixarContexto"><Download class="ic" aria-hidden="true" />Baixar contexto para IA</button>
-        <p class="import-ia-nota">Links de reserva e capas nunca entram no contexto.</p>
+        <p class="import-ia-nota">Ao enviar, peça: <q>Siga as instruções do campo "instrucoes" deste arquivo e responda só com o JSON pedido.</q></p>
+        <p class="import-ia-nota">Links de reserva, capas e os lançamentos de custos (só os totais) não entram; os endereços das atividades entram, para a IA saber onde ficam.</p>
       </section>
       <input type="file" accept=".json,application/json" aria-label="Escolher arquivo do plano" @change="onFile">
       <textarea v-model="text" placeholder="{ ... }" aria-label="Conteúdo do plano (JSON)"></textarea>
@@ -58,8 +62,8 @@ function baixarContexto() {
         <blockquote v-if="lido?.explicacao" class="import-explicacao"><b>Explicação da IA:</b> {{ lido.explicacao }}</blockquote>
         <fieldset class="import-modo">
           <legend>O que importar</legend>
-          <label><input type="radio" value="tudo" v-model="modo"> Tudo (substitui o plano inteiro)</label>
-          <label><input type="radio" value="roteiro" v-model="modo"> Só o roteiro (dias e paradas; mantém grupo, avaliações, capas, custos, câmbio e eventos)</label>
+          <label><input type="radio" value="tudo" v-model="modo" @change="modoManual = true"> Tudo (substitui o plano inteiro)</label>
+          <label><input type="radio" value="roteiro" v-model="modo" @change="modoManual = true"> Só o roteiro (dias e paradas; mantém grupo, avaliações, capas, custos, câmbio e eventos)</label>
         </fieldset>
         <table class="comparacao">
           <thead><tr><th></th><th>Atual</th><th>Arquivo</th></tr></thead>

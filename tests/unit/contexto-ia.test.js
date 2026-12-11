@@ -41,15 +41,16 @@ test('privacidade do contexto: grupo só se escolhido, notas opcionais, links de
   const com = contexto({ grupo: true, notas: true })
   expect(com.plano.grupo).toBeTruthy()
   expect(com.plano.days[0].note).toBe('nota do dia')
-  expect(com.privacidade).toEqual({ grupo: 'incluído', notas: 'incluídas', linksDeReserva: 'omitidos', capas: 'omitidas' })
+  expect(com.privacidade).toEqual({ grupo: 'incluído', notas: 'incluídas', linksDeReserva: 'omitidos', capas: 'omitidas', lancamentos: 'só os totais', enderecos: 'incluídos' })
   const sem = contexto({ grupo: false, notas: false })
   const txt = JSON.stringify(sem.plano)
   expect('grupo' in sem.plano).toBe(false)
   for (const s of ['nota do dia', 'nota da parada', 'mesa 4', 'obs do lançamento', 'Nota de exemplo', 'https://exemplo.com/reserva', 'https://x/t.jpg']) expect(txt).not.toContain(s)
-  expect(sem.privacidade).toEqual({ grupo: 'omitido', notas: 'omitidas', linksDeReserva: 'omitidos', capas: 'omitidas' })
+  expect(sem.privacidade).toEqual({ grupo: 'omitido', notas: 'omitidas', linksDeReserva: 'omitidos', capas: 'omitidas', lancamentos: 'só os totais', enderecos: 'incluídos' })
   expect(JSON.stringify(com.plano)).not.toContain('https://exemplo.com/reserva') // link nunca
-  // participantes (uids) continuam: não identificam ninguém
-  expect(sem.plano.lancamentos[0]).toBeTruthy()
+  // lançamentos só pelos totais (custos); sem o grupo, nem os participantes das reservas
+  expect('lancamentos' in com.plano).toBe(false)
+  expect(JSON.stringify(sem.plano)).not.toContain('participantes')
 })
 
 test('desembrulhar: envelope da IA, contexto devolvido, plano comum', () => {
@@ -89,4 +90,54 @@ test('reconhece a resposta da IA (pura ou em bloco de código)', () => {
   expect(ehRespostaDeIA('```json\n' + env + '\n```')).toBe(true)
   expect(ehRespostaDeIA(JSON.stringify({ version: 1, days: [] }))).toBe(false)
   expect(ehRespostaDeIA('nyc2027-plano-ia {')).toBe(false)
+})
+
+// ---------- correções da revisão ----------
+const respostaDe = (dias, explicacao = 'Sem mudanças.') => JSON.stringify({ formato: 'nyc2027-plano-ia', versao: 1, explicacao, plano: { version: 1, days: dias } })
+
+test('ida e volta pelo contexto não perde links, observações nem notas retiradas', () => {
+  const atual = PLANO()
+  const ctx = contexto({ grupo: false, notas: false })
+  const r = lerPlano(respostaDe(ctx.plano.days), byId, { base: atual })
+  const s1 = r.plano.days[0].stops.find(s => s.uid === 's1')
+  expect(s1.reserva).toMatchObject({ link: 'https://exemplo.com/reserva', obs: 'mesa 4' })
+  expect(r.plano.days[0].note).toBe('nota do dia')
+  expect(r.plano.days[0].stops.find(s => s.uid === 's2').note).toBe('nota da parada')
+  expect(r.avisos).toEqual([])
+})
+
+test('IA que omite campos: o plano atual completa e avisa', () => {
+  const atual = PLANO()
+  atual.days[0].start = '10:00'
+  const dias = [{ uid: 'd1', stops: atual.days[0].stops.map(s => ({ uid: s.uid, ...(s.id ? { id: s.id } : { atividade: s.atividade }), dur: s.dur })) }]
+  const r = lerPlano(respostaDe(dias), byId, { base: atual })
+  const [d] = r.plano.days
+  expect(d).toMatchObject({ start: '10:00', folga: 10, date: '17/05 seg' })
+  expect(d.stops[0]).toMatchObject({ fixo: '10:30', prioridade: 'essencial', planoB: { chuva: 'NYC-07-01' }, reserva: { status: 'confirmada' } })
+  expect(d.stops[2].evento).toBe('e1')
+  expect(r.avisos).toContain('Campos que o arquivo não trazia foram mantidos do plano atual: 2 paradas, 1 dia')
+})
+
+test('parada que mudou de local não herda a reserva do local antigo', () => {
+  const atual = PLANO()
+  const dias = structuredClone(atual.days)
+  dias[0].stops[0] = { uid: 's1', id: 'NYC-01-04', dur: 30, note: '', mode: 'auto' }
+  const r = lerPlano(respostaDe(dias), byId, { base: atual })
+  expect('reserva' in r.plano.days[0].stops[0]).toBe(false)
+})
+
+test('detecção robusta: BOM, texto em volta sem cerca, outra cerca antes, cerca ~~~ ou com outra etiqueta', () => {
+  const env = JSON.stringify({ formato: 'nyc2027-plano-ia', versao: 1, explicacao: 'ok', plano: { version: 1, days: [] } })
+  for (const t of ['\uFEFF' + env, 'Claro! Aqui está o plano:\n' + env + '\nQualquer dúvida, avise.', '```bash\nnpm i\n```\n```json\n' + env + '\n```',
+    '~~~\n' + env + '\n~~~', '```jsonc\n' + env + '\n```']) {
+    const r = lerPlano(t, byId)
+    expect(r.erro, t.slice(0, 30)).toBeUndefined()
+    expect(r.ia).toBe(true)
+  }
+  const semPlano = lerPlano(JSON.stringify({ formato: 'nyc2027-plano-ia', versao: 1, days: [] }), byId)
+  expect(semPlano.ia).toBe(true) // envelope com os dias no topo
+})
+
+test('instruções pedem cópia completa, os mesmos dias e consideram a curadoria', () => {
+  for (const s of ['com todos os campos', 'mesmos dias', 'curadoria']) expect(INSTRUCOES_IA).toContain(s)
 })

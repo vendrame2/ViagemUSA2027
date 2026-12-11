@@ -9,7 +9,7 @@ export const MSG_INESPERADO = 'Não foi possível ler este plano (formato inespe
 export const MSG_JSON = 'O arquivo não é um JSON válido (pode ter sido cortado ou editado à mão).'
 export const MSG_FORMATO = 'Este JSON não é um plano do app: falta a lista de dias (days).'
 
-export const novosAvisos = () => ({ versao: false, dias: 0, desconhecidos: [], atividades: 0, paradas: 0, campos: {}, posicoes: 0, uids: 0, uidsInvalidos: 0,
+export const novosAvisos = () => ({ completados: { dias: 0, paradas: 0 }, versao: false, dias: 0, desconhecidos: [], atividades: 0, paradas: 0, campos: {}, posicoes: 0, uids: 0, uidsInvalidos: 0,
   capas: 0, curadoria: 0, limites: false, grupo: 0, cambio: false, eventos: 0, lancamentos: 0, blocos: [],
   internos: { reserva: 0, atividade: 0, evento: 0, lancamento: 0, pessoa: 0, avaliacao: 0 } })
 
@@ -22,6 +22,8 @@ const INTERNOS = [['reserva', 'reserva', 'reservas'], ['atividade', 'atividade',
 
 export function mensagensDeAvisos(a) {
   const m = []
+  const c = a.completados
+  if (c.paradas || c.dias) m.push(`Campos que o arquivo não trazia foram mantidos do plano atual: ${[c.paradas && pl(c.paradas, 'parada', 'paradas'), c.dias && pl(c.dias, 'dia', 'dias')].filter(Boolean).join(', ')}`)
   if (a.versao) m.push('Versão do arquivo inválida: lido como versão 1')
   if (a.dias) m.push(`${pl(a.dias, 'dia ignorado', 'dias ignorados')} (${a.dias === 1 ? 'inválido' : 'inválidos'})`)
   const n = a.desconhecidos.length
@@ -46,20 +48,70 @@ export function mensagensDeAvisos(a) {
   return m
 }
 
-// JSON puro ou dentro de um bloco de código Markdown (resposta de IA); undefined se não há JSON
-const CERCA = /```(?:json)?\s*([\s\S]*?)```/i
+// JSON puro, num bloco de código Markdown (``` ou ~~~, com qualquer etiqueta) ou no meio de um texto
+// (resposta de IA copiada com a conversa em volta); prefere o candidato que é um plano. undefined se não há JSON
+const CERCAS = /(```|~~~)[^\n]*\n([\s\S]*?)\1/g
+const pareceplano = o => o && typeof o === 'object' && !Array.isArray(o) && (Array.isArray(o.days) || desembrulhar(o).ia)
 function lerJson(texto) {
-  try { return JSON.parse(texto) } catch { /* talvez numa cerca */ }
-  const m = CERCA.exec(texto)
-  if (m) try { return JSON.parse(m[1]) } catch { /* inválido */ }
-  return undefined
+  const t = String(texto).replace(/^\uFEFF/, '').trim()
+  const candidatos = [t, ...[...t.matchAll(CERCAS)].map(m => m[2])]
+  const i = t.indexOf('{'), j = t.lastIndexOf('}')
+  if (i >= 0 && j > i) candidatos.push(t.slice(i, j + 1))
+  let primeiro
+  for (const c of candidatos) {
+    let o
+    try { o = JSON.parse(c) } catch { continue }
+    if (pareceplano(o)) return o
+    if (primeiro === undefined) primeiro = o
+  }
+  return primeiro
 }
 
 // envelope da resposta da IA (ou o contexto devolvido) → o plano dentro; explicação em texto puro
 export function desembrulhar(obj) {
-  const ehEnvelope = obj && typeof obj === 'object' && !Array.isArray(obj) && (obj.formato === 'nyc2027-plano-ia' || obj.formato === 'nyc2027-contexto-ia') && obj.plano
-  if (!ehEnvelope) return { plano: obj, ia: false, explicacao: '' }
-  return { plano: obj.plano, ia: true, explicacao: typeof obj.explicacao === 'string' ? obj.explicacao.trim().slice(0, 2000) : '' }
+  const formatoIA = obj && typeof obj === 'object' && !Array.isArray(obj) && (obj.formato === 'nyc2027-plano-ia' || obj.formato === 'nyc2027-contexto-ia')
+  if (!formatoIA || (!obj.plano && !Array.isArray(obj.days))) return { plano: obj, ia: false, explicacao: '' }
+  const explicacao = typeof obj.explicacao === 'string' ? obj.explicacao.trim().slice(0, 2000) : ''
+  // envelope com os dias no topo (sem "plano"): o próprio objeto é o plano
+  return { plano: obj.plano || { version: obj.version ?? 1, days: obj.days }, ia: true, explicacao }
+}
+
+// "Só o roteiro": dias e paradas que já existem (mesmo uid; parada no mesmo local) recuperam do plano
+// atual o que o arquivo não traz — o que o contexto retirou (link e observação da reserva, notas) sem
+// aviso, e o que a IA omitiu (reserva, evento, plano B, prioridade, horário fixo, início do dia…) com aviso
+const CAMPOS_PARADA = ['reserva', 'evento', 'planoB', 'durPlanoB', 'prioridade', 'fixo']
+const CAMPOS_DIA = ['date', 'title', 'start', 'back', 'folga']
+const ehObj = o => Boolean(o) && typeof o === 'object' && !Array.isArray(o)
+const copia = v => JSON.parse(JSON.stringify(v))
+function completarComBase(dias, base, A) {
+  const diasBase = new Map(base.days.map(d => [d.uid, d]))
+  const paradasBase = new Map(base.days.flatMap(d => d.stops.map(s => [s.uid, s])))
+  return dias.map(d => {
+    if (!ehObj(d)) return d
+    const nd = { ...d }
+    const db = typeof d.uid === 'string' && diasBase.get(d.uid)
+    if (db) {
+      const faltam = CAMPOS_DIA.filter(k => !(k in nd) && k in db)
+      for (const k of faltam) nd[k] = db[k]
+      if (faltam.length) A.completados.dias++
+      if (!nd.note && db.note) nd.note = db.note
+    }
+    if (Array.isArray(d.stops)) nd.stops = d.stops.map(s => {
+      const sb = ehObj(s) && typeof s.uid === 'string' && paradasBase.get(s.uid)
+      if (!sb || (sb.id ?? null) !== (s.id ?? null)) return s // nova, ou outro local: não herda
+      const ns = { ...s }
+      const faltam = CAMPOS_PARADA.filter(k => !(k in ns) && k in sb)
+      for (const k of faltam) ns[k] = copia(sb[k])
+      if (faltam.length) A.completados.paradas++
+      if (!ns.note && sb.note) ns.note = sb.note
+      if (ehObj(ns.reserva) && ehObj(sb.reserva)) {
+        ns.reserva = { ...ns.reserva }
+        for (const k of ['link', 'obs', 'participantes']) if (!(k in ns.reserva) && k in sb.reserva) ns.reserva[k] = copia(sb.reserva[k])
+      }
+      return ns
+    })
+    return nd
+  })
 }
 
 // o texto é a resposta de uma IA (ou o contexto devolvido)? — para marcar "só o roteiro"
@@ -81,7 +133,9 @@ export function lerPlano(texto, byId, opcoes = {}) {
     const m = migrarPlano(bruto, opcoes)
     const a = novosAvisos()
     a.versao = m.versaoInvalida
-    const entrada = opcoes.base ? { ...JSON.parse(JSON.stringify(opcoes.base)), days: m.plano.days, version: m.plano.version } : m.plano
+    const entrada = opcoes.base
+      ? { ...JSON.parse(JSON.stringify(opcoes.base)), days: completarComBase(m.plano.days, opcoes.base, a), version: m.plano.version }
+      : m.plano
     const plano = normalizarPlano(entrada, byId, a)
     return { bruto, plano, avisos: mensagensDeAvisos(a), migrado: m.migrado, ia, explicacao }
   } catch (e) {

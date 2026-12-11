@@ -89,3 +89,24 @@ test('celular: bloco da IA e opções com alvos de 44 px', async ({ page, isMobi
   const [sw, cw] = await modal(page).locator('.box').evaluate(e => [e.scrollWidth, e.clientWidth])
   expect(sw).toBeLessThanOrEqual(cw + 1)
 })
+
+// ---------- correções da revisão ----------
+test('sem o grupo marcado, nem os alertas levam idade ou altura das pessoas', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  const p = PLANO()
+  p.grupo = { pessoas: [{ uid: 'a', faixa: 'adulto' }, { uid: 'c', faixa: 'crianca', idade: 4, alturaCm: 95 }] }
+  const detalhes = { schema: 'nyc2027-locais-detalhes', versao: 1, gerado_em: '2026-12-15', fontes: {}, locais: {
+    [p.days[0].stops.find(s => s.id).id]: { verificado_em: '2026-12-10', categoria: 'atracao', restricoes: { valor: { altura_minima_cm: 102 }, status: 'estimado', fonte: 'f' } },
+  } }
+  await abrirApp(page, { plano: p, detalhes })
+  await page.waitForTimeout(1800) // detalhes carregam 1,5 s depois de abrir
+  await abrirImportar(page)
+  const ia = modal(page).locator('.import-ia')
+  await expect(ia.getByLabel('Incluir o perfil do grupo')).not.toBeChecked()
+  const [baixado] = await Promise.all([page.waitForEvent('download'), ia.getByRole('button', { name: 'Baixar contexto para IA' }).click()])
+  const c = fs.readFileSync(await baixado.path(), 'utf8')
+  expect(c).toContain('Restrição de idade ou altura') // o alerta vai, sem os dados das pessoas
+  expect(c).not.toContain('95 cm')
+  expect(c).not.toContain('4 anos')
+  expect(JSON.stringify(JSON.parse(c).plano)).not.toContain('alturaCm') // (o esquema embutido só descreve o campo)
+})

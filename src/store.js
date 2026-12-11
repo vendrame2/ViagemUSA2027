@@ -534,14 +534,18 @@ export function clearPlan() {
 // ---------- Exportar / Importar (compartilhamento via OneDrive) ----------
 export async function exportJson() {
   const name = 'nyc2027-plano-' + new Date().toISOString().slice(0, 10) + '.json'
-  return baixarArquivo(name, JSON.stringify({ exported: new Date().toISOString(), ...plan }, null, 2))
+  return baixarArquivo(name, JSON.stringify({ exported: new Date().toISOString(), ...plan }, null, 2), 'Plano NYC 2027')
 }
-// Resumo dos dias e totais dos custos para o contexto para IA (o resto vem do plano e do catálogo)
-export function dadosParaContexto() {
+// Resumo dos dias e totais dos custos para o contexto para IA (o resto vem do plano e do catálogo).
+// Sem o grupo (grupo: false), os alertas são refeitos sem o perfil: a restrição de idade/altura não
+// pode levar a idade ou a altura de ninguém
+export function dadosParaContexto({ grupo = false } = {}) {
+  const todos = grupo ? alertas.value : alertasDaViagem(plan.days, stats.value, byId, detalhesLocais.value, relogio.data, undefined, plan.eventos)
   const resumoDosDias = plan.days.map((d, i) => {
     const st = stats.value[i]
+    const doDia = (todos[i] || []).filter(a => !dispensados.value.has(a.chave))
     return { uid: d.uid, data: d.date, tema: d.title, saida: d.start, fim: st.end || null, kmAPe: Math.round(st.walkKm * 10) / 10,
-      esforco: st.level.label || null, alertas: alertasDoDia(i).map(a => `${a.titulo}: ${a.motivo}`) }
+      esforco: st.level.label || null, alertas: doDia.map(a => `${a.titulo}: ${a.motivo}`) }
   })
   const t = totaisCustos.value
   const custos = { usd: Math.round(t.usd * 100) / 100, brlSemCambio: t.brlSemCambio, incompleto: t.incompleto,
@@ -549,12 +553,12 @@ export function dadosParaContexto() {
   return { resumoDosDias, custos }
 }
 // Baixa um arquivo de texto (no celular, pela folha de compartilhamento: salvar no OneDrive, enviar…)
-export async function baixarArquivo(name, text) {
+export async function baixarArquivo(name, text, titulo) {
   // No celular, a folha de compartilhamento permite salvar direto no app do OneDrive
   if (isMobile.value && navigator.canShare) {
     const file = new File([text], name, { type: 'application/json' })
     if (navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Plano NYC 2027' }); return } catch (e) { if (e.name === 'AbortError') return }
+      try { await navigator.share({ files: [file], title: titulo || name }); return } catch (e) { if (e.name === 'AbortError') return }
     }
   }
   const a = document.createElement('a')
