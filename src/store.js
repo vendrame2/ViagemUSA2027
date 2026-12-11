@@ -3,7 +3,7 @@ import { reactive, computed, watch, ref } from 'vue'
 import catalog from './data/locais.json'
 import { proposal, makeStop, makeDay } from './data/proposta.js'
 import { normalizarPlano, prepararPlano, ehProposta, copiaDoDia } from './lib/plano.js'
-import { ErroPlano } from './lib/versao.js'
+import { ErroPlano, versaoMaisNova } from './lib/versao.js'
 import { COLORS, MODES } from './lib/constantes.js'
 import { dayStats, hhmm } from './lib/calculos.js'
 import { progressoDoDia } from './lib/progresso.js'
@@ -39,6 +39,12 @@ const saved = storage.load()
 // não é aberto nem sobrescrito — o app avisa e não salva até a página ser atualizada
 let bloqueioInicial = ''
 function planoInicial() {
+  // a versão vem antes do formato: uma versão futura pode ter mudado "days" (e não pode ser sobrescrita)
+  const nova = saved && typeof saved === 'object' ? versaoMaisNova(saved) : 0
+  if (nova) {
+    bloqueioInicial = `Este aparelho guarda um plano de uma versão mais nova do app (v${nova}). Atualize a página para abri-lo; até lá, nada é salvo.`
+    return normalizarPlano(proposal(), byId)
+  }
   if (!saved || !Array.isArray(saved.days)) return normalizarPlano(proposal(), byId)
   try { return prepararPlano(saved, byId) } catch (e) {
     if (!(e instanceof ErroPlano)) throw e
@@ -493,20 +499,11 @@ function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
   plan.days.splice(0, plan.days.length, ...p.days)
   plan.covers = p.covers || {}
   if (!manterCuradoria) {
-    plan.curadoria = p.curadoria || {}
-    // limites do esforço seguem o arquivo/cópia (a "Proposta inicial" mantém os atuais, como a curadoria)
-    if (p.limitesEsforco) plan.limitesEsforco = p.limitesEsforco
-    else delete plan.limitesEsforco
-    if (p.alertasDispensados) plan.alertasDispensados = p.alertasDispensados
-    else delete plan.alertasDispensados
-    if (p.grupo) plan.grupo = p.grupo
-    else delete plan.grupo
-    if (p.cambio) plan.cambio = p.cambio
-    else delete plan.cambio
-    if (p.lancamentos) plan.lancamentos = p.lancamentos
-    else delete plan.lancamentos
-    if (p.eventos) plan.eventos = p.eventos
-    else delete plan.eventos
+    // o plano inteiro segue o arquivo/cópia, inclusive campos que esta versão do app não conhece
+    // (a "Proposta inicial" troca só os dias e as capas); "exported" é do arquivo, não do plano
+    for (const k of Object.keys(plan)) if (k !== 'days' && k !== 'covers' && !(k in p)) delete plan[k]
+    for (const [k, v] of Object.entries(p)) if (k !== 'days' && k !== 'covers' && k !== 'exported') plan[k] = v
+    if (!plan.curadoria) plan.curadoria = {}
   }
   // "Proposta inicial" troca os dias: lançamentos perdem o dia/parada que sumiu (viram da viagem inteira)
   const lancs = normalizarLancamentos(plan.lancamentos, refsDoPlano(plan.days, plan.grupo))

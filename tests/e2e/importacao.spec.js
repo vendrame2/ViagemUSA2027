@@ -68,3 +68,22 @@ test('erro de "vazio" some ao escolher o arquivo', async ({ page, isMobile }) =>
   await expect(modal(page).locator('.comparacao')).toBeVisible()
   await expect(modal(page).locator('.import-erro')).toHaveCount(0)
 })
+
+test('importar "Tudo" mantém campos que esta versão não conhece (topo, dia e parada), sem o "exported" do arquivo', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  const p = structuredClone(REFERENCIA)
+  p.extraTopo = { a: 1 }
+  p.days[0].clima = 'sol'
+  p.days[0].stops[0].extraParada = 'x'
+  p.exported = '2020-01-01T00:00:00.000Z'
+  await abrirApp(page)
+  await abrirImportar(page)
+  await modal(page).locator('textarea').fill(JSON.stringify(p))
+  await modal(page).getByRole('button', { name: 'Importar' }).click()
+  await expect(modal(page)).toHaveCount(0)
+  const salvo = await page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))
+  expect(salvo.extraTopo).toEqual({ a: 1 })
+  expect(salvo.days[0].clima).toBe('sol')
+  expect(salvo.days[0].stops[0].extraParada).toBe('x')
+  expect('exported' in salvo).toBe(false)
+})

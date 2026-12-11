@@ -8,6 +8,12 @@ export class ErroPlano extends Error {
   constructor(msg, versao) { super(msg); this.versao = versao }
 }
 
+// versão do plano maior que a do app (0 se não): checada antes do formato, que pode ter mudado
+export function versaoMaisNova(p, atual = VERSAO_PLANO) {
+  const v = p?.version
+  return Number.isInteger(v) && v > atual ? v : 0
+}
+
 export function migrarPlano(p, { migracoes = MIGRACOES, atual = VERSAO_PLANO } = {}) {
   const v = p.version
   const valida = v === undefined || (Number.isInteger(v) && v >= 1)

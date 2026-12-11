@@ -190,3 +190,23 @@ test('prepararPlano: migra e recusa versão mais nova em todos os caminhos', () 
   expect(r.migrado).toBe(true)
   expect(r.plano.days[0].note).toBe('migrado')
 })
+
+// ---------- revisão da documentação (#18) ----------
+test('versão mais nova é reconhecida mesmo se o formato dos dias mudou', () => {
+  expect(lerPlano(texto({ version: 2, dias: [] }), byId).erro).toContain('versão mais nova do app (v2)')
+  expect(lerPlano(texto({ version: 2, days: 'outro formato' }), byId).erro).toContain('versão mais nova do app (v2)')
+})
+
+test('exportar e reimportar preserva campos extras no topo, nos dias e nas paradas, sem aviso', () => {
+  const p = structuredClone(EXEMPLO)
+  p.extraTopo = { a: 1 }
+  p.days[0].clima = 'sol'
+  p.days[0].stops[0].extraParada = 'x'
+  const r = lerPlano(texto(p), byId)
+  expect(r.avisos).toEqual([])
+  expect(r.plano.extraTopo).toEqual({ a: 1 })
+  expect(r.plano.days[0].clima).toBe('sol')
+  expect(r.plano.days[0].stops[0].extraParada).toBe('x')
+  expect(normalizarPlano(r.plano, byId)).toEqual(r.plano)
+  expect(validar(r.plano), JSON.stringify(validar.errors)).toBe(true)
+})

@@ -10,7 +10,12 @@ Este documento é para quem mantém o app e para ferramentas externas, como IAs 
 - o contexto para IA;
 - as limitações conhecidas.
 
-Os testes conferem que este documento, os esquemas e os exemplos estão de acordo com o código (`tests/unit/docs-modelo.test.js`).
+Os testes (`tests/unit/docs-modelo.test.js`) conferem parte da coerência com o código:
+- os exemplos valem pelos esquemas;
+- o exemplo de contexto é o que o código gera;
+- este documento cita todos os campos e valores dos esquemas, as chaves de armazenamento e as mensagens de erro.
+
+O resto é revisto a cada mudança.
 
 | Arquivo | O que é |
 |---|---|
@@ -87,14 +92,14 @@ O plano é um objeto JSON na **versão 1**. Os campos opcionais ausentes valem o
 | `cambio` | `brlPorUsd` (de 0,5 a 20) e `data` (AAAA-MM-DD), informados à mão |
 | `eventos` | eventos do período (4.5) |
 | `lancamentos` | lançamentos de custos (4.6) |
-| `alertasDispensados` | chaves de alertas dispensados (`regra:dia:parada`), até 500 |
+| `alertasDispensados` | chaves de alertas dispensados, até 500: `regra:dia:parada`, `restricao:atencao:dia:parada` ou `evento-periodo:dia:evento` |
 
 ### 4.2 Dia
 
 | Campo | Conteúdo |
 |---|---|
 | `uid` | identificador do dia |
-| `date` | rótulo "DD/MM ddd", por exemplo "17/05 seg"; o ano (2027) é implícito |
+| `date` | rótulo "DD/MM ddd", por exemplo "17/05 seg", com o ano (2027) implícito; um dia novo sem data seguinte recebe "Dia N", e o rótulo pode ficar vazio |
 | `title` | tema do dia |
 | `start` | hora de saída do hotel (HH:MM) |
 | `back` | volta ao hotel no fim do dia |
@@ -139,14 +144,14 @@ Uma parada é **ou** um local do catálogo (`id`) **ou** uma atividade própria 
 | `necessidade` | `obrigatoria`, `recomendada` ou `nao_necessaria` |
 | `data` | AAAA-MM-DD |
 | `horario` | HH:MM. Numa reserva ativa (pendente, indisponível, confirmada ou paga), vira o horário fixo da parada |
-| `valor`, `moeda` | total da reserva (de 0 a 1.000.000) em `USD` ou `BRL`; o valor exige a moeda |
+| `valor`, `moeda` | total da reserva (de 0 a 1.000.000) em `USD` ou `BRL`; sem moeda válida, vale `USD` |
 | `participantes` | uids do grupo; sem a lista, a reserva é de todos |
 | `link` | só `https://`, sem usuário ou senha embutidos |
 | `prazoCancelamento` | AAAA-MM-DD |
 | `obs` | até 200 caracteres |
-| `local` | id do local em que a reserva foi feita. Com o plano B em uso (outro local na parada), a reserva fica guardada sem efeito |
+| `local` | id do local em que a reserva foi feita. Com o plano B em uso (outro local na parada), a reserva fica guardada sem efeito. Um id inexistente é trocado pelo local da parada, sem aviso |
 
-O app recusa texto que pareça número de cartão, CPF ou senha. **Não é um cofre: os dados não são criptografados.**
+Os formulários da reserva (observações e link) e dos lançamentos (descrição e observação) recusam texto que pareça número de cartão, CPF ou senha. A importação, as notas, os eventos e a curadoria não passam por essa verificação. **Não é um cofre: os dados não são criptografados.**
 
 ### 4.5 Evento (`plano.eventos[]`, até 100)
 
@@ -184,7 +189,8 @@ O app recusa texto que pareça número de cartão, CPF ou senha. **Não é um co
 
 | De | Para | Regra |
 |---|---|---|
-| `stop.id`, `planoB.*`, `durPlanoB` (chaves), `reserva.local`, `curadoria` e `covers` (chaves) | catálogo (`id`) | um id inexistente é ignorado, com aviso |
+| `stop.id`, `planoB.*`, `durPlanoB` (chaves), `curadoria` e `covers` (chaves) | catálogo (`id`) | um id inexistente é ignorado, com aviso |
+| `reserva.local` | catálogo (`id`) | um id inexistente é trocado pelo local da parada, sem aviso |
 | `stop.evento` | `eventos[].uid` | só em atividade; some se o evento não existir |
 | `lancamento.dia` / `lancamento.parada` | `days[].uid` / `stops[].uid` | uma parada ligada que mudou de dia leva o lançamento junto |
 | `participantes` (reserva e lançamento) | `grupo.pessoas[].uid` | quem saiu do grupo não conta; sem ninguém válido, vale "todos" |
@@ -206,7 +212,7 @@ São recalculados a cada mudança e nunca vão para o JSON do plano:
 | Chave | Onde | Conteúdo |
 |---|---|---|
 | `nyc2027-plan-v1` | `localStorage` | o plano, gravado a cada mudança (adaptador `src/sync/local.js`) |
-| `nyc2027-versoes-v1` | `localStorage` | cópias do plano feitas antes de importar, limpar, voltar à proposta ou restaurar (Versões anteriores) |
+| `nyc2027-versoes-v1` | `localStorage` | cópias do plano feitas antes de importar, limpar, voltar à proposta ou restaurar (Versões anteriores), no máximo 10; a mais antiga sai |
 | `nyc2027-editado-v1` | `localStorage` | data da última alteração local (avisa quando um arquivo importado é mais antigo) |
 | `nyc2027-progress-v1` | `localStorage` | marcações de "Feito" do modo Agora, por uid de parada |
 | `nyc2027-progress-sim-v1` | `localStorage` | as mesmas marcações no modo de simulação |
@@ -219,10 +225,21 @@ São recalculados a cada mudança e nunca vão para o JSON do plano:
 
 - **Compartilhar com a família:** "Exportar" baixa `nyc2027-plano-AAAA-MM-DD.json`, o plano com `exported`. No celular, a folha de compartilhamento permite salvar no OneDrive. "Importar" lê o arquivo (seção 6).
 - **Sincronização:** o contrato de um adaptador remoto (`load`, `save`, `pull`, `subscribe`) está em `src/sync/index.js`. Hoje só existe o adaptador local.
+- **Caches do app instalado (service worker):**
+  - todos os arquivos do app, que valem até a próxima versão;
+  - mapas já vistos, no cache `osm-tiles`, com até 3000 imagens por 30 dias;
+  - fotos, no cache `wikimedia-img`, com até 500;
+  - respostas da Wikipédia e do Commons, no cache `wiki-api`, com até 300.
+  
+  Nenhum desses caches guarda o plano.
 
 ## 6. Validação e normalização
 
-Todo plano que vem de fora do app passa por `prepararPlano`: o arquivo importado, uma cópia de Versões ou do Desfazer, a sincronização e o próprio `localStorage` ao abrir. O caminho é migração (seção 7), depois normalização (`normalizarPlano`, `src/lib/plano.js`).
+Todo plano que vem de fora da memória passa por migração (seção 7) e normalização (`normalizarPlano`, `src/lib/plano.js`):
+- o arquivo importado, por `lerPlano`;
+- uma cópia de Versões ou do Desfazer, a sincronização e o próprio `localStorage` ao abrir, por `prepararPlano`.
+
+Ao aplicar o plano, ele inteiro segue o arquivo ou a cópia, inclusive campos que esta versão do app não conhece. A exceção é a "Proposta inicial", que troca só os dias e as capas.
 
 **O normalizador garante:**
 
@@ -241,8 +258,9 @@ Todo plano que vem de fora do app passa por `prepararPlano`: o arquivo importado
 - **Erros compreensíveis**, e nada é importado:
   - "O arquivo não é um JSON válido (pode ter sido cortado ou editado à mão).";
   - "Este JSON não é um plano do app: falta a lista de dias (days).";
-  - versão mais nova (seção 7).
-- **Avisos antes de importar** ("Ao importar:"): tudo o que o normalizador ignora ou corrige é contado e listado. Nada some em silêncio. Isso inclui:
+  - versão mais nova (seção 7), ou "Não há como converter este plano da versão N para a N+1.";
+  - "Não foi possível ler este plano (formato inesperado)." para qualquer falha inesperada.
+- **Avisos antes de importar** ("Ao importar:"): quase tudo o que o normalizador ignora ou corrige é contado e listado. Isso inclui:
   - dias e paradas inválidos;
   - locais desconhecidos, com os ids;
   - atividades de tipo desconhecido;
@@ -253,6 +271,14 @@ Todo plano que vem de fora do app passa por `prepararPlano`: o arquivo importado
   - identificadores refeitos;
   - capas, avaliações, pessoas, eventos e lançamentos inválidos;
   - câmbio e limites inválidos.
+- **Exceções, que acontecem sem aviso:**
+  - textos longos são cortados no limite: nota da curadoria (500), observações (200), descrição do lançamento (80), descrição do evento (300);
+  - moeda inválida vira `USD`;
+  - `reserva.local` inexistente vira o local da parada;
+  - uma parada com `id` válido e `atividade` perde a `atividade`; um `id` desconhecido com `atividade` válida vira atividade;
+  - uids repetidos ou inválidos em eventos, lançamentos e pessoas são refeitos;
+  - chaves desconhecidas dentro de `grupo` são descartadas, e `alertasDispensados` é filtrado;
+  - **ao abrir o app**, o plano guardado é normalizado sem lista de avisos. Se o catálogo de uma nova versão do app tirou um local, a parada desaparece sem mensagem.
 - **Comparação Atual × Arquivo**, com cópia automática em Versões e Desfazer.
 
 **Validação formal:** o JSON Schema descreve o plano normalizado. Os testes validam com ele:
@@ -272,9 +298,10 @@ O app não carrega o validador de esquema: o normalizador faz esse papel em temp
   - na importação, o plano é recusado com "Este plano é de uma versão mais nova do app (vN). Atualize a página (ou o app) e importe de novo.";
   - ao abrir o app com um plano assim no aparelho, ele não é aberto nem sobrescrito: aparece o aviso com "Atualizar", e nada é salvo até a página ser atualizada.
 - **Quando precisa de versão nova:**
-  - campos opcionais novos **no topo do plano, nos dias ou nas paradas** podem ficar na v1, porque o normalizador preserva campos extras nesses níveis;
+  - campos opcionais novos **no topo do plano, nos dias ou nas paradas** podem ficar na v1. Versões antigas do app preservam campos extras nesses níveis ao normalizar, ao importar ("Tudo"), em Versões, no Desfazer e no "Só o roteiro", que completa com o plano atual;
   - um **campo novo dentro de uma entrada** (reserva, atividade, evento, lançamento, pessoa, avaliação) exige versão nova com migração, porque versões antigas do app descartam essas chaves, com aviso;
-  - mudar o significado ou o formato de um campo também exige versão nova.
+  - mudar o significado ou o formato de um campo também exige versão nova;
+  - **invariante:** toda versão futura mantém `version` como inteiro no topo do plano. O app reconhece uma versão mais nova pelo `version`, antes de olhar o formato, mesmo que `days` tenha mudado.
 
 ## 8. Contexto para IA
 
@@ -308,9 +335,12 @@ Fica na janela Importar, bloco "Planejar com uma IA" (`src/lib/contextoIA.js`). 
 **"Só o roteiro"** (padrão para respostas de IA):
 
 - os dias vêm da resposta e o resto vem do plano atual;
-- dias e paradas que já existem (mesmo uid; parada no mesmo local) recuperam do plano atual o que a resposta não traz:
-  - sem aviso, o que o contexto retirou: link e observação da reserva, notas;
-  - com aviso, o que a IA omitiu: reserva, evento, plano B, prioridade, horário fixo, início do dia.
+- dias e paradas que já existem (mesmo uid; parada no mesmo local) recuperam do plano atual todo campo que a resposta não traz:
+  - sem aviso, o que o contexto retirou: notas; link, observação e participantes da reserva;
+  - com aviso ("Campos que o arquivo não trazia foram mantidos do plano atual"), o resto: reserva, evento, plano B e suas durações, prioridade, horário fixo, duração, data, tema, início, volta, folga e campos extras;
+- um dia devolvido sem `stops` fica sem paradas.
+
+**Contratos:** as instruções e `resposta-ia.schema.json` são o contrato para quem gera a resposta. O leitor do app é mais tolerante: aceita também o contexto devolvido, um envelope sem `plano` (dias no topo) e dias incompletos.
 
 Depois, a importação segue o fluxo da seção 6.
 

@@ -141,3 +141,24 @@ test('detecção robusta: BOM, texto em volta sem cerca, outra cerca antes, cerc
 test('instruções pedem cópia completa, os mesmos dias e consideram a curadoria', () => {
   for (const s of ['com todos os campos', 'mesmos dias', 'curadoria']) expect(INSTRUCOES_IA).toContain(s)
 })
+
+test('só o roteiro: extras de dias e paradas que a IA não devolveu voltam do plano atual', () => {
+  const atual = PLANO()
+  atual.days[0].clima = 'sol'
+  atual.days[0].stops[0].extraParada = 'x'
+  const dias = [{ uid: 'd1', date: '17/05 seg', start: '09:00', back: true, title: atual.days[0].title, folga: 10,
+    stops: atual.days[0].stops.map(s => { const { extraParada, ...resto } = s; return resto }) }]
+  const r = lerPlano(respostaDe(dias), byId, { base: atual })
+  expect(r.plano.days[0].clima).toBe('sol')
+  expect(r.plano.days[0].stops[0].extraParada).toBe('x')
+})
+
+test('o exemplo de contexto documentado bate com o código (regeração)', () => {
+  const ex = JSON.parse(fs.readFileSync(new URL('../../docs/contrato-dados/contexto-ia.exemplo.json', import.meta.url), 'utf8'))
+  const plano = normalizarPlano(structuredClone(EXEMPLO), byId)
+  const ids = ex.catalogo.map(i => i.id)
+  const c = montarContexto({ plano, catalogo: { regions: ex.regioes, items: catalogo.items.filter(i => ids.includes(i.id)) }, esquema: ex.esquemaPlano,
+    resumoDosDias: ex.resumoDosDias, custos: ex.custos, opcoes: { grupo: ex.privacidade.grupo === 'incluído', notas: ex.privacidade.notas === 'incluídas' }, agora: ex.geradoEm })
+  const { $comment, ...semComentario } = ex
+  expect(c).toEqual(semComentario)
+})

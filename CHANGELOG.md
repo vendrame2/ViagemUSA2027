@@ -33,14 +33,14 @@ Tudo isto está na `main` local e nas branches de cada funcionalidade no GitHub,
 
 ### Alterado
 
-- Ícones de traço (Lucide) no lugar de emojis na interface.
+- Os últimos símbolos de texto da interface (importação) viraram ícones de traço (Lucide), como no resto do app.
 - Janelas (custos, grupo, indicadores da viagem, importar, versões, reservas, eventos) carregadas sob demanda. Se o app foi atualizado no servidor, a janela recarrega a página uma vez e reabre.
 - Menu "⋯" do celular rola dentro da tela.
 - Importar mostra o erro na própria janela, sem caixa de alerta.
 
 ## 2026-12-10 — publicado
 
-- Planejador migrado para Vite + Vue 3, publicado no GitHub Pages e utilizável offline (PWA).
+- Planejador migrado para Vite + Vue 3, publicado no GitHub Pages e utilizável offline (PWA), com ícones de traço (Lucide) na interface.
 - Catálogo de 186 locais com mapa, filtros, ficha (fotos, detalhes turísticos) e lista.
 - Roteiro por dias com arrastar e soltar, trechos a pé, de metrô, de carro ou de barco, e impressão com mapa.
 - Modo Agora durante a viagem (feito, atraso, simulação).

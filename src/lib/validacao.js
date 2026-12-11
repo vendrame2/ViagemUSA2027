@@ -2,7 +2,7 @@
 // compreensíveis. Nada é descartado em silêncio: o normalizador conta o que ignora (avisos), e a tela
 // de importação mostra antes de importar.
 import { normalizarPlano } from './plano.js'
-import { migrarPlano, ErroPlano } from './versao.js'
+import { migrarPlano, ErroPlano, versaoMaisNova } from './versao.js'
 
 export const MSG_INESPERADO = 'Não foi possível ler este plano (formato inesperado).'
 
@@ -77,10 +77,11 @@ export function desembrulhar(obj) {
 }
 
 // "Só o roteiro": dias e paradas que já existem (mesmo uid; parada no mesmo local) recuperam do plano
-// atual o que o arquivo não traz — o que o contexto retirou (link e observação da reserva, notas) sem
-// aviso, e o que a IA omitiu (reserva, evento, plano B, prioridade, horário fixo, início do dia…) com aviso
-const CAMPOS_PARADA = ['reserva', 'evento', 'planoB', 'durPlanoB', 'prioridade', 'fixo']
-const CAMPOS_DIA = ['date', 'title', 'start', 'back', 'folga']
+// atual todo campo que o arquivo não traz — o que o contexto retirou (notas; link, observação e
+// participantes da reserva) sem aviso, e o resto (reserva, evento, plano B, prioridade, horário fixo,
+// duração, data, tema, início, volta, folga, campos extras…) com aviso
+const SEM_COMPLETAR_PARADA = new Set(['uid', 'id', 'atividade', 'note'])
+const SEM_COMPLETAR_DIA = new Set(['uid', 'stops', 'note'])
 const ehObj = o => Boolean(o) && typeof o === 'object' && !Array.isArray(o)
 const copia = v => JSON.parse(JSON.stringify(v))
 function completarComBase(dias, base, A) {
@@ -91,7 +92,7 @@ function completarComBase(dias, base, A) {
     const nd = { ...d }
     const db = typeof d.uid === 'string' && diasBase.get(d.uid)
     if (db) {
-      const faltam = CAMPOS_DIA.filter(k => !(k in nd) && k in db)
+      const faltam = Object.keys(db).filter(k => !SEM_COMPLETAR_DIA.has(k) && !(k in nd))
       for (const k of faltam) nd[k] = db[k]
       if (faltam.length) A.completados.dias++
       if (!nd.note && db.note) nd.note = db.note
@@ -100,9 +101,10 @@ function completarComBase(dias, base, A) {
       const sb = ehObj(s) && typeof s.uid === 'string' && paradasBase.get(s.uid)
       if (!sb || (sb.id ?? null) !== (s.id ?? null)) return s // nova, ou outro local: não herda
       const ns = { ...s }
-      const faltam = CAMPOS_PARADA.filter(k => !(k in ns) && k in sb)
+      const faltam = Object.keys(sb).filter(k => !SEM_COMPLETAR_PARADA.has(k) && !(k in ns))
       for (const k of faltam) ns[k] = copia(sb[k])
-      if (faltam.length) A.completados.paradas++
+      // modo "auto" é o padrão: completá-lo não muda nada (sem aviso)
+      if (faltam.some(k => !(k === 'mode' && sb.mode === 'auto'))) A.completados.paradas++
       if (!ns.note && sb.note) ns.note = sb.note
       if (ehObj(ns.reserva) && ehObj(sb.reserva)) {
         ns.reserva = { ...ns.reserva }
@@ -128,6 +130,8 @@ export function lerPlano(texto, byId, opcoes = {}) {
   const lido = lerJson(texto)
   if (lido === undefined) return { erro: MSG_JSON }
   const { plano: bruto, ia, explicacao } = desembrulhar(lido)
+  const nova = versaoMaisNova(bruto, opcoes.atual)
+  if (nova) return { erro: `Este plano é de uma versão mais nova do app (v${nova}). Atualize a página (ou o app) e importe de novo.` }
   if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto) || !Array.isArray(bruto.days)) return { erro: MSG_FORMATO }
   try {
     const m = migrarPlano(bruto, opcoes)

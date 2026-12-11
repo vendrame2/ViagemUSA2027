@@ -69,3 +69,22 @@ test('CHANGELOG cita as issues entregues e README aponta a documentação do mod
   for (const n of [5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 17, 18]) expect(changelog).toContain(`#${n}`)
   expect(ler('README.md')).toContain('docs/contrato-dados/PLANO.md')
 })
+
+import { MSG_JSON, MSG_FORMATO, MSG_INESPERADO } from '../../src/lib/validacao.js'
+test('PLANO.md cita todos os valores permitidos (enum) e as mensagens de erro, ao pé da letra', () => {
+  const valores = new Set()
+  const coletar = s => {
+    if (!s || typeof s !== 'object') return
+    if (Array.isArray(s.enum)) for (const v of s.enum) valores.add(String(v))
+    for (const v of Object.values(s)) if (v && typeof v === 'object') coletar(v)
+  }
+  coletar(S_PLANO)
+  expect([...valores].filter(v => !PLANO_MD.includes('`' + v + '`'))).toEqual([])
+  for (const m of [MSG_JSON, MSG_FORMATO, MSG_INESPERADO]) expect(PLANO_MD).toContain(m)
+})
+
+test('esquema da resposta recusa parada com id e atividade ao mesmo tempo', () => {
+  const r = json('docs/contrato-dados/resposta-ia.exemplo.json')
+  r.plano.days[0].stops[0].id = 'NYC-01-02' // a 1ª parada do exemplo é uma atividade
+  expect(validarResposta(r)).toBe(false)
+})

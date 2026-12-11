@@ -26,9 +26,9 @@
                 "items": {
                   "type": "object",
                   "description": "Local do catálogo (id) ou atividade própria (atividade); os demais campos seguem plano.schema.json ($defs.parada).",
-                  "anyOf": [
-                    { "type": "object", "required": ["id"] },
-                    { "type": "object", "required": ["atividade"] }
+                  "oneOf": [
+                    { "type": "object", "required": ["id"], "not": { "type": "object", "required": ["atividade"] } },
+                    { "type": "object", "required": ["atividade"], "not": { "type": "object", "required": ["id"] } }
                   ]
                 }
               }
