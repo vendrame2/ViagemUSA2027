@@ -66,7 +66,7 @@ const NADA = { km: 0, min: 0, mode: null }
 
 test('aqui não desloca', () => {
   const st = dayStats(dia([TS(), at('almoco', 60), RO()]), byId)
-  expect(st.legs[1]).toEqual(NADA)
+  expect(st.legs[1]).toMatchObject(NADA)
   expect(st.legs[2]).toMatchObject({ mode: 'walk', min: 13 })
   expect(st.inicios).toEqual([560, 590, 663])
   expect(st.fins).toEqual([590, 650, 693])
@@ -86,7 +86,7 @@ test('hotel: trecho real e a próxima sai do hotel', () => {
 
 test('hotel logo no início não desloca', () => {
   const st = dayStats(dia([at('checkout', 30), TS()], false), byId)
-  expect(st.legs[0]).toEqual(NADA)
+  expect(st.legs[0]).toMatchObject(NADA)
   expect(st.inicios).toEqual([540, 590])
   expect(st.end).toBe('10:20')
 })
@@ -207,7 +207,7 @@ test('volta ao hotel sai da atividade com posição', () => {
 
 test('local sem posição não desloca', () => {
   const st = dayStats(dia([TS(), noLocal('almoco', 60, null), RO()]), byId)
-  expect(st.legs[1]).toEqual({ km: 0, min: 0, mode: null })
+  expect(st.legs[1]).toMatchObject({ km: 0, min: 0, mode: null })
   expect(st.legs[2]).toMatchObject({ mode: 'walk', min: 13 }) // segue de Times Square
 })
 
@@ -216,4 +216,29 @@ test('trechosReais passa pela atividade', () => {
   expect(trechosReais(d, dayStats(d, byId), byId).map(t => [t.a.name, t.b.name, t.leg.mode])).toEqual([
     [HOTEL.name, 'Times Square', 'walk'], ['Times Square', 'Almoço', 'walk'], ['Almoço', 'Rockefeller Center', 'walk'], ['Rockefeller Center', HOTEL.name, 'subway'],
   ])
+})
+
+// ---------- folga entre atividades (#7) ----------
+const comFolga = (stops, folga) => ({ ...dia(stops), folga })
+
+test('folga entre trechos reais', () => {
+  const st = dayStats(comFolga([TS(), RO()], 10), byId)
+  expect(st.inicios).toEqual([560, 613])
+  expect(st.legs.map(l => l.folga)).toEqual([0, 10])
+  expect(st.end).toBe('11:01')
+  expect(st.ativoMin).toBe(st.totalMin - 10)
+})
+
+test('folga só em trecho real', () => {
+  const st = dayStats(comFolga([TS(), at('almoco', 60), RO()], 10), byId)
+  expect(st.legs.map(l => l.folga)).toEqual([0, 0, 10])
+  expect(st.inicios).toEqual([560, 590, 673])
+})
+
+test('folga com horário fixo encurta a espera', () => {
+  expect(dayStats(comFolga([TS(), RO(30, { fixo: '10:30' })], 10), byId).esperas).toEqual([0, 17])
+})
+
+test('sem folga todos os trechos têm folga 0', () => {
+  for (const d of referencia.days) expect(dayStats(d, byId).legs.every(l => l.folga === 0)).toBe(true)
 })

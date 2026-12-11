@@ -86,3 +86,12 @@ test('Feito tarde: atraso no horário fixo', () => {
   expect(r.paradas[1]).toMatchObject({ ini: 638, fim: 668, atraso: 8, espera: 0 })
   expect(r.paradas[2]).toMatchObject({ ini: 720, espera: 52, atraso: 0 })
 })
+
+test('Feito com folga: a próxima chega com a folga', () => {
+  const d2 = { date: '17/05 seg', start: '09:00', back: true, folga: 10, stops: [
+    { uid: 'g0', id: 'NYC-01-01', dur: 30, note: '', mode: 'auto' },
+    { uid: 'g1', id: 'NYC-01-02', dur: 30, note: '', mode: 'auto' },
+  ] }
+  const r = progressoDoDia(d2, dayStats(d2, byId), { g0: '09:40' }, 580)
+  expect(r.paradas[1].ini).toBe(603)
+})

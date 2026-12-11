@@ -126,3 +126,15 @@ test('prioridade tira o plano da proposta', () => {
   comPrioridade.days[1].stops[0].prioridade = 'essencial'
   expect(ehProposta(comPrioridade, base)).toBe(false)
 })
+
+// ---------- folga entre atividades (#7) ----------
+test('folga válida fica, inválida some', () => {
+  const comFolga = folga => normalizarPlano({ days: [{ uid: 'd1', date: '17/05 seg', folga, stops: [] }] }, byId).days[0]
+  expect(comFolga(10).folga).toBe(10)
+  expect(comFolga(0).folga).toBe(0)
+  for (const v of ['x', -5, 500, 2.5, undefined]) expect('folga' in comFolga(v), String(v)).toBe(false)
+  const base = structuredClone(referencia)
+  const outra = structuredClone(base)
+  outra.days[1].folga = 10
+  expect(ehProposta(outra, base)).toBe(false)
+})

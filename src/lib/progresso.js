@@ -33,7 +33,8 @@ export function progressoDoDia(day, st, feitos, agoraMin) {
   const a = paradas[atual]
   // chegada recalculada a partir do "Feito" anterior, respeitando o horário fixo
   const comFixo = (p, i, chegada) => Object.assign(p, aplicarFixo(chegada, day.stops[i].fixo))
-  if (anteriorMarcada >= 0) comFixo(a, atual, toMin(feitos[day.stops[anteriorMarcada].uid]) + st.legs[atual].min)
+  const trecho = i => st.legs[i].min + (st.legs[i].folga || 0) // deslocamento + folga do dia
+  if (anteriorMarcada >= 0) comFixo(a, atual, toMin(feitos[day.stops[anteriorMarcada].uid]) + trecho(atual))
   a.fim = Math.max(a.ini + dur(atual), agoraMin)
   const atrasoMin = Math.max(0, agoraMin - a.fimPrevisto)
 
@@ -41,7 +42,7 @@ export function progressoDoDia(day, st, feitos, agoraMin) {
   for (let i = atual + 1; i < n; i++) {
     if (feita[i]) continue
     if (proxima === null) proxima = i
-    comFixo(paradas[i], i, fim + st.legs[i].min)
+    comFixo(paradas[i], i, fim + trecho(i))
     paradas[i].fim = paradas[i].ini + dur(i)
     fim = paradas[i].fim
   }

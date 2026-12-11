@@ -66,13 +66,18 @@ function percorrer(d, byId, fn) {
 
 // Resumo do dia: trechos, horários (com espera/atraso de horário fixo), km a pé, volta ao hotel,
 // tempo total (real, com atividades e esperas), tempo ativo e nível de esforço
+// Folga do dia (minutos): somada a cada trecho real a partir do 2º (não na saída do hotel nem na volta)
+export const folgaDoDia = d => (Number.isInteger(d.folga) && d.folga > 0 && d.folga <= 120 ? d.folga : 0)
+
 export function dayStats(d, byId) {
   let t = toMin(d.start), walkKm = 0, eff = 0, pausaMin = 0
   const legs = [], times = [], inicios = [], fins = [], esperas = [], atrasos = []
+  const folga = folgaDoDia(d)
   const fim = percorrer(d, byId, (s, k, l) => {
+    l.folga = k >= 1 && l.mode ? folga : 0
     legs.push(l)
     if (l.mode === 'walk') walkKm += l.km
-    const { ini, espera, atraso } = aplicarFixo(t + l.min, s.fixo)
+    const { ini, espera, atraso } = aplicarFixo(t + l.min + l.folga, s.fixo)
     t = ini
     esperas.push(espera)
     atrasos.push(atraso)
@@ -83,7 +88,7 @@ export function dayStats(d, byId) {
     // atividades não somam esforço; a duração delas e as esperas não contam como tempo ativo
     if (ehAtividade(s)) pausaMin += (s.dur || 0)
     else eff += EW[byId[s.id].effort] || 1
-    pausaMin += espera
+    pausaMin += espera + l.folga // esperas e folgas não contam como tempo ativo
   })
   let backLeg = { km: 0, min: 0, mode: 'walk' }
   if (d.back && d.stops.length) {

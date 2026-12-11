@@ -42,6 +42,8 @@ export function normalizarPlano(p, byId) {
     start: d.start || '09:00',
     back: d.back ?? true,
     note: d.note || '',
+    // folga entre atividades (min): inteiro de 0 a 120; sem o campo = 0
+    ...(Number.isInteger(d.folga) && d.folga >= 0 && d.folga <= 120 && { folga: d.folga }),
     stops: (d.stops || []).map(s => normalizarParada(s, byId, uidUnico, destinoDoDia(d).area)).filter(Boolean),
   }))
 
@@ -54,7 +56,7 @@ export function normalizarPlano(p, byId) {
 
 // true se o plano ainda é a proposta inicial, sem nenhuma edição (uids e datas de exportação não contam)
 export function ehProposta(plano, proposta) {
-  const essencia = p => JSON.stringify((p.days || []).map(d => [d.date, d.title, d.start, d.back, d.note,
+  const essencia = p => JSON.stringify((p.days || []).map(d => [d.date, d.title, d.start, d.back, d.note, d.folga || 0,
     (d.stops || []).map(s => [s.id ?? '', s.atividade ? [s.atividade.tipo, s.atividade.titulo, s.atividade.onde] : '',
       s.dur, s.note || '', s.mode || 'auto', s.fixo || '', s.prioridade || ''])]))
   return essencia(plano) === essencia(proposta)
