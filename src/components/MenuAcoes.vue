@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { Ellipsis, Download, Upload, Printer, RotateCcw, Trash2, Pencil } from 'lucide-vue-next'
+import { Ellipsis, Download, Upload, Printer, RotateCcw, Trash2, Pencil, History } from 'lucide-vue-next'
 import { ui, exportJson, resetPlan, clearPlan } from '../store.js'
 
 // Menu "⋯" do celular: ações gerais do plano (e "Editar dia" quando há um dia aberto)
@@ -20,6 +20,7 @@ const imprimir = () => { ui.imprimir = true }
         <button type="button" @click="act(exportJson)"><Download class="ic" aria-hidden="true" />Exportar</button>
         <button type="button" @click="act(() => ui.showImport = true)"><Upload class="ic" aria-hidden="true" />Importar</button>
         <button type="button" @click="act(imprimir)"><Printer class="ic" aria-hidden="true" />Imprimir</button>
+        <button type="button" @click="act(() => ui.showVersoes = true)"><History class="ic" aria-hidden="true" />Versões anteriores</button>
         <button type="button" @click="act(resetPlan)"><RotateCcw class="ic" aria-hidden="true" />Proposta inicial</button>
         <button type="button" @click="act(clearPlan)"><Trash2 class="ic" aria-hidden="true" />Limpar</button>
       </div>

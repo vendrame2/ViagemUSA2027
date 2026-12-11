@@ -1,5 +1,5 @@
 <script setup>
-import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2 } from 'lucide-vue-next'
+import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2, History } from 'lucide-vue-next'
 import Catalogo from './components/Catalogo.vue'
 import Dias from './components/Dias.vue'
 import Mapa from './components/Mapa.vue'
@@ -11,6 +11,7 @@ import EditarDia from './components/EditarDia.vue'
 import Galeria from './components/Galeria.vue'
 import EscolherDia from './components/EscolherDia.vue'
 import ImportarModal from './components/ImportarModal.vue'
+import VersoesModal from './components/VersoesModal.vue'
 import ImprimirModal from './components/ImprimirModal.vue'
 import ImpressaoPlano from './components/ImpressaoPlano.vue'
 import { items, plannedCount, ui, exportJson, resetPlan, clearPlan, fecharFicha, executarAcaoToast, mostrarAvisoImportar, dispensarAvisoImportar } from './store.js'
@@ -42,6 +43,7 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
           <button @click="exportJson" title="Baixar o plano em JSON"><Download class="ic" aria-hidden="true" />Exportar</button>
           <button @click="ui.showImport = true" title="Carregar um plano JSON"><Upload class="ic" aria-hidden="true" />Importar</button>
           <button @click="printPlan" title="Imprimir os dias"><Printer class="ic" aria-hidden="true" />Imprimir</button>
+          <button @click="ui.showVersoes = true" title="Cópias guardadas antes de importar, limpar ou usar a proposta"><History class="ic" aria-hidden="true" />Versões</button>
           <button @click="resetPlan" title="Voltar à proposta do Roteiro_USA_2027.md"><RotateCcw class="ic" aria-hidden="true" />Proposta inicial</button>
           <button @click="clearPlan" title="Esvaziar todos os dias"><Trash2 class="ic" aria-hidden="true" />Limpar</button>
         </div>
@@ -86,6 +88,7 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
     <Galeria />
     <EscolherDia />
     <ImportarModal />
+    <VersoesModal />
     <EditarDia />
     <ImprimirModal />
     <Teleport to="body"><ImpressaoPlano /></Teleport>

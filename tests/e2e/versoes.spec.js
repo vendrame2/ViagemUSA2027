@@ -110,3 +110,47 @@ test('sem espaço: pergunta e Cancelar não importa', async ({ page, isMobile },
   await expect(page.locator('.stop')).toHaveCount(n0)
   await expect(page.locator('.modal')).toBeVisible()
 })
+
+async function abrirVersoes(page, isMobile) {
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Mais ações' }).click()
+    await page.getByRole('menu').getByRole('button', { name: 'Versões anteriores' }).click()
+  } else {
+    await page.getByRole('button', { name: 'Versões', exact: true }).click()
+  }
+  return page.locator('.modal .versoes')
+}
+async function limpar(page, isMobile) {
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Mais ações' }).click()
+    await page.getByRole('menu').getByRole('button', { name: 'Limpar' }).click()
+  } else {
+    await page.getByRole('button', { name: 'Limpar' }).click()
+  }
+}
+const primeiraParada = page => page.locator('.day:visible').first().locator('.stop .t').first()
+
+test('restaurar uma versão anterior', async ({ page, isMobile }) => {
+  page.on('dialog', d => d.accept())
+  await abrirApp(page)
+  const nome = await primeiraParada(page).innerText()
+  const total = await page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')).days.reduce((n, d) => n + d.stops.length, 0))
+  await limpar(page, isMobile)
+  await expect(page.locator('.day:visible .stop')).toHaveCount(0)
+  let lista = await abrirVersoes(page, isMobile)
+  await expect(lista.locator('li.versao')).toHaveCount(1)
+  await expect(lista.locator('.versoes-ajuda')).toHaveText('1 cópia, guardada só neste aparelho.')
+  await expect(lista.locator('li.versao').first()).toContainText('antes de limpar')
+  await expect(lista.locator('li.versao').first()).toContainText(`${total} paradas`)
+  await lista.locator('li.versao').first().getByRole('button', { name: 'Restaurar' }).click()
+  await expect(primeiraParada(page)).toHaveText(nome)
+  lista = await abrirVersoes(page, isMobile)
+  await expect(lista.locator('li.versao')).toHaveCount(2)
+  await expect(lista.locator('li.versao').first()).toContainText('antes de restaurar')
+})
+
+test('sem cópias mostra a explicação', async ({ page, isMobile }) => {
+  await abrirApp(page)
+  const lista = await abrirVersoes(page, isMobile)
+  await expect(lista).toContainText('Nenhuma cópia ainda. Elas são criadas antes de importar, usar a proposta inicial, limpar ou restaurar.')
+})

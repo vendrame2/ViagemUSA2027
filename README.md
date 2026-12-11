@@ -94,6 +94,8 @@ O app baixa os detalhes só quando a primeira ficha abre e os guarda para uso of
 
 O formato do JSON é o mesmo do planejador HTML antigo, então arquivos exportados por ele continuam funcionando.
 
+- **Cópias de segurança:** antes de importar, usar a proposta inicial, limpar ou restaurar, o app guarda uma cópia do plano. Ficam as últimas 10, só neste aparelho, em **Versões**. Depois de cada uma dessas ações aparece **Desfazer**. Antes de importar, o app mostra a comparação Atual × Arquivo (dias, paradas, avaliações, notas e capas) e avisa se o arquivo é mais antigo que a última alteração.
+
 ## Deploy (GitHub Pages)
 
 O workflow `.github/workflows/deploy.yml` roda a cada push na `main`, e também manualmente pela aba Actions. Ele faz o build e publica `dist/` no Pages. O `base` do Vite é `/ViagemUSA2027/`, o nome do repositório.

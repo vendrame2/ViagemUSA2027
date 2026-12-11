@@ -56,6 +56,24 @@ export function prepararTroca(motivo) {
 // Volta um plano guardado (cópia ou versão), curadoria inclusive
 export function restaurarPlano(p) { replacePlan(normalizarPlano(p, byId), { keepActive: true }) }
 const avisoComDesfazer = (msg, copia) => notify(msg, { rotulo: 'Desfazer', fn: () => restaurarPlano(copia) })
+export const dataHora = iso => {
+  const d = new Date(iso)
+  if (isNaN(d)) return ''
+  const z = n => String(n).padStart(2, '0')
+  return `${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`
+}
+// Restaura a versão i; o plano escolhido é pego antes de guardar a cópia nova (que desloca a lista)
+export function restaurarVersao(i) {
+  const v = versoes.value[i]
+  if (!v) return
+  const escolhido = JSON.parse(JSON.stringify(v.plano))
+  if (!confirm(`Restaurar a versão de ${dataHora(v.em)}? O plano atual vira uma cópia.`)) return
+  const copia = prepararTroca('antes de restaurar')
+  if (!copia) return
+  restaurarPlano(escolhido)
+  ui.showVersoes = false
+  avisoComDesfazer('Versão restaurada', copia)
+}
 
 // ---------- UI ----------
 const PREFS_KEY = 'nyc2027-prefs-v1'
@@ -73,6 +91,7 @@ export const ui = reactive({
   editarDia: null,      // índice do dia em edição (celular)
   menu: false,          // menu do cabeçalho no celular
   showImport: false,
+  showVersoes: false,   // tela "Versões anteriores"
   pickFor: null,        // id do local que está escolhendo um dia ("+ dia")
   fotoItem: null,       // local com a galeria aberta
   toast: '',
