@@ -18,6 +18,7 @@ import { usarPlanoB, normalizarDurPlanoB } from './lib/planoB.js'
 import { alertasDaViagem } from './lib/alertas.js'
 import { carregarDetalhes, detalhesDados, detalhesEstado } from './lib/detalhes.js'
 import { custoDaViagem, custoDaParada } from './lib/custos.js'
+import { normalizarLancamentos, refsDoPlano, ingressosLancados, totaisDeCustos } from './lib/lancamentos.js'
 
 // ---------- catálogo ----------
 export const items = catalog.items
@@ -185,8 +186,12 @@ export const estadoDetalhes = detalhesEstado
 setTimeout(() => carregarDetalhes(), 1500)
 export const alertas = computed(() => alertasDaViagem(plan.days, stats.value, byId, detalhesLocais.value, relogio.data, plan.grupo))
 // custos estimados dos ingressos (detalhes × perfil do grupo)
-export const custos = computed(() => custoDaViagem(plan.days, byId, detalhesLocais.value, plan.grupo))
-export const custoParada = (dayIdx, k) => custoDaParada(plan.days[dayIdx], k, byId, detalhesLocais.value, plan.grupo)
+// (paradas com ingresso lançado saem da estimativa: o lançamento substitui)
+const excluidas = computed(() => ingressosLancados(plan.lancamentos))
+export const custos = computed(() => custoDaViagem(plan.days, byId, detalhesLocais.value, plan.grupo, excluidas.value))
+export const custoParada = (dayIdx, k) => custoDaParada(plan.days[dayIdx], k, byId, detalhesLocais.value, plan.grupo, excluidas.value)
+// totais da família: estimativa automática + lançamentos
+export const totaisCustos = computed(() => totaisDeCustos({ days: plan.days, lancamentos: plan.lancamentos, custosAuto: custos.value, grupo: plan.grupo, cambio: plan.cambio }))
 const dispensados = computed(() => new Set(plan.alertasDispensados || []))
 export const alertasDoDia = i => (alertas.value[i] || []).filter(a => !dispensados.value.has(a.chave))
 export const dispensadosDoDia = i => (alertas.value[i] || []).filter(a => dispensados.value.has(a.chave))
@@ -408,7 +413,13 @@ function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
     else delete plan.grupo
     if (p.cambio) plan.cambio = p.cambio
     else delete plan.cambio
+    if (p.lancamentos) plan.lancamentos = p.lancamentos
+    else delete plan.lancamentos
   }
+  // "Proposta inicial" troca os dias: lançamentos perdem o dia/parada que sumiu (viram da viagem inteira)
+  const lancs = normalizarLancamentos(plan.lancamentos, refsDoPlano(plan.days, plan.grupo))
+  if (lancs) plan.lancamentos = lancs
+  else delete plan.lancamentos
   if (!keepActive) ui.active = 0
   else if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length ? plan.days.length - 1 : 'all'
 }

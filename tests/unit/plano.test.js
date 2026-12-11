@@ -212,3 +212,12 @@ test('câmbio no plano: válido fica, inválido some', () => {
   expect(normalizarPlano({ days: [], cambio: { brlPorUsd: 5.4, data: '2026-12-11' } }, byId).cambio).toEqual({ brlPorUsd: 5.4, data: '2026-12-11' })
   expect('cambio' in normalizarPlano({ days: [], cambio: { brlPorUsd: 0 } }, byId)).toBe(false)
 })
+
+test('lançamentos de custos normalizados com as referências do plano', () => {
+  const p = normalizarPlano({ days: [{ uid: 'd1', stops: [] }], grupo: { pessoas: [{ uid: 'p1', faixa: 'adulto' }] }, lancamentos: [
+    { uid: 'l1', categoria: 'hospedagem', descricao: 'Hotel', valor: 900, moeda: 'USD', situacao: 'pago', dia: 'd1', participantes: ['p1', 'x'] },
+    { uid: 'l2', categoria: 'nada', valor: 1, moeda: 'USD', situacao: 'pago' },
+  ] }, byId)
+  expect(p.lancamentos).toEqual([{ uid: 'l1', categoria: 'hospedagem', descricao: 'Hotel', valor: 900, moeda: 'USD', situacao: 'pago', dia: 'd1', participantes: ['p1'] }])
+  expect('lancamentos' in normalizarPlano({ days: [], lancamentos: [{}] }, byId)).toBe(false)
+})

@@ -9,6 +9,7 @@ import { prioridadeValida } from './prioridade.js'
 import { normalizarPlanoB, normalizarDurPlanoB } from './planoB.js'
 import { normalizarLimites } from './calculos.js'
 import { normalizarGrupo } from './grupo.js'
+import { normalizarLancamentos, refsDoPlano } from './lancamentos.js'
 import { normalizarCambio } from './custos.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
@@ -76,6 +77,10 @@ export function normalizarPlano(p, byId) {
   const cambio = normalizarCambio(p.cambio)
   if (cambio) plano.cambio = cambio
   else delete plano.cambio
+  // lançamentos de custos: referências a dia, parada e pessoa conferidas com o próprio plano
+  const lancamentos = normalizarLancamentos(p.lancamentos, refsDoPlano(days, grupo))
+  if (lancamentos) plano.lancamentos = lancamentos
+  else delete plano.lancamentos
   // alertas dispensados pela família: chaves de texto, sem repetidas, no máximo 500
   if (Array.isArray(p.alertasDispensados)) plano.alertasDispensados = [...new Set(p.alertasDispensados.filter(k => typeof k === 'string' && k))].slice(0, 500)
   else delete plano.alertasDispensados

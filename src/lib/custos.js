@@ -27,11 +27,13 @@ function precoPorFaixa(v) {
   return { adulto: valorOuNada(v.adulto), crianca: valorOuNada(v.crianca), idoso: valorOuNada(v.idoso) }
 }
 
-// estado: estimado · parcial · nao_estimado · sem_grupo · contado (repetido no dia) · incluido
-export function custoDaParada(day, k, byId, detalhes, grupo) {
+// estado: estimado · parcial · nao_estimado · sem_grupo · contado (repetido no dia) · incluido · sem_ingresso
+// · lancado (há um lançamento de ingresso para a parada: o valor real substitui a estimativa)
+export function custoDaParada(day, k, byId, detalhes, grupo, excluir) {
   const s = day.stops[k]
   if (!s || ehAtividade(s)) return null
   const base = { usd: 0, pessoasSemPreco: 0, notas: [], status: 'estimado' }
+  if (excluir?.has(s.uid)) return { ...base, estado: 'lancado' }
   if (day.stops.slice(0, k).some(x => !ehAtividade(x) && x.id === s.id)) return { ...base, estado: 'contado', notas: ['já contado neste dia'] }
   const r = detalhes?.[s.id]
   const notas = []
@@ -53,34 +55,42 @@ export function custoDaParada(day, k, byId, detalhes, grupo) {
   const pessoas = grupo?.pessoas || []
   if (!pessoas.length) return { ...base, estado: 'sem_grupo', usd: null, notas, status, porFaixa }
   let usd = 0, semPreco = 0, idosoSemDesconto = false
+  const porPessoa = {}
   for (const p of pessoas) {
     let preco = porFaixa[p.faixa]
     if (p.faixa === 'idoso' && preco === undefined && porFaixa.adulto !== undefined) { preco = porFaixa.adulto; idosoSemDesconto = true }
     if (preco === undefined) semPreco++
-    else usd += preco
+    else { usd += preco; porPessoa[p.uid] = preco }
   }
   if (idosoSemDesconto) notas.push('sem desconto de idoso informado')
   if (semPreco === pessoas.length) return { ...base, estado: 'nao_estimado', usd: null, notas, status, porFaixa }
-  return { estado: semPreco ? 'parcial' : 'estimado', usd, pessoasSemPreco: semPreco, notas, status, porFaixa }
+  return { estado: semPreco ? 'parcial' : 'estimado', usd, pessoasSemPreco: semPreco, notas, status, porFaixa, porPessoa }
 }
 
-export function custoDoDia(day, byId, detalhes, grupo) {
+export function custoDoDia(day, byId, detalhes, grupo, excluir) {
   // sem grupo configurado não há custo familiar, com ou sem preços (o dia precisa ter locais)
   const semGrupo = !grupo?.pessoas?.length && day.stops.some(s => !ehAtividade(s))
-  const r = { usd: 0, estimadas: 0, semPreco: 0, parcial: false, semGrupo }
+  const r = { usd: 0, estimadas: 0, semPreco: 0, parcial: false, semGrupo, porPessoa: {} }
   day.stops.forEach((_, k) => {
-    const c = custoDaParada(day, k, byId, detalhes, grupo)
+    const c = custoDaParada(day, k, byId, detalhes, grupo, excluir)
     if (!c) return
-    if (c.estado === 'estimado' || c.estado === 'parcial' || c.estado === 'sem_ingresso') { r.usd += c.usd; r.estimadas++; if (c.estado === 'parcial') r.parcial = true }
+    if (c.estado === 'estimado' || c.estado === 'parcial' || c.estado === 'sem_ingresso') {
+      r.usd += c.usd; r.estimadas++
+      if (c.estado === 'parcial') r.parcial = true
+      for (const [u, v] of Object.entries(c.porPessoa || {})) r.porPessoa[u] = (r.porPessoa[u] || 0) + v
+    }
     else if (c.estado === 'nao_estimado') r.semPreco++
     else if (c.estado === 'sem_grupo') r.semGrupo = true
   })
   return r
 }
 
-export function custoDaViagem(days, byId, detalhes, grupo) {
-  const porDia = days.map(d => custoDoDia(d, byId, detalhes, grupo))
+export function custoDaViagem(days, byId, detalhes, grupo, excluir) {
+  const porDia = days.map(d => custoDoDia(d, byId, detalhes, grupo, excluir))
+  const porPessoa = {}
+  for (const d of porDia) for (const [u, v] of Object.entries(d.porPessoa)) porPessoa[u] = (porPessoa[u] || 0) + v
   return {
+    porPessoa,
     usd: porDia.reduce((a, x) => a + x.usd, 0),
     estimadas: porDia.reduce((a, x) => a + x.estimadas, 0),
     semPreco: porDia.reduce((a, x) => a + x.semPreco, 0),

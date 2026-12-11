@@ -20,12 +20,13 @@ export function resumoPlano(p) {
     notas: dias.filter(d => temTexto(d?.note)).length + paradas.filter(s => temTexto(s?.note)).length + cur.filter(e => temTexto(e.nota)).length,
     capas: Object.keys(objeto(p?.covers)).length,
     pessoas: Array.isArray(p?.grupo?.pessoas) ? p.grupo.pessoas.length : 0,
+    lancamentos: Array.isArray(p?.lancamentos) ? p.lancamentos.length : 0,
   }
 }
 
-const LINHAS = [['dias', 'Dias'], ['paradas', 'Paradas'], ['avaliacoes', 'Avaliações'], ['notas', 'Notas'], ['capas', 'Capas escolhidas'], ['pessoas', 'Grupo (pessoas)']]
+const LINHAS = [['dias', 'Dias'], ['paradas', 'Paradas'], ['avaliacoes', 'Avaliações'], ['notas', 'Notas'], ['capas', 'Capas escolhidas'], ['pessoas', 'Grupo (pessoas)'], ['lancamentos', 'Lançamentos de custos']]
 // o grupo é digitado à mão (idades, alturas): perder num import é perder trabalho
-const PERDA_IMPORTA = new Set(['paradas', 'avaliacoes', 'notas', 'pessoas'])
+const PERDA_IMPORTA = new Set(['paradas', 'avaliacoes', 'notas', 'pessoas', 'lancamentos'])
 
 export function compararPlanos(atual, arquivo) {
   const a = resumoPlano(atual), b = resumoPlano(arquivo)
