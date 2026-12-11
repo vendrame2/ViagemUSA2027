@@ -57,7 +57,7 @@ test('usar o plano B e desfazer', async ({ page, isMobile }) => {
   await expect(page.locator('.toast')).toContainText('Plano B: Metropolitan')
   await expect(page.locator('.ficha .ficha-nome')).toContainText('Metropolitan')
   const s = (await planoSalvo(page)).days[1].stops
-  expect(s[0]).toEqual({ ...p.days[1].stops[0], id: MET, dur: DUR[byId[MET].effort], planoB: { chuva: 'NYC-01-02' } })
+  expect(s[0]).toEqual({ ...p.days[1].stops[0], id: MET, dur: DUR[byId[MET].effort], planoB: { chuva: 'NYC-01-02' }, durPlanoB: { 'NYC-01-02': p.days[1].stops[0].dur } })
   expect(s.slice(1)).toEqual(p.days[1].stops.slice(1))
   await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
   expect((await planoSalvo(page)).days[1].stops[0]).toEqual(p.days[1].stops[0])
@@ -87,4 +87,16 @@ test('alvos do plano B com 44 px e busca com 16 px', async ({ page, isMobile }) 
     if (await a.evaluate(e => e.tagName === 'INPUT' && parseFloat(getComputedStyle(e).fontSize) < 16)) ruins.push('busca < 16px')
   }
   expect(ruins).toEqual([])
+})
+
+test('usar o plano B duas vezes volta à duração planejada', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'coberto no PC')
+  const p = structuredClone(REFERENCIA)
+  p.days[1].stops[1].planoB = { chuva: MET } // St. Patrick's, 30 min
+  await abrirApp(page, { plano: p })
+  const pb = await abrirParada(page, false, "St. Patrick's")
+  await linha(pb, 'Com chuva').getByRole('button', { name: 'Usar' }).click()
+  await linha(pb, 'Com chuva').getByRole('button', { name: 'Usar' }).click()
+  const s = (await planoSalvo(page)).days[1].stops[1]
+  expect([s.id, s.dur, s.planoB]).toEqual(['NYC-01-04', 30, { chuva: MET }])
 })

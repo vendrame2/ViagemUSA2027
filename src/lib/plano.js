@@ -6,7 +6,7 @@ import { normalizarCuradoria } from './curadoria.js'
 import { TIPO, normalizarAtividade, fixoValido } from './atividades.js'
 import { destinoDoDia } from './destinos.js'
 import { prioridadeValida } from './prioridade.js'
-import { normalizarPlanoB } from './planoB.js'
+import { normalizarPlanoB, normalizarDurPlanoB } from './planoB.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
 // O id do catálogo vence: uma parada com id válido é local e perde o campo atividade.
@@ -20,12 +20,16 @@ function normalizarParada(s, byId, uidUnico, area) {
     const pb = normalizarPlanoB(base.planoB, base.id, byId)
     if (pb) base.planoB = pb
     else delete base.planoB
+    const dp = normalizarDurPlanoB(base.durPlanoB, pb, byId)
+    if (dp) base.durPlanoB = dp
+    else delete base.durPlanoB
   } else {
     const atividade = normalizarAtividade(s.atividade, area)
     if (!atividade) return null
     const { id, ...resto } = s
     base = { mode: 'auto', note: '', ...resto, atividade, dur: s.dur ?? TIPO[atividade.tipo].dur }
     delete base.planoB // plano B só em local do catálogo
+    delete base.durPlanoB
   }
   if (!fixoValido(base.fixo)) delete base.fixo
   if (!prioridadeValida(base.prioridade)) delete base.prioridade
