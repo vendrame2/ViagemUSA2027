@@ -103,7 +103,7 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
     </div>
     <div v-if="ingresso" class="row ingresso">
       <span>Ingresso</span>
-      <span class="v">{{ textoIngresso(ingresso, plan.cambio, estadoDetalhes, ingressosDaParada(stopUid)) }}</span>
+      <span class="v">{{ textoIngresso(ingresso, plan.cambio, estadoDetalhes, ingressosDaParada(pos.dayIdx, pos.stopIdx)) }}</span>
     </div>
     <p v-if="detalheIngresso(ingresso)" class="ingresso-detalhe">{{ detalheIngresso(ingresso) }}</p>
     <PlanoB v-if="!atividade" :stop-uid="stopUid" />

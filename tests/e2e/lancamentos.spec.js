@@ -65,7 +65,7 @@ test('real sem câmbio fica à parte; com câmbio converte', async ({ page, isMo
   test.skip(isMobile, 'PC')
   await abrirApp(page, { plano: plano({ lancamentos: [LANC({ moeda: 'BRL', valor: 540, descricao: 'Seguro' })] }) })
   await abrirCustos(page, false)
-  await expect(modal(page).locator('.custos-total')).toContainText('+ R$ 540,00 sem câmbio')
+  await expect(modal(page).locator('.custos-total .custos-val')).toHaveText('≥ R$ 540,00 sem câmbio') // sem grupo: estimativa dos ingressos incompleta
   await expect(modal(page).locator('.custos-lista')).toContainText('R$ 540,00')
   await modal(page).getByRole('button', { name: 'Fechar' }).click()
   await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('nyc2027-plan-v1')); p.cambio = { brlPorUsd: 5.4, data: '2026-12-11' }; localStorage.setItem('nyc2027-plan-v1', JSON.stringify(p)) })
@@ -148,4 +148,65 @@ test('celular: campos com 44 px e 16 px, sem rolar para o lado', async ({ page, 
   for (const c of await form(page).locator('label:has(input[type=checkbox])').all()) expect((await c.boundingBox()).height).toBeGreaterThanOrEqual(43.5)
   const [sw, cw] = await modal(page).evaluate(e => [e.scrollWidth, e.clientWidth])
   expect(sw).toBeLessThanOrEqual(cw + 1)
+})
+
+// ---------- correções da revisão ----------
+test('participante que saiu do grupo não faz o lançamento virar "de todos" ao editar', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page, { plano: plano({ grupo: GRUPO, lancamentos: [LANC({ categoria: 'compras', descricao: 'Lojinha', valor: 90, participantes: ['a', 'c'] })] }) })
+  await page.locator('header').getByRole('button', { name: 'Grupo' }).click()
+  await page.locator('.grupo-viagem').getByRole('button', { name: 'Tirar Pessoa 3' }).click()
+  await page.locator('.grupo-viagem').getByRole('button', { name: 'Fechar' }).click()
+  await abrirCustos(page, false)
+  await expect(modal(page).locator('.custos-lista')).toContainText('1 pessoa')
+  await modal(page).getByRole('button', { name: 'Editar Lojinha' }).click()
+  await form(page).getByLabel('Descrição').fill('Lojinha 2')
+  await form(page).getByRole('button', { name: 'Salvar' }).click()
+  expect((await planoSalvo(page)).lancamentos[0].participantes).toEqual(['a'])
+})
+
+test('valor em pt-BR: milhar com ponto e centavos com vírgula; ambíguo recusa', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page)
+  await abrirCustos(page, false)
+  await modal(page).getByRole('button', { name: 'Adicionar lançamento' }).click()
+  await form(page).getByLabel('Descrição').fill('Hotel')
+  await form(page).getByLabel('Valor', { exact: true }).fill('1,000')
+  await form(page).getByRole('button', { name: 'Salvar' }).click()
+  await expect(form(page).locator('.custos-erro')).toContainText('valor')
+  await form(page).getByLabel('Valor', { exact: true }).fill('1.000,50')
+  await expect(form(page).locator('.custos-previa')).toContainText('US$ 1.000,50')
+  await form(page).getByRole('button', { name: 'Salvar' }).click()
+  expect((await planoSalvo(page)).lancamentos[0].valor).toBe(1000.5)
+})
+
+test('R$ sem câmbio aparece na situação; por dia marca a estimativa incompleta', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page, { plano: plano({ grupo: GRUPO, lancamentos: [LANC({ moeda: 'BRL', valor: 3000 })] }), detalhes: DETALHES })
+  await abrirCustos(page, false)
+  await expect(modal(page).locator('.custos-sit')).toContainText('Pago R$ 3.000,00 sem câmbio')
+  await expect(linhaDe(page, 'dia', '17/05 seg')).toContainText('≥ US$ 77,00') // FAO e Top of the Rock sem preço
+  await expect(linhaDe(page, 'pessoa', 'Pessoa 1')).toContainText('≥')
+})
+
+test('tirar um lançamento tem Desfazer', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page, { plano: plano({ lancamentos: [LANC()] }) })
+  await abrirCustos(page, false)
+  await modal(page).getByRole('button', { name: 'Tirar Hotel' }).click()
+  await expect(page.locator('.toast')).toContainText('Lançamento tirado')
+  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+  expect((await planoSalvo(page)).lancamentos).toHaveLength(1)
+})
+
+test('celular: editar abre o formulário à vista, com o foco nele', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'celular')
+  const muitos = Array.from({ length: 12 }, (_, i) => LANC({ uid: `l${i}`, descricao: `Item ${i}`, valor: 10 + i }))
+  await abrirApp(page, { plano: plano({ lancamentos: muitos }) })
+  await abrirCustos(page, true)
+  await modal(page).getByRole('button', { name: 'Editar Item 11' }).click()
+  await expect(form(page)).toBeInViewport()
+  await expect(form(page).getByLabel('Descrição')).toBeFocused()
+  await form(page).getByRole('button', { name: 'Cancelar' }).click()
+  await expect(modal(page).getByRole('button', { name: 'Editar Item 11' })).toBeFocused()
 })

@@ -1,9 +1,10 @@
 <script setup>
-import { computed, ref, reactive } from 'vue'
+import { computed, ref, reactive, nextTick } from 'vue'
 import { X, Plus, Pencil, Trash2 } from 'lucide-vue-next'
-import { CATEGORIAS, SITUACOES, MOEDAS, novoLancamento, liquido } from '../lib/lancamentos.js'
+import { CATEGORIAS, SITUACOES, MOEDAS, LANCAMENTOS_MAX, novoLancamento, liquido } from '../lib/lancamentos.js'
 import { fmtUSD, fmtBRL, normalizarCambio } from '../lib/custos.js'
-import { plan, ui, byId, custos, totaisCustos, estadoDetalhes } from '../store.js'
+import { lerDinheiro, escreverDinheiro } from '../lib/dinheiro.js'
+import { plan, ui, byId, custos, totaisCustos, estadoDetalhes, notify, diaDoLancamento } from '../store.js'
 import { ehAtividade } from '../lib/atividades.js'
 
 // Tela "Custos da viagem": lançamentos da família (hospedagem, transporte, ingressos comprados…) e os
@@ -18,9 +19,18 @@ const rotSit = k => SITUACOES.find(s => s.k === k)?.rotulo || k
 const fmtMoeda = (v, moeda) => (moeda === 'BRL' ? fmtBRL(v) : fmtUSD(v))
 const dataBR = iso => iso.split('-').reverse().join('/')
 
-// estimativa incompleta (sem grupo, local sem preço, parcial, detalhes indisponíveis): "pelo menos"
-const incompleto = computed(() => custos.value.semGrupo || custos.value.semPreco > 0 || custos.value.parcial)
-const valor = (x, marcar = false) => `${marcar && incompleto.value ? '≥ ' : ''}${fmtUSD(x.usd)}${x.brlSemCambio ? ` + ${fmtBRL(x.brlSemCambio)} sem câmbio` : ''}`
+// cada parte dos totais: { usd, brlSemCambio, incompleto }. Estimativa incompleta (sem grupo, local sem
+// preço, parcial) = "pelo menos" (≥); nada conhecido e incompleto = "—"; real sem câmbio à parte.
+function valor(x) {
+  const pre = x.incompleto ? '≥ ' : ''
+  if (!x.usd && x.brlSemCambio) return `${pre}${fmtBRL(x.brlSemCambio)} sem câmbio`
+  if (!x.usd && x.incompleto) return '—'
+  return `${pre}${fmtUSD(x.usd)}${x.brlSemCambio ? ` + ${fmtBRL(x.brlSemCambio)} sem câmbio` : ''}`
+}
+const aPagar = computed(() => {
+  const { confirmado: c, pendente: p } = t.value.porSituacao
+  return { usd: c.usd + p.usd, brlSemCambio: c.brlSemCambio + p.brlSemCambio, incompleto: false }
+})
 const cambio = computed(() => normalizarCambio(plan.cambio))
 const temReal = computed(() => lancs.value.some(l => l.moeda === 'BRL'))
 const notaEstimativa = computed(() => {
@@ -32,7 +42,13 @@ const notaEstimativa = computed(() => {
   if (custos.value.parcial) partes.push('alguma pessoa sem preço em algum local')
   return partes.length ? `Ingressos: ${partes.join('; ')}.` : ''
 })
-const nomeDia = uid => plan.days.find(d => d.uid === uid)?.date || 'Viagem inteira'
+// dia em que o lançamento conta (o da parada ligada); dia sem data = "Dia N"
+function nomeDia(l) {
+  const i = plan.days.findIndex(d => d.uid === diaDoLancamento(l))
+  return i < 0 ? 'Viagem inteira' : plan.days[i].date || `Dia ${i + 1}`
+}
+// participantes que ainda estão no grupo (quem saiu não conta; sem nenhum, o lançamento é de todos)
+const validos = l => (l.participantes || []).filter(u => pessoas.value.some(p => p.uid === u))
 function nomeParada(s) {
   if (ehAtividade(s)) return s.atividade?.titulo || 'Atividade'
   return byId[s.id]?.name || s.id
@@ -43,32 +59,54 @@ const nomeLanc = l => l.descricao || rotCat(l.categoria)
 const editando = ref(null) // uid do lançamento em edição; 'novo' para um novo
 const rascunho = reactive({})
 const erro = ref('')
+const formEl = ref(null), descricaoEl = ref(null), botaoNovo = ref(null)
+let gatilho = null // botão que abriu o formulário: o foco volta para ele ao fechar
+const previa = computed(() => { const v = lerDinheiro(rascunho.valor); return Number.isFinite(v) ? fmtMoeda(v, rascunho.moeda) : '' })
 const paradasDoDia = computed(() => plan.days.find(d => d.uid === rascunho.dia)?.stops || [])
 
-function abrirForm(l) {
+async function abrirForm(l, ev) {
+  gatilho = ev?.currentTarget || null
   const base = l ? JSON.parse(JSON.stringify(l)) : novoLancamento()
   Object.keys(rascunho).forEach(k => delete rascunho[k])
-  Object.assign(rascunho, { dia: '', parada: '', desconto: '', obs: '', ...base })
-  // participantes: todos marcados por padrão (lista vazia no dado = todos)
-  rascunho.participantes = base.participantes?.length ? [...base.participantes] : pessoas.value.map(p => p.uid)
+  Object.assign(rascunho, { parada: '', obs: '', ...base })
+  // valores em texto pt-BR; dia = o da parada ligada (se ela mudou de dia) ou vazio se o dia sumiu
+  rascunho.valor = l ? escreverDinheiro(base.valor) : ''
+  rascunho.desconto = escreverDinheiro(base.desconto)
+  const dia = l ? diaDoLancamento(l) : null
+  rascunho.dia = plan.days.some(d => d.uid === dia) ? dia : ''
+  // participantes: só quem está no grupo; nenhum (ou lista vazia no dado) = todos marcados
+  const vs = l ? validos(l) : []
+  rascunho.participantes = vs.length ? vs : pessoas.value.map(p => p.uid)
   editando.value = l ? l.uid : 'novo'
   erro.value = ''
+  // o formulário fica no topo da janela: rola até ele e põe o foco na descrição
+  await nextTick()
+  formEl.value?.scrollIntoView({ block: 'nearest' })
+  descricaoEl.value?.focus()
 }
-function cancelar() { editando.value = null; erro.value = '' }
-const numero = v => (v === '' || v === null || v === undefined ? NaN : Number(v))
+async function cancelar() {
+  editando.value = null
+  erro.value = ''
+  const volta = gatilho?.isConnected ? gatilho : botaoNovo.value
+  gatilho = null
+  await nextTick()
+  if (ui.custos) volta?.focus()
+}
 
 function salvar() {
   const descricao = String(rascunho.descricao || '').trim()
-  const v = numero(rascunho.valor)
-  const desc = rascunho.desconto === '' || rascunho.desconto === null ? 0 : numero(rascunho.desconto)
+  const v = lerDinheiro(rascunho.valor)
+  const desc = String(rascunho.desconto ?? '').trim() === '' ? 0 : lerDinheiro(rascunho.desconto)
+  const quem = rascunho.participantes.filter(u => pessoas.value.some(p => p.uid === u))
+  if (editando.value === 'novo' && lancs.value.length >= LANCAMENTOS_MAX) return (erro.value = `No máximo ${LANCAMENTOS_MAX} lançamentos.`)
   if (!descricao) return (erro.value = 'Informe a descrição (até 80 caracteres).')
-  if (!Number.isFinite(v) || v < 0 || v > 1e6) return (erro.value = 'O valor vai de 0 a 1.000.000.')
-  if (!Number.isFinite(desc) || desc < 0 || desc > v) return (erro.value = 'O desconto vai de 0 até o valor.')
-  if (pessoas.value.length && !rascunho.participantes.length) return (erro.value = 'Escolha ao menos uma pessoa.')
+  if (!Number.isFinite(v) || v > 1e6) return (erro.value = 'O valor vai de 0 a 1.000.000 (ex.: 1.250,90).')
+  if (!Number.isFinite(desc) || desc > v) return (erro.value = 'O desconto vai de 0 até o valor (ex.: 50,00).')
+  if (pessoas.value.length && !quem.length) return (erro.value = 'Escolha ao menos uma pessoa.')
   const l = { uid: rascunho.uid, categoria: rascunho.categoria, descricao: descricao.slice(0, 80), valor: Math.round(v * 100) / 100, moeda: rascunho.moeda, situacao: rascunho.situacao }
-  if (rascunho.dia) { l.dia = rascunho.dia; if (paradasDoDia.value.some(s => s.uid === rascunho.parada)) l.parada = rascunho.parada }
+  if (plan.days.some(d => d.uid === rascunho.dia)) { l.dia = rascunho.dia; if (paradasDoDia.value.some(s => s.uid === rascunho.parada)) l.parada = rascunho.parada }
   // todos marcados = "de todos" (não grava a lista: a pessoa que entrar no grupo depois também conta)
-  if (pessoas.value.length && rascunho.participantes.length < pessoas.value.length) l.participantes = [...rascunho.participantes]
+  if (pessoas.value.length && quem.length < pessoas.value.length) l.participantes = quem
   if (desc > 0) l.desconto = Math.round(desc * 100) / 100
   const obs = String(rascunho.obs || '').trim()
   if (obs) l.obs = obs.slice(0, 200)
@@ -80,9 +118,14 @@ function salvar() {
 }
 function tirar(l) {
   const i = plan.lancamentos.findIndex(x => x.uid === l.uid)
-  if (i >= 0) plan.lancamentos.splice(i, 1)
+  if (i < 0) return
+  const [tirado] = plan.lancamentos.splice(i, 1)
   if (!plan.lancamentos.length) delete plan.lancamentos
   if (editando.value === l.uid) cancelar()
+  notify('Lançamento tirado', { rotulo: 'Desfazer', fn: () => {
+    if (!plan.lancamentos) plan.lancamentos = []
+    plan.lancamentos.splice(Math.min(i, plan.lancamentos.length), 0, tirado)
+  } })
 }
 function trocarDia() { if (!paradasDoDia.value.some(s => s.uid === rascunho.parada)) rascunho.parada = '' }
 </script>
@@ -97,29 +140,30 @@ function trocarDia() { if (!paradasDoDia.value.some(s => s.uid === rascunho.para
 
       <section class="custos-total" aria-label="Total">
         <span class="custos-rot">Total</span>
-        <b class="custos-val">{{ valor(t, true) }}</b>
-        <span class="custos-sit">Pago {{ fmtUSD(t.porSituacao.pago) }} · A pagar {{ fmtUSD(t.porSituacao.confirmado + t.porSituacao.pendente) }} · Estimado {{ fmtUSD(t.porSituacao.estimado) }}</span>
+        <b class="custos-val">{{ valor(t) }}</b>
+        <span class="custos-sit">Pago {{ valor(t.porSituacao.pago) }} · A pagar {{ valor(aPagar) }} · Estimado {{ valor(t.porSituacao.estimado) }}</span>
         <span v-if="cambio && temReal" class="custos-nota">Real convertido pelo câmbio de {{ dataBR(cambio.data) }} ({{ fmtBRL(cambio.brlPorUsd) }} por US$).</span>
         <span v-if="notaEstimativa" class="custos-nota">{{ notaEstimativa }}</span>
       </section>
 
       <div class="custos-acoes">
-        <button type="button" aria-label="Adicionar lançamento" :disabled="editando !== null" @click="abrirForm(null)"><Plus class="ic" aria-hidden="true" />lançamento</button>
+        <button ref="botaoNovo" type="button" aria-label="Adicionar lançamento" :disabled="editando !== null || lancs.length >= LANCAMENTOS_MAX" @click="abrirForm(null, $event)"><Plus class="ic" aria-hidden="true" />lançamento</button>
       </div>
 
-      <form v-if="editando !== null" class="custos-form" @submit.prevent="salvar" novalidate>
+      <form v-if="editando !== null" ref="formEl" class="custos-form" @submit.prevent="salvar" novalidate>
         <label>Categoria
           <select v-model="rascunho.categoria" aria-label="Categoria"><option v-for="c in CATEGORIAS" :key="c.k" :value="c.k">{{ c.rotulo }}</option></select>
         </label>
-        <label class="largo">Descrição <input v-model="rascunho.descricao" maxlength="80" aria-label="Descrição" placeholder="ex.: hotel, metrô, jantar"></label>
-        <label>Valor <input v-model="rascunho.valor" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" aria-label="Valor"></label>
+        <label class="largo">Descrição <input ref="descricaoEl" v-model="rascunho.descricao" maxlength="80" aria-label="Descrição" placeholder="ex.: hotel, metrô, jantar"></label>
+        <label>Valor <input v-model="rascunho.valor" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 1.250,90" aria-label="Valor" aria-describedby="custos-previa">
+          <span id="custos-previa" class="custos-previa">{{ previa ? `= ${previa}` : '' }}</span></label>
         <label>Moeda
           <select v-model="rascunho.moeda" aria-label="Moeda"><option v-for="m in MOEDAS" :key="m" :value="m">{{ m === 'USD' ? 'US$' : 'R$' }}</option></select>
         </label>
         <label>Situação
           <select v-model="rascunho.situacao" aria-label="Situação"><option v-for="s in SITUACOES" :key="s.k" :value="s.k">{{ s.rotulo }}</option></select>
         </label>
-        <label>Desconto <input v-model="rascunho.desconto" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Desconto"></label>
+        <label>Desconto <input v-model="rascunho.desconto" type="text" inputmode="decimal" autocomplete="off" aria-label="Desconto"></label>
         <label>Dia
           <select v-model="rascunho.dia" aria-label="Dia" @change="trocarDia">
             <option value="">Viagem inteira</option>
@@ -148,11 +192,11 @@ function trocarDia() { if (!paradasDoDia.value.some(s => s.uid === rascunho.para
         <li v-for="l in lancs" :key="l.uid">
           <div class="custos-item">
             <b>{{ nomeLanc(l) }}</b>
-            <span>{{ rotCat(l.categoria) }} · {{ rotSit(l.situacao) }} · {{ nomeDia(l.dia) }}<template v-if="l.participantes"> · {{ l.participantes.length }} {{ l.participantes.length === 1 ? 'pessoa' : 'pessoas' }}</template></span>
+            <span>{{ rotCat(l.categoria) }} · {{ rotSit(l.situacao) }} · {{ nomeDia(l) }}<template v-if="validos(l).length && validos(l).length < pessoas.length"> · {{ validos(l).length }} {{ validos(l).length === 1 ? 'pessoa' : 'pessoas' }}</template></span>
             <span v-if="l.obs" class="custos-obs">{{ l.obs }}</span>
           </div>
           <span class="custos-item-val">{{ fmtMoeda(liquido(l), l.moeda) }}<small v-if="l.desconto"> ({{ fmtMoeda(l.valor, l.moeda) }} − {{ fmtMoeda(l.desconto, l.moeda) }})</small></span>
-          <button type="button" :aria-label="`Editar ${nomeLanc(l)}`" title="Editar" :disabled="editando !== null" @click="abrirForm(l)"><Pencil class="ic" aria-hidden="true" /></button>
+          <button type="button" :aria-label="`Editar ${nomeLanc(l)}`" title="Editar" :disabled="editando !== null" @click="abrirForm(l, $event)"><Pencil class="ic" aria-hidden="true" /></button>
           <button type="button" class="perigo" :aria-label="`Tirar ${nomeLanc(l)}`" title="Tirar" @click="tirar(l)"><Trash2 class="ic" aria-hidden="true" /></button>
         </li>
       </ul>
@@ -161,7 +205,7 @@ function trocarDia() { if (!paradasDoDia.value.some(s => s.uid === rascunho.para
       <section class="ind-secao">
         <h4>Por categoria</h4>
         <table class="ind-tabela custos-categoria" v-if="t.porCategoria.length">
-          <tbody><tr v-for="c in t.porCategoria" :key="c.k"><td>{{ c.rotulo }}<span v-if="c.estimado" class="custos-est"> (estimado)</span></td><td class="ind-min">{{ valor(c, c.k === 'ingressos') }}</td></tr></tbody>
+          <tbody><tr v-for="c in t.porCategoria" :key="c.k"><td>{{ c.rotulo }}<span v-if="c.estimado" class="custos-est"> (estimado)</span></td><td class="ind-min">{{ valor(c) }}</td></tr></tbody>
         </table>
         <p v-else class="ind-vazio">Nada ainda.</p>
       </section>
@@ -183,7 +227,7 @@ function trocarDia() { if (!paradasDoDia.value.some(s => s.uid === rascunho.para
       <section class="ind-secao">
         <h4>Por destino</h4>
         <table class="ind-tabela custos-destino">
-          <tbody><tr v-for="d in t.porDestino" :key="d.k"><td>{{ d.rotulo }}</td><td class="ind-min">{{ valor(d, true) }}</td></tr></tbody>
+          <tbody><tr v-for="d in t.porDestino" :key="d.k"><td>{{ d.rotulo }}</td><td class="ind-min">{{ valor(d) }}</td></tr></tbody>
         </table>
       </section>
     </div>

@@ -28,12 +28,13 @@ function precoPorFaixa(v) {
 }
 
 // estado: estimado · parcial · nao_estimado · sem_grupo · contado (repetido no dia) · incluido · sem_ingresso
-// · lancado (há um lançamento de ingresso para a parada: o valor real substitui a estimativa)
+// · lancado (há um lançamento de ingresso para o local neste dia: o valor real substitui a estimativa)
+// excluir: Set de "dia|local" (ingressosLancados)
 export function custoDaParada(day, k, byId, detalhes, grupo, excluir) {
   const s = day.stops[k]
   if (!s || ehAtividade(s)) return null
   const base = { usd: 0, pessoasSemPreco: 0, notas: [], status: 'estimado' }
-  if (excluir?.has(s.uid)) return { ...base, estado: 'lancado' }
+  if (excluir?.has(`${day.uid}|${s.id}`)) return { ...base, estado: 'lancado' }
   if (day.stops.slice(0, k).some(x => !ehAtividade(x) && x.id === s.id)) return { ...base, estado: 'contado', notas: ['já contado neste dia'] }
   const r = detalhes?.[s.id]
   const notas = []

@@ -18,7 +18,7 @@ import { usarPlanoB, normalizarDurPlanoB } from './lib/planoB.js'
 import { alertasDaViagem } from './lib/alertas.js'
 import { carregarDetalhes, detalhesDados, detalhesEstado } from './lib/detalhes.js'
 import { custoDaViagem, custoDaParada } from './lib/custos.js'
-import { normalizarLancamentos, refsDoPlano, ingressosLancados, totaisDeCustos, somaLancamentos } from './lib/lancamentos.js'
+import { normalizarLancamentos, refsDoPlano, ligacoesDeIngresso, totaisDeCustos, somaLancamentos, paradaDia, diaEfetivo } from './lib/lancamentos.js'
 
 // ---------- catálogo ----------
 export const items = catalog.items
@@ -188,15 +188,23 @@ setTimeout(() => carregarDetalhes(), 1500)
 export const alertas = computed(() => alertasDaViagem(plan.days, stats.value, byId, detalhesLocais.value, relogio.data, plan.grupo))
 // custos estimados dos ingressos (detalhes × perfil do grupo)
 // (paradas com ingresso lançado saem da estimativa: o lançamento substitui)
-const excluidas = computed(() => ingressosLancados(plan.lancamentos))
+// ingressos lançados por "dia|local" (valem para o local naquele dia, mesmo repetido ou movido)
+const ligacoes = computed(() => ligacoesDeIngresso(plan.days, plan.lancamentos))
+const excluidas = computed(() => new Set(ligacoes.value.keys()))
+const pDia = computed(() => paradaDia(plan.days))
+// dia em que um lançamento conta (o da parada ligada, que pode ter mudado de dia)
+export const diaDoLancamento = l => diaEfetivo(l, pDia.value)
 export const custos = computed(() => custoDaViagem(plan.days, byId, detalhesLocais.value, plan.grupo, excluidas.value))
 export const custoParada = (dayIdx, k) => custoDaParada(plan.days[dayIdx], k, byId, detalhesLocais.value, plan.grupo, excluidas.value)
 // totais da família: estimativa automática + lançamentos
 // lançamentos (em US$; real sem câmbio à parte) de um dia — ou da viagem inteira, sem filtro
-export const lancamentosDoDia = dayUid => somaLancamentos(plan.lancamentos, plan.cambio, l => l.dia === dayUid)
+export const lancamentosDoDia = dayUid => somaLancamentos(plan.lancamentos, plan.cambio, l => diaDoLancamento(l) === dayUid)
 export const lancamentosDaViagem = computed(() => somaLancamentos(plan.lancamentos, plan.cambio))
-// ingressos lançados ligados a uma parada (substituem a estimativa na ficha)
-export const ingressosDaParada = stopUid => (plan.lancamentos || []).filter(l => l.categoria === 'ingressos' && l.parada === stopUid)
+// ingressos lançados para o local desta parada neste dia (substituem a estimativa na ficha)
+export function ingressosDaParada(dayIdx, k) {
+  const d = plan.days[dayIdx], s = d?.stops[k]
+  return s ? ligacoes.value.get(`${d.uid}|${s.id}`) || [] : []
+}
 export const totaisCustos = computed(() => totaisDeCustos({ days: plan.days, lancamentos: plan.lancamentos, custosAuto: custos.value, grupo: plan.grupo, cambio: plan.cambio }))
 const dispensados = computed(() => new Set(plan.alertasDispensados || []))
 export const alertasDoDia = i => (alertas.value[i] || []).filter(a => !dispensados.value.has(a.chave))

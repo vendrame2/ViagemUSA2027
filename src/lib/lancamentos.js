@@ -18,10 +18,14 @@ export const LANCAMENTOS_MAX = 300
 const CAT = new Set(CATEGORIAS.map(c => c.k)), SIT = new Set(SITUACOES.map(s => s.k))
 const valorValido = (v, max) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max
 
-// referências válidas do plano: dias (com as paradas de cada um) e pessoas do grupo
+// em que dia está cada parada (uid da parada → uid do dia)
+export const paradaDia = days => new Map(days.flatMap(d => d.stops.map(s => [s.uid, d.uid])))
+// referências válidas do plano: dias, paradas (com o dia de cada uma) e pessoas do grupo
 export function refsDoPlano(days, grupo) {
-  return { dias: new Map(days.map(d => [d.uid, new Set(d.stops.map(s => s.uid))])), pessoas: new Set((grupo?.pessoas || []).map(p => p.uid)) }
+  return { dias: new Set(days.map(d => d.uid)), paradas: paradaDia(days), pessoas: new Set((grupo?.pessoas || []).map(p => p.uid)) }
 }
+// dia em que o lançamento conta: o da parada ligada (ela pode ter mudado de dia), senão o informado
+export const diaEfetivo = (l, pDia) => (l.parada && pDia.get(l.parada)) || l.dia || null
 
 export const novoLancamento = () => ({ uid: uid(), categoria: 'outros', descricao: '', valor: 0, moeda: 'USD', situacao: 'estimado' })
 
@@ -35,7 +39,9 @@ export function normalizarLancamentos(lista, refs) {
     const u = typeof l.uid === 'string' && l.uid && !vistos.has(l.uid) ? l.uid : uid()
     vistos.add(u)
     const x = { uid: u, categoria: l.categoria, descricao: (typeof l.descricao === 'string' ? l.descricao.trim() : '').slice(0, 80), valor: l.valor, moeda: l.moeda, situacao: l.situacao }
-    if (refs.dias.has(l.dia)) { x.dia = l.dia; if (refs.dias.get(l.dia).has(l.parada)) x.parada = l.parada }
+    // a parada ligada manda no dia (ela pode ter sido movida); sem ela, vale o dia informado
+    if (refs.paradas.has(l.parada)) { x.dia = refs.paradas.get(l.parada); x.parada = l.parada }
+    else if (refs.dias.has(l.dia)) x.dia = l.dia
     if (Array.isArray(l.participantes)) { const ps = [...new Set(l.participantes.filter(p => refs.pessoas.has(p)))]; if (ps.length) x.participantes = ps }
     if (valorValido(l.desconto, l.valor) && l.desconto > 0) x.desconto = l.desconto
     if (typeof l.obs === 'string' && l.obs.trim()) x.obs = l.obs.trim().slice(0, 200)
@@ -44,8 +50,18 @@ export function normalizarLancamentos(lista, refs) {
   return out.length ? out : undefined
 }
 
-// paradas cujo ingresso foi lançado: o lançamento substitui a estimativa automática
-export const ingressosLancados = lancs => new Set((lancs || []).filter(l => l.categoria === 'ingressos' && l.parada).map(l => l.parada))
+// ingressos lançados ligados a uma parada, por "dia|local": valem para o local naquele dia (o mesmo
+// local repetido no dia não é estimado de novo) e substituem a estimativa automática
+export function ligacoesDeIngresso(days, lancs) {
+  const onde = new Map(days.flatMap(d => d.stops.map(s => [s.uid, `${d.uid}|${s.id}`])))
+  const m = new Map()
+  for (const l of lancs || []) {
+    const k = l.categoria === 'ingressos' && l.parada && onde.get(l.parada)
+    if (k) m.set(k, [...(m.get(k) || []), l])
+  }
+  return m
+}
+export const ingressosLancados = (days, lancs) => new Set(ligacoesDeIngresso(days, lancs).keys())
 
 export const liquido = l => l.valor - (l.desconto || 0)
 function emDolar(l, cambio) {
@@ -66,27 +82,35 @@ export function somaLancamentos(lancs, cambio, filtro = () => true) {
   return r
 }
 
+// a estimativa automática de um conjunto (dia, viagem) está incompleta: sem grupo, sem preço ou parcial
+const incompletoDe = r => Boolean(r && (r.semGrupo || r.semPreco > 0 || r.parcial))
+
+// totais; cada parte traz { usd, brlSemCambio, incompleto } (incompleto = a estimativa nela é "pelo menos")
 export function totaisDeCustos({ days, lancamentos, custosAuto, grupo, cambio }) {
   const lancs = lancamentos || []
-  const zero = () => ({ usd: 0, brlSemCambio: 0 })
+  const inc = incompletoDe(custosAuto)
+  const parte = (usd = 0, incompleto = false) => ({ usd, brlSemCambio: 0, incompleto })
   const somar = (alvo, v) => { alvo.usd += v.usd; alvo.brlSemCambio += v.brl }
-  const total = { usd: custosAuto.usd, brlSemCambio: 0 }
-  const porSituacao = { estimado: custosAuto.usd, confirmado: 0, pago: 0, pendente: 0 }
-  const cat = Object.fromEntries(CATEGORIAS.map(c => [c.k, { ...c, ...zero(), estimado: false }]))
+  const total = parte(custosAuto.usd, inc)
+  const porSituacao = { estimado: parte(custosAuto.usd, inc), confirmado: parte(), pago: parte(), pendente: parte() }
+  const cat = Object.fromEntries(CATEGORIAS.map(c => [c.k, { ...c, ...parte(), estimado: false }]))
   cat.ingressos.usd += custosAuto.usd
   cat.ingressos.estimado = custosAuto.usd > 0
-  const dias = new Map([[null, { uid: null, rotulo: 'Viagem inteira', ...zero() }],
-    ...days.map((d, i) => [d.uid, { uid: d.uid, rotulo: d.date || `Dia ${i + 1}`, usd: custosAuto.porDia?.[i]?.usd || 0, brlSemCambio: 0 }])])
+  cat.ingressos.incompleto = inc
+  const dias = new Map([[null, { uid: null, rotulo: 'Viagem inteira', ...parte() }],
+    ...days.map((d, i) => [d.uid, { uid: d.uid, rotulo: d.date || `Dia ${i + 1}`, ...parte(custosAuto.porDia?.[i]?.usd || 0, incompletoDe(custosAuto.porDia?.[i])) }])])
   const pessoas = grupo?.pessoas || []
+  // por pessoa: um local sem preço (ou uma faixa sem preço) deixa a estimativa de todos incompleta
   const porPessoa = pessoas.length
-    ? new Map(pessoas.map((p, i) => [p.uid, { uid: p.uid, rotulo: `Pessoa ${i + 1}`, usd: custosAuto.porPessoa?.[p.uid] || 0, brlSemCambio: 0 }]))
+    ? new Map(pessoas.map((p, i) => [p.uid, { uid: p.uid, rotulo: `Pessoa ${i + 1}`, ...parte(custosAuto.porPessoa?.[p.uid] || 0, inc) }]))
     : null
+  const pDia = paradaDia(days)
   for (const l of lancs) {
     const v = emDolar(l, cambio)
     somar(total, v)
-    porSituacao[l.situacao] += v.usd
+    somar(porSituacao[l.situacao], v)
     somar(cat[l.categoria], v)
-    somar(dias.get(l.dia) || dias.get(null), v)
+    somar(dias.get(diaEfetivo(l, pDia)) || dias.get(null), v)
     if (porPessoa) {
       // participantes que saíram do grupo não contam; sem nenhum válido, o lançamento é de todos
       const validos = (l.participantes || []).filter(u => porPessoa.has(u))
@@ -96,11 +120,11 @@ export function totaisDeCustos({ days, lancamentos, custosAuto, grupo, cambio })
   }
   const temValor = x => x.usd > 0 || x.brlSemCambio > 0
   return {
-    usd: total.usd, brlSemCambio: total.brlSemCambio, porSituacao,
+    usd: total.usd, brlSemCambio: total.brlSemCambio, incompleto: inc, porSituacao,
     porCategoria: Object.values(cat).filter(temValor),
     porDia: [...dias.values()].filter(temValor),
     porPessoa: porPessoa ? [...porPessoa.values()] : null,
-    porDestino: [{ k: 'nyc', rotulo: 'Nova York', usd: total.usd, brlSemCambio: total.brlSemCambio }],
+    porDestino: [{ k: 'nyc', rotulo: 'Nova York', ...total }],
     naoEstimado: custosAuto.semPreco,
   }
 }
