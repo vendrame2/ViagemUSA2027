@@ -3,6 +3,7 @@
 import { ehAtividade, nomeDaParada, temPosicao } from './atividades.js'
 import { toMin, hhmm, fmtKm, fmtMin } from './calculos.js'
 import { dataISODoDia } from './datas.js'
+import { reservaAtiva } from './reservas.js'
 
 export const NIVEIS = [
   { k: 'conflito', rotulo: 'Conflito' },
@@ -13,7 +14,7 @@ const ORDEM = Object.fromEntries(NIVEIS.map((n, i) => [n.k, i]))
 
 // Limites das regras (ver o design): caminhada, locais por dia, intervalos sem refeição/pausa,
 // trecho longo e idade da informação
-export const LIMITES_ALERTA = { caminhadaKm: 8, muitas: 8, refeicaoMin: 300, pausaMin: 180, trechoMin: 40, antigoDias: 180 }
+export const LIMITES_ALERTA = { caminhadaKm: 8, muitas: 8, refeicaoMin: 300, pausaMin: 180, trechoMin: 40, antigoDias: 180, prazoCancelamentoDias: 7 }
 const REFEICOES = new Set(['cafe', 'almoco', 'jantar', 'lanche'])
 const PAUSAS = new Set([...REFEICOES, 'descanso', 'hotel', 'livre'])
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab']
@@ -95,6 +96,19 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo) {
 
     day.stops.forEach((s, k) => {
       if (st.atrasos[k] > 0) add('fixo', 'conflito', 'Conflito de horário', `${nome(s)}: chega ${st.atrasos[k]} min depois do horário fixo (${s.fixo}).`, 'roteiro', s, k)
+      // reservas registradas pela família (locais e atividades)
+      const rv = s.reserva
+      if (rv) {
+        if (rv.status === 'pendente') add('reserva-pendente', 'atencao', 'Reserva pendente', `${nome(s)}: reserva necessária e ainda pendente.`, 'reserva', s, k)
+        else if (rv.status === 'indisponivel') add('reserva-indisponivel', 'atencao', 'Compra da reserva indisponível', `${nome(s)}: a compra ainda não abriu — acompanhe a abertura das vendas.`, 'reserva', s, k)
+        else if (rv.status === 'cancelada') add('reserva-cancelada', 'verificar', 'Reserva cancelada', `${nome(s)} continua no roteiro com a reserva cancelada.`, 'reserva', s, k)
+        const isoDia = dataISODoDia(day.date)
+        if (rv.data && isoDia && rv.data !== isoDia && rv.status !== 'cancelada')
+          add('reserva-data', 'verificar', 'Data da reserva diferente do dia', `${nome(s)}: reserva para ${dataBR(rv.data)}, e a parada está em ${dataBR(isoDia)}.`, 'reserva', s, k)
+        const faltam = rv.prazoCancelamento && hojeISO && reservaAtiva(rv) ? diasEntre(hojeISO, rv.prazoCancelamento) : -1
+        if (faltam >= 0 && faltam <= L.prazoCancelamentoDias)
+          add('reserva-prazo', 'atencao', 'Prazo de cancelamento', `${nome(s)}: cancelar sem custo até ${dataBR(rv.prazoCancelamento)} (${faltam === 0 ? 'hoje' : `em ${faltam} ${faltam === 1 ? 'dia' : 'dias'}`}).`, 'reserva', s, k)
+      }
       if (k >= 1 && st.legs[k].mode && st.legs[k].min >= L.trechoMin) {
         // origem: a última parada com posição antes desta (ou o hotel)
         let j = k - 1
@@ -126,7 +140,7 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo) {
       }
       if (jaAvaliado.has(s.id)) return
       jaAvaliado.add(s.id)
-      if (valor(r, 'reserva')?.tipo === 'obrigatoria') add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', s, k)
+      if (valor(r, 'reserva')?.tipo === 'obrigatoria' && !s.reserva) add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', s, k)
       const rest = valor(r, 'restricoes')
       const avaliada = rest && textoRestricao(rest) ? avaliarRestricao(rest, grupo) : null
       if (avaliada) {

@@ -17,7 +17,8 @@ function textoLancado(lancs, cambio) {
   const usd = lancs.filter(l => l.moeda === 'USD').reduce((s, l) => s + liquido(l), 0)
   const brl = lancs.filter(l => l.moeda === 'BRL').reduce((s, l) => s + liquido(l), 0)
   const valores = [lancs.some(l => l.moeda === 'USD') && comReais(usd, cambio), lancs.some(l => l.moeda === 'BRL') && fmtBRL(brl)].filter(Boolean)
-  return `${valores.join(' + ')} · ${[...new Set(lancs.map(l => l.situacao))].join('/')} (lançado)`
+  const origem = lancs.every(l => l.origem === 'reserva') ? 'pela reserva' : 'lançado'
+  return `${valores.join(' + ')} · ${[...new Set(lancs.map(l => l.situacao))].join('/')} (${origem})`
 }
 
 // linha "Ingresso" de uma parada (lancs: lançamentos de ingresso ligados a ela)

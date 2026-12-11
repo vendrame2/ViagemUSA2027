@@ -68,3 +68,8 @@ test('ingresso lançado: valor real e situação, mesmo com os detalhes carregan
   expect(ti(c, undefined, 'ok', [{ valor: 60, desconto: 10, moeda: 'USD', situacao: 'pendente' }, { valor: 100, moeda: 'BRL', situacao: 'pago' }]))
     .toBe('US$ 50,00 + R$ 100,00 · pendente/pago (lançado)')
 })
+
+test('ingresso que veio da reserva diz "pela reserva"', () => {
+  const c = { estado: 'lancado', usd: 0, notas: [] }
+  expect(ti(c, undefined, 'ok', [{ valor: 120, moeda: 'USD', situacao: 'confirmado', origem: 'reserva' }])).toBe('US$ 120,00 · confirmado (pela reserva)')
+})

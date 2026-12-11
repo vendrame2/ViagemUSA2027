@@ -10,12 +10,13 @@ import { normalizarPlanoB, normalizarDurPlanoB } from './planoB.js'
 import { normalizarLimites } from './calculos.js'
 import { normalizarGrupo } from './grupo.js'
 import { normalizarLancamentos, refsDoPlano } from './lancamentos.js'
+import { normalizarReserva, reservaAtiva } from './reservas.js'
 import { normalizarCambio } from './custos.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
 // O id do catálogo vence: uma parada com id válido é local e perde o campo atividade.
-// area: a do destino do dia (valida a posição de uma atividade num endereço)
-function normalizarParada(s, byId, uidUnico, area) {
+// area: a do destino do dia (valida a posição de uma atividade num endereço); pessoas: uids do grupo
+function normalizarParada(s, byId, uidUnico, area, pessoas) {
   if (!s || typeof s !== 'object') return null
   let base
   if (byId[s.id]) {
@@ -37,6 +38,10 @@ function normalizarParada(s, byId, uidUnico, area) {
   }
   if (!fixoValido(base.fixo)) delete base.fixo
   if (!prioridadeValida(base.prioridade)) delete base.prioridade
+  // reserva: o horário de uma reserva ativa é o horário fixo da parada
+  const reserva = normalizarReserva(base.reserva, pessoas)
+  if (reserva) { base.reserva = reserva; if (reservaAtiva(reserva) && reserva.horario) base.fixo = reserva.horario }
+  else delete base.reserva
   return { ...base, uid: uidUnico(s.uid) }
 }
 
@@ -48,6 +53,8 @@ export function normalizarPlano(p, byId) {
     return ok
   }
 
+  const grupo = normalizarGrupo(p.grupo)
+  const pessoas = new Set((grupo?.pessoas || []).map(x => x.uid))
   const days = (p.days || []).map(d => ({
     uid: uidUnico(d.uid),
     date: d.date || '',
@@ -57,7 +64,7 @@ export function normalizarPlano(p, byId) {
     note: d.note || '',
     // folga entre atividades (min): inteiro de 0 a 120; sem o campo = 0
     ...(Number.isInteger(d.folga) && d.folga >= 0 && d.folga <= 120 && { folga: d.folga }),
-    stops: (d.stops || []).map(s => normalizarParada(s, byId, uidUnico, destinoDoDia(d).area)).filter(Boolean),
+    stops: (d.stops || []).map(s => normalizarParada(s, byId, uidUnico, destinoDoDia(d).area, pessoas)).filter(Boolean),
   }))
 
   const covers = Object.fromEntries(
@@ -70,7 +77,6 @@ export function normalizarPlano(p, byId) {
   if (limites) plano.limitesEsforco = limites
   else delete plano.limitesEsforco
   // perfil do grupo (dado pessoal: só no aparelho e no plano exportado)
-  const grupo = normalizarGrupo(p.grupo)
   if (grupo) plano.grupo = grupo
   else delete plano.grupo
   // câmbio US$→R$ informado pela família (com a data)
@@ -101,7 +107,7 @@ export function ehProposta(plano, proposta) {
 export function copiaDoDia(day) {
   const c = JSON.parse(JSON.stringify(day))
   c.uid = uid()
-  c.stops.forEach(s => { s.uid = uid() })
+  c.stops.forEach(s => { s.uid = uid(); delete s.reserva }) // a reserva é da parada original (não duplica valor nem alertas)
   c.title = day.title ? `Cópia · ${day.title}` : 'Cópia' // na frente: o fim do tema some no cabeçalho estreito
   return c
 }
