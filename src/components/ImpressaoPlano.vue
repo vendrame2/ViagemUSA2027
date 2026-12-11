@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import MapaImpressao from './MapaImpressao.vue'
 import { MODES } from '../lib/constantes.js'
-import { NOME_MARCA } from '../lib/icones.js'
+import { NOME_MARCA, ICONE_ATIVIDADE } from '../lib/icones.js'
+import { ehAtividade, nomeDaParada, numerosDoDia } from '../lib/atividades.js'
 import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
 import { plan, byId, stats, ui, mapaImpressaoPronto } from '../store.js'
 
@@ -11,6 +12,8 @@ const op = computed(() => ui.impressao)
 const dias = computed(() => plan.days.map((d, i) => ({ d, i })).filter(({ i }) => op.value.escopo === 'todos' || i === op.value.dia))
 const modo = k => (MODES.find(m => m.k === k) || {}).label || k
 const marcas = flags => flags.map(f => NOME_MARCA[f]).filter(Boolean).join(', ')
+// números só para os locais (os mesmos dos pinos); atividades levam o ícone do tipo
+const numeros = computed(() => plan.days.map(d => numerosDoDia(d.stops)))
 </script>
 
 <template>
@@ -23,18 +26,23 @@ const marcas = flags => flags.map(f => NOME_MARCA[f]).filter(Boolean).join(', ')
         · {{ fmtKm(stats[i].walkKm) }} a pé · {{ fmtMin(stats[i].totalMin) }}<template v-if="stats[i].level.label"> · {{ stats[i].level.label }}</template>
       </p>
       <MapaImpressao v-if="op.mapa" :day="d" :index="i" :ruas="op.ruas" @pronto="mapaImpressaoPronto(d.uid)" />
-      <ol class="imp-paradas">
+      <ul class="imp-paradas">
         <li v-for="(s, k) in d.stops" :key="s.uid">
-          <div class="imp-trecho">{{ modo(stats[i].legs[k].mode) }} · {{ fmtKm(stats[i].legs[k].km) }} · {{ stats[i].legs[k].min }} min</div>
+          <div v-if="stats[i].legs[k].mode" class="imp-trecho">{{ modo(stats[i].legs[k].mode) }} · {{ fmtKm(stats[i].legs[k].km) }} · {{ stats[i].legs[k].min }} min</div>
           <div class="imp-parada">
+            <span class="imp-num"><component :is="ICONE_ATIVIDADE[s.atividade.tipo]" v-if="ehAtividade(s)" class="ic" aria-hidden="true" /><template v-else>{{ numeros[i][k] }}</template></span>
             <span class="imp-hora">{{ hhmm(stats[i].inicios[k]) }}–{{ hhmm(stats[i].fins[k]) }}</span>
-            <b>{{ byId[s.id]?.name }}</b> <span class="imp-dur">({{ s.dur || 0 }} min)</span>
-            <span v-if="marcas(byId[s.id]?.flags || [])" class="imp-marcas"> · {{ marcas(byId[s.id].flags) }}</span>
+            <b>{{ nomeDaParada(s, byId) }}</b> <span class="imp-dur">({{ s.dur || 0 }} min)</span>
+            <span v-if="s.atividade?.onde === 'hotel'"> · no hotel</span>
+            <span v-if="s.fixo"> · horário fixo {{ s.fixo }}</span>
+            <span v-if="stats[i].esperas[k] > 0"> · espera {{ stats[i].esperas[k] }} min</span>
+            <span v-if="stats[i].atrasos[k] > 0" class="imp-atraso"> · atraso {{ stats[i].atrasos[k] }} min</span>
+            <span v-if="!ehAtividade(s) && marcas(byId[s.id]?.flags || [])" class="imp-marcas"> · {{ marcas(byId[s.id].flags) }}</span>
           </div>
           <div v-if="op.notas && s.note" class="imp-nota">Nota: {{ s.note }}</div>
         </li>
-      </ol>
-      <p v-if="d.back && d.stops.length" class="imp-volta">Volta ao hotel: {{ modo(stats[i].backLeg.mode) }} · {{ fmtKm(stats[i].backLeg.km) }} · {{ stats[i].backLeg.min }} min</p>
+      </ul>
+      <p v-if="d.back && d.stops.length && stats[i].backLeg.mode" class="imp-volta">Volta ao hotel: {{ modo(stats[i].backLeg.mode) }} · {{ fmtKm(stats[i].backLeg.km) }} · {{ stats[i].backLeg.min }} min</p>
       <p v-if="!d.stops.length" class="imp-vazio">Nenhuma parada planejada.</p>
       <p v-if="op.notas && d.note" class="imp-obs">Observações: {{ d.note }}</p>
     </section>

@@ -390,7 +390,10 @@ button.primary:hover{background:#1d4ed8}
 .imp-resumo{margin:0 0 8px;color:#374151}
 .imp-mapa{width:18cm;height:9cm;margin:6px 0 10px;border:1px solid #d1d5db;border-radius:6px;break-inside:avoid}
 .imp-mapa .leaflet-control-attribution{font-size:7pt}
-.imp-paradas{margin:0;padding-left:22px}
+.imp-paradas{margin:0;padding-left:0;list-style:none}
+.imp-num{display:inline-flex;align-items:center;justify-content:center;min-width:18px;margin-right:4px;font-weight:700}
+.imp-num .ic{width:12px;height:12px}
+.imp-atraso{color:var(--pes-tx);font-weight:600}
 .imp-paradas li{margin:0 0 6px;break-inside:avoid}
 .imp-trecho{font-size:9pt;color:#4b5563}
 .imp-hora{font-variant-numeric:tabular-nums;margin-right:6px}

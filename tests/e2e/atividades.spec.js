@@ -180,3 +180,72 @@ test('painel da atividade com alvos de 44 px', async ({ page, isMobile }) => {
     expect(b.width >= 43.5 && b.height >= 43.5, `${await a.evaluate(e => e.outerHTML.slice(0, 80))} ${b.width}x${b.height}`).toBe(true)
   }
 })
+
+// ---------- mapas, impressão e modo Agora ----------
+const desc = { uid: 'at2', atividade: { tipo: 'descanso', titulo: 'Descanso', onde: 'hotel' }, dur: 60, note: '', mode: 'auto' }
+
+test('mapa liga só posições reais', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mapa coberto no PC')
+  // Rockefeller, almoço aqui, St. Patrick's, descanso no hotel, FAO, Top of the Rock: 6 trechos reais
+  const p = comAlmoco(1)
+  p.days[1].stops.splice(3, 0, structuredClone(desc))
+  await abrirApp(page, { plano: p })
+  await page.locator('.seletor-dia button').nth(2).click()
+  await expect(page.locator('.pin')).toHaveText(['1', '2', '3', '4'])
+  await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(6)
+})
+
+test('dia só com atividade: sem pino nem linha', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mapa coberto no PC')
+  await abrirApp(page)
+  const dia = page.locator('.day').nth(5)
+  await dia.scrollIntoViewIfNeeded()
+  await dia.getByRole('button', { name: 'Adicionar atividade' }).click()
+  await page.locator('.modal .chip-tipo', { hasText: 'Check-out' }).click()
+  await expect(dia.locator('.stop')).toHaveCount(1)
+  await page.locator('.seletor-dia button').nth(6).click()
+  await expect(page.locator('.pin')).toHaveCount(0)
+  await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(0)
+})
+
+test('impressão mostra a atividade e numera só os locais', async ({ page }) => {
+  await abrirApp(page, { plano: comAlmoco(2, { fixo: '11:30' }) })
+  await page.emulateMedia({ media: 'print' })
+  const dia = page.locator('.impressao .imp-dia').nth(1)
+  await expect(dia).toContainText('Almoço')
+  await expect(dia).toContainText('horário fixo 11:30')
+  const nums = await dia.locator('.imp-num').allInnerTexts()
+  expect(nums.filter(Boolean)).toEqual(['1', '2', '3', '4'])
+  expect(nums).toHaveLength(5)
+  await expect(dia.locator('.imp-paradas li').nth(2).locator('.imp-trecho')).toHaveCount(0)
+})
+
+test('mapa impresso: pinos só dos locais', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'impressão coberta no PC')
+  await page.addInitScript(() => { window.print = () => {} })
+  await abrirApp(page, { plano: comAlmoco(2) })
+  await page.getByRole('button', { name: 'Imprimir' }).click()
+  await page.locator('.imprimir-box').getByLabel('Um dia', { exact: true }).check()
+  await page.locator('.imprimir-box').getByLabel('Qual dia').selectOption({ index: 1 })
+  await page.locator('.imprimir-box').getByLabel('Mapa do trajeto').check()
+  await page.locator('.imprimir-box').getByRole('button', { name: 'Imprimir' }).click()
+  await page.emulateMedia({ media: 'print' })
+  const mapa = page.locator('.impressao .imp-mapa')
+  await expect(mapa.locator('.pin')).toHaveText(['1', '2', '3', '4'])
+  await expect(mapa.locator('.leaflet-overlay-pane path')).toHaveCount(5)
+})
+
+test('Agora: próxima é atividade aqui, sem Como chegar', async ({ page }) => {
+  await abrirApp(page, { url: '?hoje=2027-05-17&hora=10:30', plano: comAlmoco(2) })
+  const cartao = page.locator('.cartao-agora')
+  await expect(cartao).toContainText("St. Patrick's")
+  await expect(cartao).toContainText('Almoço')
+  await expect(cartao.getByRole('link', { name: 'Como chegar' })).toHaveCount(0)
+})
+
+test('Agora: próxima é atividade no hotel, Como chegar leva ao hotel', async ({ page }) => {
+  await abrirApp(page, { url: '?hoje=2027-05-17&hora=10:30', plano: comAlmoco(2, { atividade: { tipo: 'descanso', titulo: 'Descanso', onde: 'hotel' } }) })
+  const cartao = page.locator('.cartao-agora')
+  await expect(cartao).toContainText('Descanso')
+  await expect(cartao.getByRole('link', { name: 'Como chegar' })).toHaveAttribute('href', /destination=40\.7527,-73\.9935/)
+})

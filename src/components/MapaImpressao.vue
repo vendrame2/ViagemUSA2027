@@ -3,6 +3,8 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import L from 'leaflet'
 import { HOTEL, OSM_TILES, OSM_ATTRIBUTION } from '../lib/constantes.js'
 import { rotaAPe } from '../lib/rotas.js'
+import { trechosReais } from '../lib/calculos.js'
+import { ehAtividade, numerosDoDia } from '../lib/atividades.js'
 import { byId, stats, color } from '../store.js'
 
 // Mapa estático de um dia para impressão; emite "pronto" quando os tiles terminam de carregar
@@ -18,22 +20,24 @@ onMounted(async () => {
   const tiles = L.tileLayer(OSM_TILES, { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', crossOrigin: 'anonymous', attribution: OSM_ATTRIBUTION })
   tiles.on('load', pronto)
   const c = color(props.index), st = stats.value[props.index]
-  const pts = [HOTEL, ...props.day.stops.map(s => byId[s.id])]
-  if (props.day.back && props.day.stops.length) pts.push(HOTEL)
   const linhas = []
-  for (let k = 0; k < pts.length - 1; k++) {
-    const lg = k < props.day.stops.length ? st.legs[k] : st.backLeg
+  // linhas só entre posições reais; pinos só dos locais, com o número da linha do tempo
+  for (const { a, b, leg: lg } of trechosReais(props.day, st, byId)) {
     const aPe = lg.mode === 'walk'
-    const rua = aPe && props.ruas ? await rotaAPe(pts[k], pts[k + 1]) : null
+    const rua = aPe && props.ruas ? await rotaAPe(a, b) : null
     if (!map) return // desmontado enquanto buscava rotas
-    const linha = rua || [[pts[k].lat, pts[k].lng], [pts[k + 1].lat, pts[k + 1].lng]]
+    const linha = rua || [[a.lat, a.lng], [b.lat, b.lng]]
     linhas.push(...linha)
     L.polyline(linha, { color: c, weight: 4, opacity: 0.9, dashArray: aPe ? null : '6 8', className: aPe ? 'trecho-ape' : 'trecho-transporte' }).addTo(map)
   }
   L.marker([HOTEL.lat, HOTEL.lng], { icon: L.divIcon({ className: '', html: '<div class="pin-hotel">H</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map)
+  const numeros = numerosDoDia(props.day.stops)
+  const pts = [HOTEL]
   props.day.stops.forEach((s, k) => {
+    if (ehAtividade(s)) return
     const p = byId[s.id]
-    L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: `<div class="pin" style="background:${c};width:24px;height:24px">${k + 1}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map)
+    pts.push(p)
+    L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: `<div class="pin" style="background:${c};width:24px;height:24px">${numeros[k]}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(map)
   })
   const bounds = [...pts.map(p => [p.lat, p.lng]), ...linhas]
   if (bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 16 })
