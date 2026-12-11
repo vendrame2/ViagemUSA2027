@@ -1,17 +1,22 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { TriangleAlert } from 'lucide-vue-next'
-import { ui, importPlan, comparacaoImportacao } from '../store.js'
+import { ui, byId, importPlan, comparacaoImportacao } from '../store.js'
+import { lerPlano } from '../lib/validacao.js'
 
 const text = ref('')
 // comparação Atual × Arquivo assim que o texto é um plano válido
-const comparacao = computed(() => comparacaoImportacao(text.value))
+// leitura (JSON → migração → normalização, com erro compreensível e avisos do que será ignorado)
+const lido = computed(() => (text.value.trim() ? lerPlano(text.value, byId) : null))
+const comparacao = computed(() => comparacaoImportacao(lido.value))
 const diaMes = iso => { const d = new Date(iso); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') }
+const erroVazio = ref(false)
 function close() { ui.showImport = false; text.value = '' }
+// o erro (JSON inválido, não é plano, versão mais nova) já aparece no lugar: Importar não faz nada
 function doImport() {
-  let ok
-  try { ok = importPlan(text.value) } catch { alert('JSON inválido ou fora do formato do plano.'); return }
-  if (ok) close()
+  if (!text.value.trim()) { erroVazio.value = true; return }
+  if (!comparacao.value || comparacao.value.erro) return
+  if (importPlan(lido.value)) close()
 }
 function onFile(e) { const f = e.target.files[0]; if (f) f.text().then(t => { text.value = t }) }
 </script>
@@ -22,8 +27,10 @@ function onFile(e) { const f = e.target.files[0]; if (f) f.text().then(t => { te
       <h3 style="margin-top:0">Importar plano</h3>
       <p style="font-size:13px">Escolha o arquivo .json exportado (por exemplo, da pasta compartilhada do OneDrive) ou cole o conteúdo abaixo. O plano atual será substituído.</p>
       <input type="file" accept=".json,application/json" @change="onFile">
-      <textarea v-model="text" placeholder="{ ... }"></textarea>
-      <template v-if="comparacao">
+      <textarea v-model="text" placeholder="{ ... }" aria-label="Conteúdo do plano (JSON)" @input="erroVazio = false"></textarea>
+      <p v-if="comparacao?.erro" class="import-erro" role="alert"><TriangleAlert class="ic" aria-hidden="true" />{{ comparacao.erro }}</p>
+      <p v-else-if="erroVazio" class="import-erro" role="alert"><TriangleAlert class="ic" aria-hidden="true" />Escolha um arquivo ou cole o conteúdo do plano.</p>
+      <template v-if="comparacao && !comparacao.erro">
         <table class="comparacao">
           <thead><tr><th></th><th>Atual</th><th>Arquivo</th></tr></thead>
           <tbody>
@@ -32,6 +39,10 @@ function onFile(e) { const f = e.target.files[0]; if (f) f.text().then(t => { te
             </tr>
           </tbody>
         </table>
+        <div v-if="comparacao.avisos.length" class="import-avisos" role="status">
+          <p><b>Ao importar, será ignorado:</b></p>
+          <ul><li v-for="a in comparacao.avisos" :key="a">{{ a }}</li></ul>
+        </div>
         <p v-if="comparacao.inicial" class="nota-copia">O plano atual ainda é a proposta inicial, sem alterações.</p>
         <p v-if="comparacao.maisAntigo" class="aviso-antigo"><TriangleAlert class="ic" aria-hidden="true" />Arquivo mais antigo que a última alteração deste plano ({{ diaMes(comparacao.editadoEm) }})</p>
         <p class="nota-copia">Uma cópia do plano atual fica em Versões anteriores.</p>

@@ -637,9 +637,9 @@ export function irParaProximoNaoAvaliado(atualId) {
 
 // Lança erro se o texto não for um plano válido
 // Devolve false se a pessoa cancelou (sem espaço para a cópia)
-export function importPlan(txt) {
-  const lido = lerPlanoTexto(txt)
-  if (!lido) throw new Error('formato')
+// lido: resultado de lerPlano (src/lib/validacao.js, carregado com a janela de importação)
+export function importPlan(lido) {
+  if (!lido || lido.erro) return false
   // só depois de validado e normalizado: a cópia e a marca de edição não podem sair de um arquivo ruim
   const copia = prepararTroca('antes de importar')
   if (!copia) return false
@@ -648,17 +648,11 @@ export function importPlan(txt) {
   avisoComDesfazer('Plano importado', copia)
   return true
 }
-// { bruto, plano normalizado } ou null — JSON inválido ou no formato errado (ex.: days com null)
-function lerPlanoTexto(txt) {
-  try {
-    const p = JSON.parse(txt)
-    return p && Array.isArray(p.days) ? { bruto: p, plano: normalizarPlano(p, byId) } : null
-  } catch { return null }
-}
-// Comparação Atual × Arquivo para o modal de importação; null se o texto não é um plano
-export function comparacaoImportacao(txt) {
-  const lido = lerPlanoTexto(txt)
+// Comparação Atual × Arquivo para o modal de importação, com os avisos do que será ignorado;
+// { erro } se o texto não serve (mensagem compreensível); null se ainda não há texto
+export function comparacaoImportacao(lido) {
   if (!lido) return null
+  if (lido.erro) return { erro: lido.erro }
   let editadoEm = null
   try { editadoEm = localStorage.getItem(CHAVE_EDITADO) } catch { /* sem registro */ }
   // plano ainda igual à proposta inicial: perder as paradas e notas dela não é perda de trabalho
@@ -666,7 +660,7 @@ export function comparacaoImportacao(txt) {
   const notaPropria = Object.values(plan.curadoria).some(e => e.nota)
   const linhas = compararPlanos(plan, lido.plano).map(l =>
     inicial && (l.campo === 'paradas' || (l.campo === 'notas' && !notaPropria)) ? { ...l, perde: false } : l)
-  return { linhas, inicial, maisAntigo: maisAntigo(lido.bruto.exported, editadoEm), editadoEm }
+  return { linhas, inicial, maisAntigo: maisAntigo(lido.bruto.exported, editadoEm), editadoEm, avisos: lido.avisos }
 }
 
 // ---------- sync futuro (no-op com o adaptador local) ----------

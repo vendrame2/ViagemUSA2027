@@ -161,17 +161,12 @@ test('sem cópias mostra a explicação', async ({ page, isMobile }) => {
 })
 
 // ---------- correções da revisão ----------
-test('JSON no formato errado (days com null) mostra o alerta e não cria cópia', async ({ page, isMobile }) => {
+test('dia inválido (null) é avisado antes de importar, sem diálogo', async ({ page, isMobile }) => {
   test.skip(isMobile, 'importação coberta no PC')
-  const mensagens = []
-  page.on('dialog', d => { mensagens.push(d.message()); d.accept() })
   await abrirApp(page)
   await page.getByRole('button', { name: 'Importar' }).click()
   await page.locator('.modal textarea').fill('{"days":[null]}')
-  await expect(page.locator('.modal')).toBeVisible()
-  await importar(page)
-  await expect.poll(() => mensagens.some(m => m.includes('JSON inválido'))).toBe(true)
-  await expect(page.locator('.modal')).toBeVisible()
+  await expect(page.locator('.modal .import-avisos')).toContainText('1 dia ignorado (inválido)')
   expect(await page.evaluate(() => localStorage.getItem('nyc2027-versoes-v1'))).toBeNull()
 })
 
