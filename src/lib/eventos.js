@@ -2,7 +2,7 @@
 // fonte oficial ou previstas por edições anteriores — um evento novo começa como previsão (o app nunca
 // supõe confirmação). Um evento pode entrar num dia como atividade do tipo "Evento". Funções puras.
 import { uid } from '../data/proposta.js'
-import { criarAtividade, fixoValido, TITULO_MAX, ENDERECO_MAX } from './atividades.js'
+import { criarAtividade, fixoValido, TIPO, TITULO_MAX, ENDERECO_MAX } from './atividades.js'
 import { toMin } from './calculos.js'
 import { dataISODoDia } from './datas.js'
 import { linkSeguro } from './reservas.js'
@@ -36,7 +36,7 @@ export function normalizarEventos(lista) {
     const x = { uid: u, nome, inicio: e.inicio, status: e.status }
     if (isoValido(e.fim) && e.fim >= e.inicio) x.fim = e.fim
     if (fixoValido(e.horario)) x.horario = e.horario
-    if (fixoValido(e.horarioFim)) x.horarioFim = e.horarioFim
+    if (x.horario && fixoValido(e.horarioFim)) x.horarioFim = e.horarioFim // fim só com o início
     const local = texto(e.local, 120); if (local) x.local = local
     const descricao = cortado(e.descricao, 300); if (descricao) x.descricao = descricao
     const preco = texto(e.preco, 80); if (preco) x.preco = preco
@@ -62,6 +62,14 @@ export function textoDatas(ev) {
   return hora ? `${datas} · ${hora}` : datas
 }
 
+// minutos do horário ao horário de fim (fim antes do início = passa da meia-noite); 0 = sem duração
+export function duracaoDoEvento(ev) {
+  if (!fixoValido(ev?.horario) || !fixoValido(ev?.horarioFim)) return 0
+  const d = toMin(ev.horarioFim) - toMin(ev.horario)
+  return d < 0 ? d + 1440 : d
+}
+const durAtividade = ev => duracaoDoEvento(ev) || TIPO.evento.dur
+
 // atividade "Evento" para incluir num dia: título, endereço (local), horário fixo, duração (do horário
 // ao fim; senão o padrão do tipo), reserva pendente se o evento exige, e a ligação com o evento
 export function atividadeDoEvento(ev) {
@@ -69,11 +77,35 @@ export function atividadeDoEvento(ev) {
   s.atividade.titulo = ev.nome
   if (ev.local) s.atividade.endereco = ev.local.slice(0, ENDERECO_MAX)
   s.evento = ev.uid
-  if (ev.horario) {
-    s.fixo = ev.horario
-    const dur = ev.horarioFim ? toMin(ev.horarioFim) - toMin(ev.horario) : 0
-    if (dur > 0) s.dur = dur
-  }
+  if (ev.horario) s.fixo = ev.horario
+  s.dur = durAtividade(ev)
   if (ev.reserva === 'obrigatoria') s.reserva = { status: 'pendente', necessidade: 'obrigatoria' }
   return s
 }
+
+// onde entra um evento com horário: antes da 1ª parada que começa (ou tem horário fixo) depois dele
+export function posicaoPorHorario(day, st, horario) {
+  if (!fixoValido(horario)) return day.stops.length
+  const h = toMin(horario)
+  const k = day.stops.findIndex((s, i) => (fixoValido(s.fixo) ? toMin(s.fixo) : st.inicios[i]) > h)
+  return k < 0 ? day.stops.length : k
+}
+
+// evento editado: a atividade acompanha no que ainda é igual ao evento antigo (o que a pessoa mudou
+// à mão fica); horário travado por uma reserva ativa não muda
+export function sincronizarComEvento(s, antigo, novo, fixoTravado = false) {
+  const a = s.atividade
+  if (a.titulo === antigo.nome) a.titulo = novo.nome
+  if ((a.endereco || '') === (antigo.local || '')) {
+    if (novo.local) a.endereco = novo.local.slice(0, ENDERECO_MAX)
+    else delete a.endereco
+  }
+  if (!fixoTravado && (s.fixo || '') === (antigo.horario || '')) {
+    if (novo.horario) s.fixo = novo.horario
+    else delete s.fixo
+  }
+  if (s.dur === durAtividade(antigo)) s.dur = durAtividade(novo)
+}
+
+// marca para a impressão (a previsão nunca sai como fato)
+export const marcaDoEvento = ev => (ev?.status === 'previsao' ? 'evento previsto (edições anteriores)' : ev?.status === 'cancelado' ? 'evento cancelado' : '')

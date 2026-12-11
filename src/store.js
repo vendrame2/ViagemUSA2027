@@ -19,7 +19,7 @@ import { alertasDaViagem } from './lib/alertas.js'
 import { carregarDetalhes, detalhesDados, detalhesEstado } from './lib/detalhes.js'
 import { custoDaViagem, custoDaParada } from './lib/custos.js'
 import { lancamentosDasReservas, reservaAtiva, reservaDaParada } from './lib/reservas.js'
-import { atividadeDoEvento } from './lib/eventos.js'
+import { atividadeDoEvento, posicaoPorHorario, sincronizarComEvento } from './lib/eventos.js'
 import { normalizarLancamentos, refsDoPlano, ligacoesDeIngresso, totaisDeCustos, somaLancamentos, paradaDia, diaEfetivo } from './lib/lancamentos.js'
 
 // ---------- catálogo ----------
@@ -296,15 +296,30 @@ export function addAtividade(dayIdx, tipo) {
   notify(`${s.atividade.titulo} → ${dia.date}`)
 }
 
-// Evento do período no fim de um dia, como atividade "Evento" (título, horário fixo, reserva pendente…)
+// Evento do período num dia, como atividade "Evento" (título, horário fixo, reserva pendente…):
+// com horário, entra na ordem do dia (antes da 1ª parada que começa depois); sem, no fim
 export function incluirEvento(eventoUid, dayIdx) {
   const ev = (plan.eventos || []).find(e => e.uid === eventoUid)
   const dia = plan.days[dayIdx]
   if (!ev || !dia) return
-  dia.stops.push(atividadeDoEvento(ev))
+  const k = posicaoPorHorario(dia, stats.value[dayIdx], ev.horario)
+  dia.stops.splice(k, 0, atividadeDoEvento(ev))
   ui.active = dayIdx
-  notify(`${ev.nome} → ${dia.date}`)
+  notify(`${ev.nome} → ${dia.date}${ev.horario ? ` (${ev.horario}, na ordem do dia)` : ' (no fim do dia)'}`)
 }
+// evento editado: as atividades ligadas a ele acompanham (no que não foi mudado à mão)
+export function atualizarAtividadesDoEvento(antigo, novo) {
+  for (const d of plan.days) for (const s of d.stops) {
+    if (s.evento !== antigo.uid || !s.atividade) continue
+    const r = reservaDaParada(s)
+    sincronizarComEvento(s, antigo, novo, Boolean(reservaAtiva(r) && r.horario))
+  }
+}
+// quantas atividades do roteiro estão ligadas a um evento, e em que dias
+export function noRoteiro(eventoUid) {
+  return plan.days.map((d, i) => (d.stops.some(s => s.evento === eventoUid) ? d.date || `Dia ${i + 1}` : null)).filter(Boolean)
+}
+export const atividadesDoEvento = eventoUid => plan.days.reduce((n, d) => n + d.stops.filter(s => s.evento === eventoUid).length, 0)
 
 // Posição de uma atividade "num endereço": só dentro da área do destino do dia, nunca inventada
 // (vem de coordenadas coladas, de um resultado escolhido na busca ou de um toque no mapa).

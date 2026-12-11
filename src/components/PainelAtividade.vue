@@ -102,7 +102,7 @@ function marcarNoMapa() {
       <input class="pa-titulo" v-model="atividade.titulo" :maxlength="TITULO_MAX" aria-label="Título" @blur="fecharTitulo">
     </div>
     <p v-if="evento" class="evento-linha" :class="{ 'evento-previsao': evento.status === 'previsao', 'evento-cancelado': evento.status === 'cancelado' }">
-      <span>Evento · {{ rotuloStatusEvento(evento.status) }} · {{ textoDatas(evento) }}</span>
+      <span>Evento · {{ rotuloStatusEvento(evento.status) }} · {{ textoDatas(evento) }}<template v-if="evento.local"> · {{ evento.local }}</template></span>
       <button type="button" class="evento-ver" @click="ui.eventos = true">Ver eventos</button>
     </p>
     <label class="pa-linha">

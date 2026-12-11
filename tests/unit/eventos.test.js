@@ -4,7 +4,8 @@ import { dayStats } from '../../src/lib/calculos.js'
 import { alertasDaViagem } from '../../src/lib/alertas.js'
 import { normalizarPlano } from '../../src/lib/plano.js'
 import { compararPlanos } from '../../src/lib/versoes.js'
-import { STATUS_EVENTO, IMPACTOS, normalizarEventos, eventosDoDia, dentroDoEvento, textoDatas, atividadeDoEvento, novoEvento, rotuloStatusEvento } from '../../src/lib/eventos.js'
+import { STATUS_EVENTO, IMPACTOS, normalizarEventos, eventosDoDia, dentroDoEvento, textoDatas, atividadeDoEvento, novoEvento, rotuloStatusEvento, textoImpacto,
+  posicaoPorHorario, sincronizarComEvento, duracaoDoEvento, marcaDoEvento } from '../../src/lib/eventos.js'
 
 // eventos FICTÍCIOS de teste
 const byId = Object.fromEntries(catalogo.items.map(i => [i.id, i]))
@@ -19,8 +20,8 @@ test('status e impactos', () => {
 })
 
 test('novo evento é previsão', () => {
-  expect(novoEvento('2026-12-11')).toMatchObject({ status: 'previsao', nome: '', inicio: '' })
-  expect(novoEvento('2026-12-11').uid).toBeTruthy()
+  expect(novoEvento()).toMatchObject({ status: 'previsao', nome: '', inicio: '' })
+  expect(novoEvento().uid).toBeTruthy()
 })
 
 test('normalização', () => {
@@ -98,8 +99,52 @@ test('importar sem os eventos marca a perda', () => {
   expect(compararPlanos({ days: [], eventos: [EV()] }, { days: [] }).find(l => l.campo === 'eventos')).toMatchObject({ rotulo: 'Eventos', atual: 1, arquivo: 0, perde: true })
 })
 
-import { textoImpacto } from '../../src/lib/eventos.js'
 test('texto do impacto (lotação no feminino)', () => {
   expect(textoImpacto(EV({ lotacao: 'alto', mobilidade: 'medio' }))).toBe('lotação alta · impacto médio na mobilidade')
   expect(textoImpacto(EV())).toBe('')
+})
+
+// ---------- correções da revisão ----------
+test('duração do evento (passando da meia-noite) e horário de fim só com horário', () => {
+  expect(duracaoDoEvento(EV({ horario: '19:00', horarioFim: '21:30' }))).toBe(150)
+  expect(duracaoDoEvento(EV({ horario: '22:00', horarioFim: '01:00' }))).toBe(180)
+  expect(duracaoDoEvento(EV({ horario: '19:00' }))).toBe(0)
+  expect(normalizarEventos([EV({ horarioFim: '22:00' })])[0]).not.toHaveProperty('horarioFim')
+})
+
+test('posição por horário: antes da primeira parada que começa (ou tem fixo) depois', () => {
+  const d = dia('17/05 seg', [loc('s1', 'NYC-01-02'), loc('s2', 'NYC-01-04'), { ...loc('s3', 'NYC-01-05'), fixo: '15:00' }])
+  const st = dayStats(d, byId)
+  const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+  expect(posicaoPorHorario(d, st, '08:00')).toBe(0)
+  expect(posicaoPorHorario(d, st, hhmm(st.inicios[0] + 1))).toBe(1) // depois do início da 1ª, antes da 2ª
+  expect(posicaoPorHorario(d, st, '14:00')).toBe(2) // antes do fixo das 15:00
+  expect(posicaoPorHorario(d, st, '20:00')).toBe(3)
+  expect(posicaoPorHorario(d, st, undefined)).toBe(3)
+})
+
+test('editar o evento leva título, local, horário e duração à atividade (o que não foi mudado à mão)', () => {
+  const antigo = EV({ horario: '19:00', horarioFim: '21:00', local: 'Arena A' })
+  const novo = { ...antigo, nome: 'Festival Fictício II', horario: '20:00', horarioFim: '22:30', local: 'Arena B', status: 'confirmado' }
+  const s = atividadeDoEvento(antigo)
+  sincronizarComEvento(s, antigo, novo)
+  expect(s).toMatchObject({ fixo: '20:00', dur: 150, atividade: { titulo: 'Festival Fictício II', endereco: 'Arena B' } })
+  // mudado à mão: fica; horário travado pela reserva: fica
+  const m = atividadeDoEvento(antigo); m.atividade.titulo = 'Meu título'; m.dur = 60
+  sincronizarComEvento(m, antigo, novo, true)
+  expect(m).toMatchObject({ fixo: '19:00', dur: 60, atividade: { titulo: 'Meu título' } })
+})
+
+test('alerta quando o horário fixo da atividade difere do horário do evento', () => {
+  const ev = EV({ horario: '19:00', status: 'confirmado', inicio: '2027-05-17' })
+  const s = { ...atividadeDoEvento(ev), uid: 'a1', fixo: '18:00' }
+  const [a] = rodar([dia('17/05 seg', [s])], [ev])
+  expect(deEvento(a)).toEqual([['evento-horario', 'verificar', 'Horário diferente do evento']])
+  expect(a.find(x => x.regra === 'evento-horario').motivo).toContain('às 19:00')
+})
+
+test('marca do evento para a impressão', () => {
+  expect(marcaDoEvento(EV())).toBe('evento previsto (edições anteriores)')
+  expect(marcaDoEvento(EV({ status: 'cancelado' }))).toBe('evento cancelado')
+  expect(marcaDoEvento(EV({ status: 'confirmado' }))).toBe('')
 })

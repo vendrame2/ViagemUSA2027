@@ -16,7 +16,6 @@ const dia = computed(() => (ui.indicadoresDia !== null ? plan.days[ui.indicadore
 const fechar = () => { ui.indicadoresDia = null }
 // eventos do período que caem neste dia (com o status: confirmado, previsão ou cancelado)
 const eventosNoDia = computed(() => (dia.value ? eventosDoDia(plan.eventos, dia.value) : []))
-const impactoEv = textoImpacto
 
 const detalhes = ref(undefined) // undefined = carregando · null = indisponível · objeto = locais
 watch(dia, async d => {
@@ -102,7 +101,7 @@ const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
       <section v-if="eventosNoDia.length" class="ind-secao ind-eventos">
         <h4>Eventos neste dia</h4>
         <ul>
-          <li v-for="ev in eventosNoDia" :key="ev.uid"><b>{{ ev.nome }}</b> — {{ rotuloStatusEvento(ev.status) }} · {{ textoDatas(ev) }}<template v-if="impactoEv(ev)"> · {{ impactoEv(ev) }}</template></li>
+          <li v-for="ev in eventosNoDia" :key="ev.uid"><b>{{ ev.nome }}</b> — {{ rotuloStatusEvento(ev.status) }} · {{ textoDatas(ev) }}<template v-if="textoImpacto(ev)"> · {{ textoImpacto(ev) }}</template></li>
         </ul>
       </section>
 

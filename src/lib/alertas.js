@@ -98,7 +98,6 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo, eve
 
     day.stops.forEach((s, k) => {
       if (st.atrasos[k] > 0) add('fixo', 'conflito', 'Conflito de horário', `${nome(s)}: chega ${st.atrasos[k]} min depois do horário fixo (${s.fixo}).`, 'roteiro', s, k)
-      // reservas registradas pela família (locais e atividades)
       // atividade ligada a um evento do período
       const ev = s.evento && eventosPorUid.get(s.evento)
       if (ev) {
@@ -107,8 +106,13 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo, eve
         else {
           if (ev.status === 'previsao') add('evento-previsao', 'verificar', 'Evento sem confirmação', `${ev.nome}: datas previstas por edições anteriores — confirme na fonte oficial.`, 'eventos', s, k)
           if (isoEv && !dentroDoEvento(ev, isoEv)) add('evento-data', 'verificar', 'Evento fora das datas', `${ev.nome}: ${textoDatas(ev)}; este dia é ${dataBR(isoEv)}.`, 'eventos', s, k)
+          const rs = reservaDaParada(s)
+          const pelaReserva = reservaAtiva(rs) && rs.horario
+          if (ev.horario && s.fixo !== ev.horario && !pelaReserva)
+            add('evento-horario', 'verificar', 'Horário diferente do evento', `${nome(s)}: horário fixo ${s.fixo || 'nenhum'}; o evento é às ${ev.horario}.`, 'eventos', s, k)
         }
       }
+      // reservas registradas pela família (locais e atividades)
       const rv = reservaDaParada(s)
       if (rv) {
         if (rv.status === 'pendente') add('reserva-pendente', 'atencao', 'Reserva pendente', `${nome(s)}: reserva necessária e ainda pendente.`, 'reserva', s, k)

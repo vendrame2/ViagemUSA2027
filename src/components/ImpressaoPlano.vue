@@ -6,6 +6,9 @@ import { NOME_MARCA, ICONE_ATIVIDADE } from '../lib/icones.js'
 import { ehAtividade, nomeDaParada, numerosDoDia, temPosicao } from '../lib/atividades.js'
 import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
 import { plan, byId, stats, ui, mapaImpressaoPronto } from '../store.js'
+import { marcaDoEvento } from '../lib/eventos.js'
+// atividade de um evento do período: previsão ou cancelado saem marcados no papel
+const eventoDe = s => s.evento && (plan.eventos || []).find(e => e.uid === s.evento)
 
 // Versão para papel (também a do Ctrl+P): roteiro legível, com mapa opcional por dia
 const op = computed(() => ui.impressao)
@@ -37,7 +40,8 @@ const numeros = computed(() => plan.days.map(d => numerosDoDia(d.stops)))
             <b>{{ nomeDaParada(s, byId) }}</b> <span class="imp-dur">({{ s.dur || 0 }} min)</span>
             <span v-if="s.prioridade" class="imp-prio"> · {{ s.prioridade }} no dia</span>
             <span v-if="s.atividade?.onde === 'hotel'"> · no hotel</span>
-            <span v-if="temPosicao(s) && s.atividade.endereco" class="imp-endereco"> · {{ s.atividade.endereco }}</span>
+            <span v-if="(temPosicao(s) || s.evento) && s.atividade.endereco" class="imp-endereco"> · {{ s.atividade.endereco }}</span>
+            <span v-if="marcaDoEvento(eventoDe(s))" class="imp-evento"> · {{ marcaDoEvento(eventoDe(s)) }}</span>
             <span v-if="s.fixo"> · horário fixo {{ s.fixo }}</span>
             <span v-if="stats[i].esperas[k] > 0"> · espera {{ stats[i].esperas[k] }} min</span>
             <span v-if="stats[i].atrasos[k] > 0" class="imp-atraso"> · atraso {{ stats[i].atrasos[k] }} min</span>

@@ -65,7 +65,7 @@ test('incluir o evento no dia como atividade', async ({ page, isMobile }) => {
   await abrirApp(page, { plano: plano([EV({ horario: '19:00', horarioFim: '21:00', reserva: 'obrigatoria' })]) })
   await abrirEventos(page, false)
   await expect(item(page).getByLabel('Dia para Festival Fictício')).toHaveValue('ref-d1') // o 1º dia dentro das datas
-  await item(page).getByRole('button', { name: 'Incluir Festival Fictício no dia' }).click()
+  await item(page).getByRole('button', { name: 'Incluir no dia: Festival Fictício' }).click()
   await expect(page.locator('.toast')).toContainText('Festival Fictício → 17/05 seg')
   const s = (await planoSalvo(page)).days[1].stops.at(-1)
   expect(s).toMatchObject({ evento: 'e1', fixo: '19:00', dur: 120, atividade: { tipo: 'evento', titulo: 'Festival Fictício' }, reserva: { status: 'pendente', necessidade: 'obrigatoria' } })
@@ -122,7 +122,9 @@ test('celular: campos com 44 px e 16 px, sem rolar para o lado', async ({ page, 
   await abrirApp(page, { plano: plano([EV()]) })
   await abrirEventos(page, true)
   for (const b of await modal(page).locator('button:visible, select:visible').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(43.5)
+  for (const b of await modal(page).locator('.evento-acoes button').all()) expect((await b.boundingBox()).width).toBeGreaterThanOrEqual(43.5)
   await modal(page).getByRole('button', { name: 'Adicionar evento' }).click()
+  expect((await form(page).locator('textarea').boundingBox()).height).toBeLessThan(120)
   const campos = form(page).locator('input, select, textarea')
   expect(await campos.count()).toBeGreaterThanOrEqual(12)
   for (const c of await campos.all()) {
@@ -131,4 +133,42 @@ test('celular: campos com 44 px e 16 px, sem rolar para o lado', async ({ page, 
   }
   const [sw, cw] = await modal(page).evaluate(e => [e.scrollWidth, e.clientWidth])
   expect(sw).toBeLessThanOrEqual(cw + 1)
+})
+
+// ---------- correções da revisão ----------
+test('evento com horário entra na ordem do dia, e a lista mostra que está no roteiro', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page, { plano: plano([EV({ horario: '10:00', horarioFim: '11:00' })]) })
+  await abrirEventos(page, false)
+  await item(page).getByRole('button', { name: 'Incluir no dia: Festival Fictício' }).click()
+  const stops = (await planoSalvo(page)).days[1].stops
+  expect(stops[1].evento).toBe('e1') // depois do Rockefeller (9:00), antes da St. Patrick's
+  expect(stops.length).toBe(5)
+  await expect(item(page)).toContainText('no roteiro: 17/05 seg')
+})
+
+test('editar o horário do evento leva o novo horário à atividade; a impressão marca a previsão', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page, { plano: plano([EV({ horario: '19:00', horarioFim: '21:00', local: 'Arena Fictícia' })]) })
+  await abrirEventos(page, false)
+  await item(page).getByRole('button', { name: 'Incluir no dia: Festival Fictício' }).click()
+  await expect(page.locator('.impressao')).toContainText('evento previsto (edições anteriores)')
+  await expect(page.locator('.impressao')).toContainText('Arena Fictícia')
+  await modal(page).getByRole('button', { name: 'Editar Festival Fictício' }).click()
+  await form(page).getByLabel('Horário', { exact: true }).fill('20:00')
+  await form(page).getByLabel('Horário de fim').fill('22:30')
+  await form(page).getByLabel('Status').selectOption('confirmado')
+  await form(page).getByRole('button', { name: 'Salvar' }).click()
+  const s = (await planoSalvo(page)).days[1].stops.at(-1)
+  expect(s).toMatchObject({ fixo: '20:00', dur: 150 })
+  await expect(page.locator('.impressao')).not.toContainText('evento previsto')
+})
+
+test('tirar um evento que está no roteiro avisa que a atividade continua', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page, { plano: plano([EV()]) })
+  await abrirEventos(page, false)
+  await item(page).getByRole('button', { name: 'Incluir no dia: Festival Fictício' }).click()
+  await modal(page).getByRole('button', { name: 'Tirar Festival Fictício' }).click()
+  await expect(page.locator('.toast')).toContainText('1 atividade continua no roteiro')
 })
