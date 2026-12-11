@@ -38,9 +38,12 @@ const SEM_TRECHO = () => ({ km: 0, min: 0, mode: null })
 
 // Início de uma parada com horário fixo: chegou antes → espera até o fixo; chegou depois → começa
 // na hora real (atraso). Sem fixo (ou fixo inválido) começa na chegada.
+// Depois da meia-noite a chegada passa de 1440 min: um fixo mais de 12 h antes da chegada é do dia
+// seguinte (voo às 03:00 depois de um dia que vira a noite), nunca do dia anterior.
 export function aplicarFixo(chegada, fixo) {
   if (!fixoValido(fixo)) return { ini: chegada, espera: 0, atraso: 0 }
-  const f = toMin(fixo)
+  let f = toMin(fixo)
+  while (chegada - f > 720) f += 1440
   return chegada < f ? { ini: f, espera: f - chegada, atraso: 0 } : { ini: chegada, espera: 0, atraso: chegada - f }
 }
 

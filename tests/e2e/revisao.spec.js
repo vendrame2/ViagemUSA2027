@@ -43,14 +43,30 @@ test.describe('celular: legibilidade', () => {
     return { sel: e.className?.baseVal ?? e.className, w: r.width, h: r.height, fs: parseFloat(cs.fontSize), cor: cs.color.match(/\d+/g).slice(0, 3).map(Number), txt: (e.innerText || '').trim().slice(0, 20) }
   }))
 
+  // 17/05 com horário fixo (St. Patrick's espera, FAO atraso) e uma atividade no hotel: chips e marcas entram na medida
+  const comFixos = () => {
+    const p = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url)))
+    const st = p.days[1].stops
+    st[1].fixo = '10:30'
+    st[2].fixo = '10:00'
+    st.push({ uid: 'at-leg', atividade: { tipo: 'descanso', titulo: 'Descanso', onde: 'hotel' }, dur: 60, note: '', mode: 'auto' })
+    return p
+  }
+
   test('nenhum texto abaixo de 12 px nem conteúdo principal abaixo de 14 px', async ({ page }) => {
-    await abrirApp(page, { url: URL_17 })
+    await abrirApp(page, { url: URL_17, plano: comFixos() })
+    await expect(page.locator('.folha .chip-espera')).toHaveCount(1)
+    await expect(page.locator('.folha .fixo-atraso')).toHaveCount(1)
+    await expect(page.locator('.folha .selo-hotel')).toHaveCount(1)
     const telas = []
     telas.push(await page.evaluate(() => [...document.querySelectorAll('.app *')].filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && !e.closest('.leaflet-container')).map(e => ({ fs: parseFloat(getComputedStyle(e).fontSize), txt: e.textContent.trim().slice(0, 25), c: e.className }))))
     await page.locator('.folha .stop', { hasText: 'FAO' }).locator('.t').tap()
     telas.push(await page.evaluate(() => [...document.querySelectorAll('.folha *')].filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => ({ fs: parseFloat(getComputedStyle(e).fontSize), txt: e.textContent.trim().slice(0, 25), c: e.className }))))
     const pequenos = telas.flat().filter(t => t.fs < 12)
     expect(pequenos, 'textos < 12px').toEqual([])
+    // campos com menos de 16 px dão zoom automático no iPhone ao tocar
+    const camposPequenos = (await medir(page, '.folha input:not([type=checkbox]):not([type=radio]), .folha select, .folha textarea')).filter(m => m.fs < 16)
+    expect(camposPequenos.map(m => `${m.sel} ${m.fs}px`), 'campos < 16px').toEqual([])
     for (const sel of ['.folha .ficha-nome', '.folha .ficha-desc']) {
       const [m] = await medir(page, sel)
       expect(m.fs, sel).toBeGreaterThanOrEqual(14)

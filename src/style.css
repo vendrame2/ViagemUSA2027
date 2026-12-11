@@ -527,6 +527,8 @@ button.primary:hover{background:#1d4ed8}
 .neste-dia .v small.fixo-atraso{font-weight:600;color:var(--pes-tx)}
 .neste-dia .tirar-fixo{padding:4px 6px;color:var(--cinza-1)}
 @media (max-width:768px){
+  .chip-espera,.fixo-atraso{font-size:12px}
+  .neste-dia input.fixo,.aval-nota{font-size:16px} /* < 16 px: zoom automático no iPhone ao tocar */
   .pa-titulo,.pa-linha select,.neste-dia input.fixo,.neste-dia .nota{min-height:44px}
   .painel-atividade .onde label{min-height:44px}
   .neste-dia .tirar-fixo{min-width:44px;justify-content:center}

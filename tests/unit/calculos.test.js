@@ -163,3 +163,16 @@ test('trechosReais liga só posições reais', () => {
   expect(nomes(dia([at('checkout', 30), TS()], false))).toEqual([[H, 'Times Square', 'walk']])
   expect(nomes(dia([TS(), at('hotel', 15)]))).toEqual([[H, 'Times Square', 'walk'], ['Times Square', H, 'walk']])
 })
+
+test('horário fixo depois da meia-noite vale para o dia seguinte', () => {
+  // saída 22:00: Times Square 22:20–00:20, aeroporto 00:20–02:20, voo fixo 03:00 → espera 40
+  const st = dayStats(dia([TS(120), at('aeroporto', 120), at('voo', 0, { fixo: '03:00' })], false, '22:00'), byId)
+  expect(st.inicios).toEqual([1340, 1460, 1620])
+  expect(st.esperas).toEqual([0, 0, 40])
+  expect(st.atrasos).toEqual([0, 0, 0])
+  expect(st.end).toBe('03:00')
+  expect(st.totalMin).toBe(300)
+  expect(aplicarFixo(1340, '00:30')).toEqual({ ini: 1470, espera: 130, atraso: 0 })
+  // fixo mais tarde no mesmo dia continua sendo espera (nunca vira "ontem")
+  expect(aplicarFixo(560, '23:00')).toEqual({ ini: 1380, espera: 820, atraso: 0 })
+})
