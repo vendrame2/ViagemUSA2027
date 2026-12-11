@@ -8,7 +8,7 @@ export const EFFORTS = ['Baixo', 'Moderado', 'Alto', 'Variável']
 export const FLAG_DEFS = [
   { k: '⭐', short: 'prioridade', label: 'Prioridade alta para a família' },
   { k: '🧒', short: 'criança', label: 'Especialmente interessante para a criança' },
-  { k: '🪑', short: 'descanso', label: 'Descanso ativo / contemplativo, bom para os avós' },
+  { k: '🪑', short: 'descanso', label: 'Descanso ativo / contemplativo' },
   { k: '🌧️', short: 'chuva', label: 'Alternativa para dia de chuva' },
   { k: '🆕', short: 'novo', label: 'Nova inclusão em relação a 2014' },
   { k: '🔁', short: '2014', label: 'Presente no planejamento de 2014' },

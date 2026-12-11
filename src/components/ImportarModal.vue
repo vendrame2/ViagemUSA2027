@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { TriangleAlert } from 'lucide-vue-next'
 import { ui, importPlan, comparacaoImportacao } from '../store.js'
 
 const text = ref('')
@@ -27,12 +28,12 @@ function onFile(e) { const f = e.target.files[0]; if (f) f.text().then(t => { te
           <thead><tr><th></th><th>Atual</th><th>Arquivo</th></tr></thead>
           <tbody>
             <tr v-for="l in comparacao.linhas" :key="l.campo" :class="{ perde: l.perde }">
-              <td>{{ l.rotulo }}</td><td>{{ l.atual }}</td><td>{{ l.arquivo }}<span v-if="l.perde" class="perde-aviso"> ⚠ serão perdidas</span></td>
+              <td>{{ l.rotulo }}</td><td>{{ l.atual }}</td><td>{{ l.arquivo }}<span v-if="l.perde" class="perde-aviso"> <TriangleAlert class="ic" aria-hidden="true" />serão perdidas</span></td>
             </tr>
           </tbody>
         </table>
         <p v-if="comparacao.inicial" class="nota-copia">O plano atual ainda é a proposta inicial, sem alterações.</p>
-        <p v-if="comparacao.maisAntigo" class="aviso-antigo">⚠ Arquivo mais antigo que a última alteração deste plano ({{ diaMes(comparacao.editadoEm) }})</p>
+        <p v-if="comparacao.maisAntigo" class="aviso-antigo"><TriangleAlert class="ic" aria-hidden="true" />Arquivo mais antigo que a última alteração deste plano ({{ diaMes(comparacao.editadoEm) }})</p>
         <p class="nota-copia">Uma cópia do plano atual fica em Versões anteriores.</p>
       </template>
       <div class="modal-acts">

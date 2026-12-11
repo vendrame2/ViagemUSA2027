@@ -48,6 +48,9 @@ test('arquivo mais antigo que a última alteração avisa', async ({ page, isMob
   await gravar(page, { editado: '2026-12-09T12:00:00.000Z' })
   await escolherArquivo(page, testInfo, { version: 1, days: [], exported: '2026-12-01T10:00:00Z' }, 'antigo.json')
   await expect(page.locator('.aviso-antigo')).toContainText('09/12')
+  // ícone de traço (Lucide), nunca símbolo/emoji de texto
+  await expect(page.locator('.aviso-antigo svg')).toHaveCount(1)
+  await expect(page.locator('.modal')).not.toContainText('⚠')
   await escolherArquivo(page, testInfo, { version: 1, days: [], exported: '2026-12-10T10:00:00Z' }, 'novo.json')
   await expect(page.locator('.aviso-antigo')).toHaveCount(0)
 })
