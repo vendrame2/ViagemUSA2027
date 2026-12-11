@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { X } from 'lucide-vue-next'
+import DistribuicaoTempo from './DistribuicaoTempo.vue'
 import { indicadoresDoDia } from '../lib/indicadores.js'
 import { carregarDetalhes } from '../lib/detalhes.js'
 import { fmtKm, fmtMin } from '../lib/calculos.js'
@@ -24,8 +25,12 @@ const carregando = computed(() => detalhes.value === undefined)
 const tempoOuTraco = m => (m ? fmtMin(m) : '—')
 const virgula = s => s.replace('.', ',')
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
-// pontos com 1 casa; perto de um limite (5 ou 9), 2 casas para o total não contradizer o nível
-const pontos = (x, total = false) => virgula(x.toFixed(total && ((x > 5 && x < 5.05) || (x > 9 && x < 9.05)) ? 2 : 1))
+// pontos com 1 casa; logo acima de um limite, 2 casas para o total não contradizer o nível
+const pontos = (x, total = false) => {
+  const lim = ind.value?.esforco.limites
+  const perto = total && lim && [lim.leve, lim.moderado].some(l => x > l && x < l + 0.05)
+  return virgula(x.toFixed(perto ? 2 : 1))
+}
 const nomePontos = x => (Math.abs(x) < 2 ? 'ponto' : 'pontos') // 1,5 ponto · 2 pontos
 const km = x => virgula(x.toFixed(2)) + ' km'
 // fator dos detalhes: quantos locais têm e quantos não têm a informação
@@ -55,13 +60,12 @@ const tiles = computed(() => {
   ]
 })
 
-const descricaoBarra = computed(() => ind.value.tempo.map(p => `${p.rotulo} ${fmtMin(p.min)} (${p.pct}%)`).join(', '))
 
-// medidor de 5 blocos: leve 1–2, moderado 3–4, pesado 5
+// medidor de 5 blocos pelos limites da família: leve 1–2, moderado 3–4, pesado 5
 const blocos = computed(() => {
-  const t = ind.value.esforco.total
+  const { total: t, limites: { leve, moderado } } = ind.value.esforco
   if (!dia.value.stops.length) return 0
-  return t <= 2.5 ? 1 : t <= 5 ? 2 : t <= 7 ? 3 : t <= 9 ? 4 : 5
+  return t <= leve / 2 ? 1 : t <= leve ? 2 : t <= (leve + moderado) / 2 ? 3 : t <= moderado ? 4 : 5
 })
 const nivel = computed(() => stats.value[ui.indicadoresDia]?.level || { label: '', cls: '' })
 const NIVEL = { '': 'esf-leve', warn: 'esf-mod', bad: 'esf-pes' }
@@ -85,24 +89,7 @@ const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
         </div>
       </div>
 
-      <section class="ind-secao">
-        <h4>Distribuição do tempo</h4>
-        <div v-if="ind.tempo.length" class="ind-barra" role="img" :aria-label="'Distribuição do tempo: ' + descricaoBarra">
-          <!-- largura proporcional ao tempo (base 0); o % some quando não cabe na parte -->
-          <span v-for="p in ind.tempo" :key="p.k" class="ind-parte" :style="{ flex: `${p.min} 1 0px`, background: p.cor, color: p.tinta }"
-            :title="`${p.rotulo}: ${fmtMin(p.min)} (${p.pct}%)`"><span class="ind-parte-txt">{{ p.pct }}%</span></span>
-        </div>
-        <p v-else class="ind-vazio">Nenhuma parada neste dia.</p>
-        <table v-if="ind.tempo.length" class="ind-tabela">
-          <tbody>
-            <tr v-for="p in ind.tempo" :key="p.k">
-              <td><i class="ind-cor" :style="{ background: p.cor }"></i>{{ p.rotulo }}</td>
-              <td class="ind-min">{{ fmtMin(p.min) }}</td>
-              <td class="ind-pct">{{ p.pct }}%</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+      <DistribuicaoTempo :tempo="ind.tempo" vazio="Nenhuma parada neste dia." />
 
       <section class="ind-secao">
         <h4>Ambiente</h4>
@@ -121,7 +108,7 @@ const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
           <li>Atrações: {{ pontos(ind.esforco.atracoes) }} {{ nomePontos(ind.esforco.atracoes) }} (esforço do catálogo: baixo 1, moderado 2, alto 3)</li>
           <li>Caminhada: {{ km(ind.caminhadaKm) }} × 1,5 = {{ pontos(ind.esforco.caminhada) }} {{ nomePontos(ind.esforco.caminhada) }}</li>
           <li>Tempo ativo: {{ tempoOuTraco(ind.ativoMin) }}<template v-if="ind.esforco.tempo"> — acima de 9 h, +2 pontos</template><template v-else> (só soma acima de 9 h)</template></li>
-          <li><b>Total: {{ pontos(ind.esforco.total, true) }} {{ nomePontos(ind.esforco.total) }}</b> — leve até 5, moderado até 9, pesado acima</li>
+          <li><b>Total: {{ pontos(ind.esforco.total, true) }} {{ nomePontos(ind.esforco.total) }}</b> — leve até {{ ind.esforco.limites.leve }}, moderado até {{ ind.esforco.limites.moderado }}, pesado acima</li>
           <li v-if="ind.fatores && ind.fatores.locais">Nos detalhes turísticos (informativo, não soma pontos):
             {{ fatorTexto('escadas', ind.fatores.escadas, ind.fatores.locais) }};
             {{ fatorTexto('subida íngreme', ind.fatores.ingreme, ind.fatores.locais) }};

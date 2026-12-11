@@ -649,3 +649,18 @@ button.primary:hover{background:#1d4ed8}
   .modal .phhead .x{min-width:44px;min-height:44px;justify-content:center} /* fechar dos modais com 44 px */
 }
 .perde-aviso .ic,.aviso-antigo .ic{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
+/* indicadores da viagem (#8) */
+.ind-dias th{text-align:left;font-size:12px;font-weight:600;color:var(--cinza-1);padding:3px 0;border-bottom:1px solid var(--cinza-3)}
+.ind-dias th:nth-child(n+2):nth-child(-n+4){text-align:right}
+.ind-dias td{padding:4px 4px 4px 0}
+.ind-dia-tema{color:var(--cinza-1);font-size:12px}
+.ind-limites-campos{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:13px}
+.ind-limites-campos label{display:inline-flex;align-items:center;gap:6px}
+.ind-limites-campos input{width:64px;font:inherit;border:1px solid var(--cinza-3);border-radius:8px;padding:4px 6px}
+.ind-erro{margin-top:6px!important;color:var(--pes-tx)!important;font-weight:600}
+@media (max-width:768px){
+  .ind-limites-campos input{min-height:44px;font-size:16px}
+  .ind-limites-campos button{min-height:44px}
+  .ind-dias{font-size:12px}
+  .ind-dia-tema{display:none}
+}

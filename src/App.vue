@@ -1,5 +1,5 @@
 <script setup>
-import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2, History } from 'lucide-vue-next'
+import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2, History, BarChart3 } from 'lucide-vue-next'
 import Catalogo from './components/Catalogo.vue'
 import Dias from './components/Dias.vue'
 import Mapa from './components/Mapa.vue'
@@ -12,6 +12,7 @@ import Galeria from './components/Galeria.vue'
 import EscolherDia from './components/EscolherDia.vue'
 import EscolherAtividade from './components/EscolherAtividade.vue'
 import IndicadoresDia from './components/IndicadoresDia.vue'
+import IndicadoresViagem from './components/IndicadoresViagem.vue'
 import ImportarModal from './components/ImportarModal.vue'
 import VersoesModal from './components/VersoesModal.vue'
 import ImprimirModal from './components/ImprimirModal.vue'
@@ -44,6 +45,7 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
         <div class="actions">
           <button @click="exportJson" title="Baixar o plano em JSON"><Download class="ic" aria-hidden="true" />Exportar</button>
           <button @click="ui.showImport = true" title="Carregar um plano JSON"><Upload class="ic" aria-hidden="true" />Importar</button>
+          <button @click="ui.indicadoresViagem = true" title="Indicadores da viagem e limites do esforço"><BarChart3 class="ic" aria-hidden="true" />Indicadores</button>
           <button @click="printPlan" title="Imprimir os dias"><Printer class="ic" aria-hidden="true" />Imprimir</button>
           <button @click="ui.showVersoes = true" title="Cópias guardadas antes de importar, limpar ou usar a proposta"><History class="ic" aria-hidden="true" />Versões</button>
           <button @click="resetPlan" title="Voltar à proposta do Roteiro_USA_2027.md"><RotateCcw class="ic" aria-hidden="true" />Proposta inicial</button>
@@ -91,6 +93,7 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
     <EscolherDia />
     <EscolherAtividade />
     <IndicadoresDia />
+    <IndicadoresViagem />
     <ImportarModal />
     <VersoesModal />
     <EditarDia />
