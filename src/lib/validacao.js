@@ -62,6 +62,13 @@ export function desembrulhar(obj) {
   return { plano: obj.plano, ia: true, explicacao: typeof obj.explicacao === 'string' ? obj.explicacao.trim().slice(0, 2000) : '' }
 }
 
+// o texto é a resposta de uma IA (ou o contexto devolvido)? — para marcar "só o roteiro"
+export function ehRespostaDeIA(texto) {
+  if (!/nyc2027-(plano|contexto)-ia/.test(texto)) return false
+  const lido = lerJson(texto)
+  return lido !== undefined && desembrulhar(lido).ia
+}
+
 // { erro } | { bruto, plano, avisos (mensagens), migrado, ia, explicacao }.
 // opcoes: { base } — "só o roteiro": os dias vêm do arquivo e o resto do plano atual (base);
 // { migracoes, atual } nos testes

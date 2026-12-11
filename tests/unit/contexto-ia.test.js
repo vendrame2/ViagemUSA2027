@@ -81,3 +81,12 @@ test('só o roteiro: dias do arquivo, o resto do plano atual (ligações preserv
   for (const k of ['grupo', 'curadoria', 'covers', 'limitesEsforco', 'cambio', 'eventos', 'lancamentos', 'alertasDispensados']) expect(r.plano[k]).toEqual(atual[k])
   expect(r.avisos).toEqual([])
 })
+
+import { ehRespostaDeIA } from '../../src/lib/validacao.js'
+test('reconhece a resposta da IA (pura ou em bloco de código)', () => {
+  const env = JSON.stringify({ formato: 'nyc2027-plano-ia', versao: 1, plano: { version: 1, days: [] } })
+  expect(ehRespostaDeIA(env)).toBe(true)
+  expect(ehRespostaDeIA('```json\n' + env + '\n```')).toBe(true)
+  expect(ehRespostaDeIA(JSON.stringify({ version: 1, days: [] }))).toBe(false)
+  expect(ehRespostaDeIA('nyc2027-plano-ia {')).toBe(false)
+})

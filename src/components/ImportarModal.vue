@@ -1,13 +1,20 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { TriangleAlert } from 'lucide-vue-next'
-import { ui, byId, importPlan, comparacaoImportacao } from '../store.js'
-import { lerPlano } from '../lib/validacao.js'
+import { TriangleAlert, Download, Lock } from 'lucide-vue-next'
+import { ui, plan, byId, importPlan, comparacaoImportacao, baixarArquivo, dadosParaContexto } from '../store.js'
+import { lerPlano, ehRespostaDeIA } from '../lib/validacao.js'
+import { montarContexto } from '../lib/contextoIA.js'
+import catalogo from '../data/locais.json'
+import esquema from '../../docs/contrato-dados/plano.schema.json'
 
 const text = ref('')
-// comparação Atual × Arquivo assim que o texto é um plano válido
+// "Tudo" substitui o plano; "Só o roteiro" usa os dias do arquivo e mantém o resto do plano atual
+// (já vem marcado quando o arquivo é a resposta de uma IA)
+const modo = ref('tudo')
+const ehDeIA = computed(() => ehRespostaDeIA(text.value))
+watch(ehDeIA, ia => { modo.value = ia ? 'roteiro' : 'tudo' })
 // leitura (JSON → migração → normalização, com erro compreensível e avisos do que será ignorado)
-const lido = computed(() => (text.value.trim() ? lerPlano(text.value, byId) : null))
+const lido = computed(() => (text.value.trim() ? lerPlano(text.value, byId, modo.value === 'roteiro' ? { base: plan } : {}) : null))
 const comparacao = computed(() => comparacaoImportacao(lido.value))
 const diaMes = iso => { const d = new Date(iso); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') }
 const erroVazio = ref(false)
@@ -20,18 +27,40 @@ function doImport() {
   if (importPlan(lido.value)) close()
 }
 function onFile(e) { const f = e.target.files[0]; if (f) f.text().then(t => { text.value = t }) }
+
+// ---------- planejar com uma IA: baixar o contexto (nada é enviado pelo app) ----------
+const iaGrupo = ref(plan.grupo?.contextoIA === true)
+const iaNotas = ref(true)
+function baixarContexto() {
+  const ctx = montarContexto({ plano: JSON.parse(JSON.stringify(plan)), catalogo, ...dadosParaContexto(), esquema, opcoes: { grupo: iaGrupo.value, notas: iaNotas.value } })
+  baixarArquivo(`nyc2027-contexto-ia-${new Date().toLocaleDateString('sv')}.json`, JSON.stringify(ctx))
+}
 </script>
 
 <template>
   <div class="modal" v-if="ui.showImport" @click.self="close">
     <div class="box">
       <h3 style="margin-top:0">Importar plano</h3>
-      <p style="font-size:13px">Escolha o arquivo .json exportado (por exemplo, da pasta compartilhada do OneDrive) ou cole o conteúdo abaixo. O plano atual será substituído.</p>
-      <input type="file" accept=".json,application/json" @change="onFile">
+      <p style="font-size:13px">Escolha o arquivo .json exportado (por exemplo, da pasta compartilhada do OneDrive) ou cole o conteúdo abaixo. O plano atual será substituído (inteiro, ou só o roteiro, se você escolher).</p>
+      <section class="import-ia" aria-labelledby="import-ia-titulo">
+        <h4 id="import-ia-titulo">Planejar com uma IA</h4>
+        <p>1) Baixe o contexto; 2) envie à IA que preferir e peça a reorganização; 3) cole ou abra a resposta abaixo. <Lock class="ic" aria-hidden="true" />Nenhum dado é enviado pelo app: o arquivo fica neste aparelho até você escolher para onde mandar.</p>
+        <label v-if="plan.grupo"><input type="checkbox" v-model="iaGrupo"> Incluir o perfil do grupo</label>
+        <label><input type="checkbox" v-model="iaNotas"> Incluir notas e observações</label>
+        <button type="button" @click="baixarContexto"><Download class="ic" aria-hidden="true" />Baixar contexto para IA</button>
+        <p class="import-ia-nota">Links de reserva e capas nunca entram no contexto.</p>
+      </section>
+      <input type="file" accept=".json,application/json" aria-label="Escolher arquivo do plano" @change="onFile">
       <textarea v-model="text" placeholder="{ ... }" aria-label="Conteúdo do plano (JSON)"></textarea>
       <p v-if="comparacao?.erro" class="import-erro" role="status"><TriangleAlert class="ic" aria-hidden="true" />{{ comparacao.erro }}</p>
       <p v-else-if="erroVazio" class="import-erro" role="alert"><TriangleAlert class="ic" aria-hidden="true" />Escolha um arquivo ou cole o conteúdo do plano.</p>
       <template v-if="comparacao && !comparacao.erro">
+        <blockquote v-if="lido?.explicacao" class="import-explicacao"><b>Explicação da IA:</b> {{ lido.explicacao }}</blockquote>
+        <fieldset class="import-modo">
+          <legend>O que importar</legend>
+          <label><input type="radio" value="tudo" v-model="modo"> Tudo (substitui o plano inteiro)</label>
+          <label><input type="radio" value="roteiro" v-model="modo"> Só o roteiro (dias e paradas; mantém grupo, avaliações, capas, custos, câmbio e eventos)</label>
+        </fieldset>
         <table class="comparacao">
           <thead><tr><th></th><th>Atual</th><th>Arquivo</th></tr></thead>
           <tbody>

@@ -534,7 +534,22 @@ export function clearPlan() {
 // ---------- Exportar / Importar (compartilhamento via OneDrive) ----------
 export async function exportJson() {
   const name = 'nyc2027-plano-' + new Date().toISOString().slice(0, 10) + '.json'
-  const text = JSON.stringify({ exported: new Date().toISOString(), ...plan }, null, 2)
+  return baixarArquivo(name, JSON.stringify({ exported: new Date().toISOString(), ...plan }, null, 2))
+}
+// Resumo dos dias e totais dos custos para o contexto para IA (o resto vem do plano e do catálogo)
+export function dadosParaContexto() {
+  const resumoDosDias = plan.days.map((d, i) => {
+    const st = stats.value[i]
+    return { uid: d.uid, data: d.date, tema: d.title, saida: d.start, fim: st.end || null, kmAPe: Math.round(st.walkKm * 10) / 10,
+      esforco: st.level.label || null, alertas: alertasDoDia(i).map(a => `${a.titulo}: ${a.motivo}`) }
+  })
+  const t = totaisCustos.value
+  const custos = { usd: Math.round(t.usd * 100) / 100, brlSemCambio: t.brlSemCambio, incompleto: t.incompleto,
+    porCategoria: t.porCategoria.map(c => ({ categoria: c.rotulo, usd: Math.round(c.usd * 100) / 100, brlSemCambio: c.brlSemCambio, estimado: c.estimado })) }
+  return { resumoDosDias, custos }
+}
+// Baixa um arquivo de texto (no celular, pela folha de compartilhamento: salvar no OneDrive, enviar…)
+export async function baixarArquivo(name, text) {
   // No celular, a folha de compartilhamento permite salvar direto no app do OneDrive
   if (isMobile.value && navigator.canShare) {
     const file = new File([text], name, { type: 'application/json' })

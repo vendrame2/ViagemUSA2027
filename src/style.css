@@ -194,6 +194,17 @@ button.primary:hover{background:#1d4ed8}
 .aviso-bloqueio button{min-height:36px}
 .import-erro{display:flex;gap:6px;align-items:flex-start;margin:6px 0;color:var(--bad);font-weight:600;font-size:13px}
 .import-erro .ic{width:15px;height:15px;flex:none;margin-top:1px}
+.import-ia{margin:6px 0 10px;padding:8px 10px;border:1px solid var(--cinza-3);border-radius:10px;font-size:13px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.import-ia h4{margin:0;font-size:13px}
+.import-ia p{margin:0}
+.import-ia p .ic{width:13px;height:13px;vertical-align:-2px;margin:0 3px}
+.import-ia label{display:inline-flex;align-items:center;gap:6px}
+.import-ia button{display:inline-flex;align-items:center;gap:5px}
+.import-ia-nota{font-size:12px;color:var(--cinza-1)}
+.import-explicacao{margin:8px 0;padding:8px 10px;border-left:3px solid var(--accent);background:var(--cinza-4);font-size:13px;white-space:pre-wrap;max-height:160px;overflow:auto}
+.import-modo{border:0;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.import-modo legend{font-weight:600;padding:0;margin-bottom:2px}
+.import-modo label{display:flex;align-items:flex-start;gap:6px}
 .import-avisos{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fef3c7;color:#78350f;font-size:13px}
 .import-avisos p{margin:0 0 4px}
 .import-avisos ul{margin:0;padding-left:18px}
@@ -815,6 +826,7 @@ button.primary:hover{background:#1d4ed8}
   .modal .box.reserva-parada,.modal .box.reservas-viagem{width:100%;max-width:none}
   .reserva-form>label{flex-basis:100%} /* no celular, um campo por linha (o status cabe inteiro) */
   .aviso-bloqueio button{min-height:44px}
+  .import-ia label,.import-ia button,.import-modo label{min-height:44px;align-items:center}
   .modal .box.eventos-viagem{width:100%;max-width:none}
   .eventos-form>label{flex-basis:100%}
   .eventos-form textarea{font-size:16px;min-height:44px}
