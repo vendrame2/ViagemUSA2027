@@ -43,8 +43,20 @@ test('idade inválida não grava', async ({ page, isMobile }) => {
   await modal(page).getByRole('button', { name: 'Adicionar pessoa' }).click()
   await modal(page).getByLabel('Idade da Pessoa 1').fill('200')
   await modal(page).getByLabel('Idade da Pessoa 1').press('Tab')
-  await expect(modal(page).locator('.grupo-erro')).toHaveText('Idade de 0 a 120 anos (número inteiro)')
+  await expect(modal(page).locator('.grupo-erro')).toHaveText('Pessoa 1: idade de 0 a 120 anos (número inteiro)')
+  await expect(modal(page).getByLabel('Idade da Pessoa 1')).toHaveValue('') // o campo volta ao que está salvo
+  await expect(modal(page).getByLabel('Idade da Pessoa 1')).toHaveAttribute('aria-invalid', 'true')
   expect((await planoSalvo(page)).grupo.pessoas[0].idade).toBeUndefined()
+  // valor salvo não some com texto inválido ("-" no campo numérico)
+  const altura = modal(page).getByLabel('Altura (cm) da Pessoa 1')
+  await altura.fill('120')
+  await altura.press('Tab')
+  await altura.focus()
+  await altura.press('Control+a')
+  await altura.pressSequentially('-')
+  await altura.press('Tab')
+  expect((await planoSalvo(page)).grupo.pessoas[0].alturaCm).toBe(120)
+  await expect(altura).toHaveValue('120')
 })
 
 test('alerta de restrição compara com o grupo', async ({ page, isMobile }) => {
@@ -92,4 +104,17 @@ test('celular: menu abre o grupo com alvos de 44 px', async ({ page, isMobile })
     if (await a.evaluate(e => ['INPUT', 'SELECT'].includes(e.tagName) && e.type !== 'checkbox' && parseFloat(getComputedStyle(e).fontSize) < 16)) ruins.push('campo < 16px')
   }
   expect(ruins).toEqual([])
+})
+
+test('importar plano sem grupo avisa a perda das pessoas', async ({ page, isMobile }, testInfo) => {
+  test.skip(isMobile, 'PC')
+  const plano = structuredClone(REFERENCIA)
+  plano.grupo = { pessoas: [{ uid: 'g1', faixa: 'adulto' }, { uid: 'g2', faixa: 'crianca', idade: 9 }] }
+  await abrirApp(page, { plano })
+  const arquivo = testInfo.outputPath('sem-grupo.json')
+  fs.writeFileSync(arquivo, JSON.stringify(REFERENCIA))
+  await page.getByRole('button', { name: 'Importar' }).click()
+  await page.setInputFiles('.modal input[type=file]', arquivo)
+  const linha = page.locator('table.comparacao tr').filter({ has: page.locator('td', { hasText: /^Grupo/ }) })
+  await expect(linha).toHaveClass(/perde/)
 })

@@ -50,15 +50,16 @@ function avaliarRestricao(rest, grupo) {
   const base = textoRestricao(rest)
   const pessoas = grupo?.pessoas || []
   const criterios = []
-  if (rest.idade_minima) criterios.push({ campo: 'idade', min: rest.idade_minima, un: 'anos', nome: 'idade mínima', falta: 'sem idade', adultoOk: rest.idade_minima <= 18 })
-  if (rest.altura_minima_cm) criterios.push({ campo: 'alturaCm', min: rest.altura_minima_cm, un: 'cm', nome: 'altura mínima', falta: 'sem altura', adultoOk: rest.altura_minima_cm <= 140 })
+  const anos = v => (v === 0 ? 'menos de 1 ano' : v === 1 ? '1 ano' : `${v} anos`)
+  if (rest.idade_minima) criterios.push({ campo: 'idade', min: rest.idade_minima, fmt: anos, nome: 'idade mínima', falta: 'sem idade', adultoOk: rest.idade_minima <= 18 })
+  if (rest.altura_minima_cm) criterios.push({ campo: 'alturaCm', min: rest.altura_minima_cm, fmt: v => `${v} cm`, nome: 'altura mínima', falta: 'sem altura', adultoOk: rest.altura_minima_cm <= 140 })
   if (!pessoas.length || !criterios.length) return { nivel: 'verificar', motivo: base }
   const abaixo = [], faltas = {}
   for (const c of criterios) {
     pessoas.forEach((p, i) => {
       const v = p[c.campo]
       if (v === undefined) { if (!(p.faixa !== 'crianca' && c.adultoOk)) faltas[c.falta] = (faltas[c.falta] || 0) + 1 }
-      else if (v < c.min) abaixo.push(`Pessoa ${i + 1} (${v} ${c.un}) abaixo da ${c.nome} de ${c.min} ${c.un}`)
+      else if (v < c.min) abaixo.push(`Pessoa ${i + 1} (${c.fmt(v)}) abaixo da ${c.nome} de ${c.fmt(c.min)}`)
     })
   }
   if (abaixo.length) return { nivel: 'atencao', motivo: abaixo.join('; ') + (rest.texto ? `. ${rest.texto}` : '') }
@@ -128,8 +129,12 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo) {
       if (valor(r, 'reserva')?.tipo === 'obrigatoria') add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', s, k)
       const rest = valor(r, 'restricoes')
       const avaliada = rest && textoRestricao(rest) ? avaliarRestricao(rest, grupo) : null
-      if (avaliada) add('restricao', avaliada.nivel, 'Restrição de idade ou altura', `${nome(s)}: ${avaliada.motivo}`,
-        grupo?.pessoas?.length ? 'detalhes turísticos + perfil do grupo' : 'detalhes turísticos', s, k)
+      if (avaliada) {
+        add('restricao', avaliada.nivel, 'Restrição de idade ou altura', `${nome(s)}: ${avaliada.motivo}`,
+          grupo?.pessoas?.length ? 'detalhes turísticos + perfil do grupo' : 'detalhes turísticos', s, k)
+        // "atenção" tem chave própria: dispensar o "verificar" de antes não esconde que alguém ficou abaixo do mínimo
+        if (avaliada.nivel === 'atencao') lista[lista.length - 1].chave = `restricao:atencao:${day.uid}:${s.uid}`
+      }
       if (typeof r?.verificado_em === 'string' && hojeISO && diasEntre(r.verificado_em, hojeISO) > L.antigoDias)
         add('antigo', 'verificar', 'Informações antigas', `${nome(s)}: detalhes verificados em ${dataBR(r.verificado_em)}.`, 'detalhes turísticos', s, k)
     })

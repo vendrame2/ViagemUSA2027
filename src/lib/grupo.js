@@ -17,11 +17,13 @@ export const novaPessoa = (faixa = 'adulto') => ({ uid: uid(), faixa })
 // grupo válido ou undefined (não configurado): faixa obrigatória; idade 0–120 e altura 40–250 cm inteiras
 export function normalizarGrupo(g) {
   if (!g || typeof g !== 'object' || !Array.isArray(g.pessoas)) return undefined
+  const vistos = new Set()
+  const uidUnico = u => { const ok = typeof u === 'string' && u && !vistos.has(u) ? u : uid(); vistos.add(ok); return ok }
   const pessoas = g.pessoas
     .filter(p => p && typeof p === 'object' && FAIXA[p.faixa])
     .slice(0, PESSOAS_MAX)
     .map(p => ({
-      uid: typeof p.uid === 'string' && p.uid ? p.uid : uid(),
+      uid: uidUnico(p.uid),
       faixa: p.faixa,
       ...(inteiro(p.idade, 0, 120) && { idade: p.idade }),
       ...(inteiro(p.alturaCm, 40, 250) && { alturaCm: p.alturaCm }),

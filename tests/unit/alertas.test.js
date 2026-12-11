@@ -214,3 +214,19 @@ test('sem grupo: verificar como antes', () => {
   expect(a.nivel).toBe('verificar')
   expect(a.motivo).toContain('idade mínima de 6 anos')
 })
+
+test('chave do alerta de restrição muda quando vira atenção (dispensa do verificar não esconde)', () => {
+  const d = dia([loc('NYC-01-11')])
+  const verificar = comGrupo([d], restr({ idade_minima: 6 }), { pessoas: [pessoa('crianca')] })[0].find(x => x.regra === 'restricao')
+  const atencao = comGrupo([d], restr({ idade_minima: 6 }), { pessoas: [pessoa('crianca', { idade: 5 })] })[0].find(x => x.regra === 'restricao')
+  expect(verificar.nivel).toBe('verificar')
+  expect(atencao.nivel).toBe('atencao')
+  expect(atencao.chave).not.toBe(verificar.chave)
+})
+
+test('restrição: plural de idade (1 ano, menos de 1 ano)', () => {
+  const d = dia([loc('NYC-01-11')])
+  const um = comGrupo([d], restr({ idade_minima: 6 }), { pessoas: [pessoa('crianca', { idade: 1 }), pessoa('crianca', { idade: 0 })] })[0].find(x => x.regra === 'restricao')
+  expect(um.motivo).toContain('Pessoa 1 (1 ano)')
+  expect(um.motivo).toContain('Pessoa 2 (menos de 1 ano)')
+})

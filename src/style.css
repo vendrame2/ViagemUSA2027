@@ -711,7 +711,7 @@ button.primary:hover{background:#1d4ed8}
 .grupo-rodape{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
 .grupo-resumo{font-size:13px;font-weight:600;color:var(--tinta)}
 .grupo-ia{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px}
-.grupo-erro{margin:6px 0 0;color:var(--pes-tx);font-weight:600;font-size:13px}
+.grupo-erro{flex-basis:100%;margin:2px 0 0;color:var(--pes-tx);font-weight:600;font-size:13px}
 @media (max-width:768px){
   .grupo-pessoa select,.grupo-pessoa input{min-height:44px;font-size:16px}
   .grupo-pessoa button,.grupo-rodape button{min-height:44px}

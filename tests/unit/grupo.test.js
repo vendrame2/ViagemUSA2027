@@ -27,3 +27,9 @@ test('resumo', () => {
   expect(resumoGrupo({ pessoas: [p('adulto'), p('adulto'), p('crianca'), p('idoso')] })).toEqual({ total: 4, adulto: 2, crianca: 1, idoso: 1, texto: '4 pessoas: 2 adultos, 1 criança, 1 idoso' })
   expect(resumoGrupo({ pessoas: [p('adulto')] }).texto).toBe('1 pessoa: 1 adulto')
 })
+
+test('uids repetidos ganham uid novo', () => {
+  const g = normalizarGrupo({ pessoas: [{ uid: 'x', faixa: 'adulto' }, { uid: 'x', faixa: 'crianca' }] })
+  expect(g.pessoas[0].uid).toBe('x')
+  expect(g.pessoas[1].uid).not.toBe('x')
+})
