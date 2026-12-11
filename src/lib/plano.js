@@ -66,6 +66,9 @@ export function normalizarPlano(p, byId) {
   const limites = normalizarLimites(p.limitesEsforco)
   if (limites) plano.limitesEsforco = limites
   else delete plano.limitesEsforco
+  // alertas dispensados pela família: chaves de texto, sem repetidas, no máximo 500
+  if (Array.isArray(p.alertasDispensados)) plano.alertasDispensados = [...new Set(p.alertasDispensados.filter(k => typeof k === 'string' && k))].slice(0, 500)
+  else delete plano.alertasDispensados
   return plano
 }
 

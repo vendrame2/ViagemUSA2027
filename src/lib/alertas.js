@@ -1,0 +1,120 @@
+// Alertas do roteiro (validação inteligente): regras fixas, sem IA, que só alertam — nunca impedem.
+// Cada alerta diz o motivo e a fonte; só há alerta quando o dado é suficiente. Função pura.
+import { ehAtividade, nomeDaParada, temPosicao } from './atividades.js'
+import { toMin, hhmm, fmtKm, fmtMin } from './calculos.js'
+import { dataISODoDia } from './datas.js'
+
+export const NIVEIS = [
+  { k: 'conflito', rotulo: 'Conflito' },
+  { k: 'atencao', rotulo: 'Atenção' },
+  { k: 'verificar', rotulo: 'Verificar' },
+]
+const ORDEM = Object.fromEntries(NIVEIS.map((n, i) => [n.k, i]))
+
+// Limites das regras (ver o design): caminhada, locais por dia, intervalos sem refeição/pausa,
+// trecho longo e idade da informação
+export const LIMITES_ALERTA = { caminhadaKm: 8, muitas: 8, refeicaoMin: 300, pausaMin: 180, trechoMin: 40, antigoDias: 180 }
+const REFEICOES = new Set(['cafe', 'almoco', 'jantar', 'lanche'])
+const PAUSAS = new Set([...REFEICOES, 'descanso', 'hotel', 'livre'])
+const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab']
+const NOME_DIA = { dom: 'no domingo', seg: 'na segunda', ter: 'na terça', qua: 'na quarta', qui: 'na quinta', sex: 'na sexta', sab: 'no sábado' }
+const valor = (r, campo) => r?.[campo]?.valor
+
+function diaDaSemana(day) {
+  const iso = dataISODoDia(day.date)
+  if (!iso) return null
+  const [a, m, d] = iso.split('-').map(Number)
+  return SEMANA[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]
+}
+const diasEntre = (de, ate) => (Date.parse(ate + 'T00:00:00Z') - Date.parse(de + 'T00:00:00Z')) / 86400000
+const dataBR = iso => iso.split('-').reverse().join('/')
+
+// Maior intervalo do dia sem uma parada que "serve" (refeição, pausa): da saída, ou do fim da última,
+// até o início da próxima, ou até o fim do dia
+function maiorIntervalo(day, st, serve) {
+  const ini = toMin(day.start), fim = ini + st.totalMin
+  let cursor = ini, maior = { de: ini, ate: ini, min: 0 }
+  day.stops.forEach((s, k) => {
+    if (!serve(s)) return
+    if (st.inicios[k] - cursor > maior.min) maior = { de: cursor, ate: st.inicios[k], min: st.inicios[k] - cursor }
+    cursor = st.fins[k]
+  })
+  if (fim - cursor > maior.min) maior = { de: cursor, ate: fim, min: fim - cursor }
+  return maior
+}
+
+function textoRestricao(r) {
+  const partes = []
+  if (r.idade_minima) partes.push(`idade mínima de ${r.idade_minima} anos`)
+  if (r.altura_minima_cm) partes.push(`altura mínima de ${r.altura_minima_cm} cm`)
+  if (r.texto) partes.push(r.texto)
+  return partes.join('; ')
+}
+
+export function alertasDaViagem(days, stats, byId, detalhes, hojeISO) {
+  const L = LIMITES_ALERTA
+  const vistos = new Map() // local → data do primeiro dia em que aparece
+  return days.map((day, i) => {
+    const st = stats[i]
+    const lista = []
+    const nome = s => nomeDaParada(s, byId)
+    const add = (regra, nivel, titulo, motivo, fonte, stop, k = -1) =>
+      lista.push({ regra, nivel, titulo, motivo, fonte, stopUid: stop?.uid, chave: `${regra}:${day.uid}:${stop?.uid || ''}`, k })
+    if (!day.stops.length) return lista
+    const semana = diaDaSemana(day)
+    const noDia = new Set()
+
+    day.stops.forEach((s, k) => {
+      if (st.atrasos[k] > 0) add('fixo', 'conflito', 'Conflito de horário', `${nome(s)}: chega ${st.atrasos[k]} min depois do horário fixo (${s.fixo}).`, 'roteiro', s, k)
+      if (k >= 1 && st.legs[k].mode && st.legs[k].min >= L.trechoMin) {
+        // origem: a última parada com posição antes desta (ou o hotel)
+        let j = k - 1
+        while (j >= 0 && ehAtividade(day.stops[j]) && !temPosicao(day.stops[j])) j--
+        const de = j >= 0 ? nome(day.stops[j]) : 'o hotel'
+        add('sequencia', 'verificar', 'Rever sequência', `Trecho de ${st.legs[k].min} min de ${de} até ${nome(s)}.`, 'roteiro (estimado)', s, k)
+      }
+      if (ehAtividade(s)) return
+
+      if (noDia.has(s.id)) add('duplicado', 'verificar', 'Verificar duplicação', `${nome(s)} aparece mais de uma vez neste dia.`, 'roteiro', s, k)
+      else if (vistos.has(s.id)) add('duplicado', 'verificar', 'Verificar duplicação', `${nome(s)} já está em ${vistos.get(s.id)}.`, 'roteiro', s, k)
+      noDia.add(s.id)
+
+      if (!detalhes) return
+      const r = detalhes[s.id]
+      const sem = valor(r, 'horarios')?.semana
+      if (semana && sem && Array.isArray(sem[semana])) {
+        const intervalos = sem[semana]
+        if (!intervalos.length) add('fechado', 'conflito', 'Fechado neste dia', `${nome(s)} não abre ${NOME_DIA[semana]}.`, 'detalhes turísticos', s, k)
+        else {
+          const dentro = intervalos.some(iv => { const [x, y] = iv.split('-').map(toMin); return st.inicios[k] >= x && st.fins[k] <= y })
+          if (!dentro) add('fechado', 'conflito', 'Fora do horário de funcionamento',
+            `${nome(s)}: visita ${hhmm(st.inicios[k])}–${hhmm(st.fins[k])}; aberto ${intervalos.join(', ')} ${NOME_DIA[semana]}.`, 'detalhes turísticos', s, k)
+        }
+      }
+      if (valor(r, 'reserva')?.tipo === 'obrigatoria') add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', s, k)
+      const rest = valor(r, 'restricoes')
+      if (rest && textoRestricao(rest)) add('restricao', 'verificar', 'Restrição de idade ou altura', `${nome(s)}: ${textoRestricao(rest)}`, 'detalhes turísticos', s, k)
+      if (typeof r?.verificado_em === 'string' && hojeISO && diasEntre(r.verificado_em, hojeISO) > L.antigoDias)
+        add('antigo', 'verificar', 'Informações antigas', `${nome(s)}: detalhes verificados em ${dataBR(r.verificado_em)}.`, 'detalhes turísticos', s, k)
+    })
+    for (const id of noDia) if (!vistos.has(id)) vistos.set(id, day.date)
+
+    if (st.walkKm > L.caminhadaKm) add('caminhada', 'atencao', 'Muita caminhada', `${fmtKm(st.walkKm)} a pé neste dia (estimado).`, 'roteiro (estimado)')
+    if (st.level.cls === 'bad') {
+      add('esforco', 'atencao', 'Esforço físico elevado',
+        `${st.esforco.total.toFixed(1).replace('.', ',')} pontos de esforço, acima do limite do moderado (${st.esforco.limites.moderado}).`, 'roteiro')
+      if (i > 0 && days[i - 1].stops.length && stats[i - 1].level.cls === 'bad')
+        add('fadiga', 'atencao', 'Fadiga acumulada', `Dia pesado logo depois de outro dia pesado (${days[i - 1].date}).`, 'roteiro')
+    }
+    const locais = day.stops.filter(s => !ehAtividade(s)).length
+    if (locais > L.muitas) add('muitas', 'verificar', 'Muitas atrações', `${locais} locais neste dia.`, 'roteiro')
+    if (st.totalMin > L.refeicaoMin) {
+      const g = maiorIntervalo(day, st, s => ehAtividade(s) && REFEICOES.has(s.atividade.tipo))
+      if (g.min > L.refeicaoMin) add('refeicao', 'atencao', 'Programar refeição', `Das ${hhmm(g.de)} às ${hhmm(g.ate)} sem refeição (${fmtMin(g.min)}).`, 'roteiro')
+    }
+    const g = maiorIntervalo(day, st, s => (ehAtividade(s) ? PAUSAS.has(s.atividade.tipo) : Boolean(byId[s.id]?.flags.includes('🪑'))))
+    if (g.min > L.pausaMin) add('pausa', 'atencao', 'Programar pausa', `Das ${hhmm(g.de)} às ${hhmm(g.ate)} sem pausa (${fmtMin(g.min)}).`, 'roteiro')
+
+    return lista.sort((a, b) => ORDEM[a.nivel] - ORDEM[b.nivel] || a.k - b.k).map(({ k, ...a }) => a)
+  })
+}

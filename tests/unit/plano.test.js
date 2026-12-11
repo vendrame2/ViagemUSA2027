@@ -195,3 +195,10 @@ test('limites do esforço no plano: válido fica, inválido some', () => {
   expect(normalizarPlano({ days: [], limitesEsforco: { leve: 4, moderado: 8 } }, byId).limitesEsforco).toEqual({ leve: 4, moderado: 8 })
   expect('limitesEsforco' in normalizarPlano({ days: [], limitesEsforco: { leve: 9, moderado: 3 } }, byId)).toBe(false)
 })
+
+test('alertas dispensados: só textos, sem repetidos, no máximo 500', () => {
+  const p = normalizarPlano({ days: [], alertasDispensados: ['fixo:d:s', 'fixo:d:s', 3, null, 'pausa:d:'] }, byId)
+  expect(p.alertasDispensados).toEqual(['fixo:d:s', 'pausa:d:'])
+  expect('alertasDispensados' in normalizarPlano({ days: [], alertasDispensados: 'x' }, byId)).toBe(false)
+  expect(normalizarPlano({ days: [], alertasDispensados: Array.from({ length: 600 }, (_, i) => 'k' + i) }, byId).alertasDispensados).toHaveLength(500)
+})

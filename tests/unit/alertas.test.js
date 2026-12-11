@@ -1,0 +1,136 @@
+import { test, expect } from 'vitest'
+import catalogo from '../../src/data/locais.json'
+import referencia from '../fixtures/proposta-referencia.json'
+import { dayStats } from '../../src/lib/calculos.js'
+import { NIVEIS, alertasDaViagem } from '../../src/lib/alertas.js'
+
+const byId = Object.fromEntries(catalogo.items.map(i => [i.id, i]))
+const HOJE = '2026-12-11'
+const env = v => ({ valor: v, status: 'estimado', fonte: 'x' })
+const loc = (id, dur = 30, extra = {}) => ({ uid: 'u-' + id + '-' + dur, id, dur, note: '', mode: 'auto', ...extra })
+const at = (tipo, dur) => ({ uid: 'a-' + tipo + dur, atividade: { tipo, titulo: tipo, onde: 'aqui' }, dur, note: '', mode: 'auto' })
+const dia = (stops, extra = {}) => ({ uid: 'd' + Math.random().toString(36).slice(2, 7), date: '17/05 seg', title: '', start: '09:00', back: true, note: '', stops, ...extra })
+// alertas de cada dia de uma viagem
+const rodar = (days, det = null, hoje = HOJE) => alertasDaViagem(days, days.map(d => dayStats(d, byId)), byId, det, hoje)
+const regras = lista => lista.map(a => a.regra)
+const d17 = () => ({ ...structuredClone(referencia.days[1]), uid: 'd17' }) // 17/05 seg: Rockefeller, St. Patrick's, FAO, Top of the Rock
+
+test('níveis em ordem de gravidade', () => {
+  expect(NIVEIS.map(n => [n.k, n.rotulo])).toEqual([['conflito', 'Conflito'], ['atencao', 'Atenção'], ['verificar', 'Verificar']])
+})
+
+test('dia vazio sem alertas', () => {
+  expect(rodar([dia([])])).toEqual([[]])
+})
+
+test('atraso no horário fixo', () => {
+  const d = d17(); d.stops[1].fixo = '10:00' // chega 10:08
+  const [a] = rodar([d])[0].filter(x => x.regra === 'fixo')
+  expect(a).toMatchObject({ nivel: 'conflito', titulo: 'Conflito de horário', fonte: 'roteiro', stopUid: d.stops[1].uid, chave: `fixo:d17:${d.stops[1].uid}` })
+  expect(a.motivo).toContain("St. Patrick")
+  expect(a.motivo).toContain('8 min')
+  expect(regras(rodar([d17()])[0])).not.toContain('fixo')
+})
+
+test('fechado no dia e fora do horário (só com horários por dia da semana)', () => {
+  const det = semana => ({ 'NYC-01-02': { horarios: env({ resumo: 'x', semana }) } })
+  expect(rodar([d17()], det({ seg: [] }))[0].find(a => a.regra === 'fechado')).toMatchObject({ nivel: 'conflito', titulo: 'Fechado neste dia', fonte: 'detalhes turísticos' })
+  expect(rodar([d17()], det({ seg: ['10:00-18:00'] }))[0].find(a => a.regra === 'fechado')).toMatchObject({ titulo: 'Fora do horário de funcionamento' })
+  expect(regras(rodar([d17()], det({ seg: ['08:00-20:00'] }))[0])).not.toContain('fechado')
+  expect(regras(rodar([d17()], det({ ter: [] }))[0])).not.toContain('fechado') // segunda desconhecida
+})
+
+test('reserva obrigatória', () => {
+  const a = rodar([d17()], { 'NYC-01-04': { reserva: env({ tipo: 'obrigatoria' }) } })[0].find(x => x.regra === 'reserva')
+  expect(a).toMatchObject({ nivel: 'atencao', titulo: 'Atenção à reserva', fonte: 'detalhes turísticos' })
+  expect(a.motivo).toContain("St. Patrick")
+  expect(regras(rodar([d17()], { 'NYC-01-04': { reserva: env({ tipo: 'recomendada' }) } })[0])).not.toContain('reserva')
+})
+
+test('muita caminhada', () => {
+  const longe = dia(['NYC-01-01', 'NYC-07-01', 'NYC-05-03', 'NYC-09-01'].map(id => loc(id, 30, { mode: 'walk' })))
+  expect(dayStats(longe, byId).walkKm).toBeGreaterThan(8)
+  expect(rodar([longe])[0].find(a => a.regra === 'caminhada')).toMatchObject({ nivel: 'atencao', titulo: 'Muita caminhada' })
+  expect(regras(rodar([d17()])[0])).not.toContain('caminhada')
+})
+
+const pesado = () => dia(['NYC-03-05', 'NYC-09-01', 'NYC-12-10'].map(id => loc(id, 180)))
+
+test('esforço elevado e fadiga acumulada', () => {
+  const [um, dois] = rodar([pesado(), pesado()])
+  expect(um.find(a => a.regra === 'esforco')).toMatchObject({ nivel: 'atencao', titulo: 'Esforço físico elevado' })
+  expect(regras(um)).not.toContain('fadiga')
+  expect(dois.find(a => a.regra === 'fadiga')).toMatchObject({ nivel: 'atencao', titulo: 'Fadiga acumulada' })
+  expect(regras(rodar([pesado(), d17()])[1])).not.toContain('fadiga')
+})
+
+test('programar refeição', () => {
+  const longo = dia([loc('NYC-01-02', 200), loc('NYC-01-04', 120), loc('NYC-01-05', 60)])
+  expect(dayStats(longo, byId).totalMin).toBeGreaterThan(300)
+  expect(rodar([longo])[0].find(a => a.regra === 'refeicao')).toMatchObject({ nivel: 'atencao', titulo: 'Programar refeição' })
+  const comAlmoco = dia([loc('NYC-01-02', 200), at('almoco', 60), loc('NYC-01-04', 120), loc('NYC-01-05', 60)])
+  expect(regras(rodar([comAlmoco])[0])).not.toContain('refeicao')
+  expect(regras(rodar([d17()])[0])).not.toContain('refeicao') // dia curto
+})
+
+test('programar pausa', () => {
+  const corrido = dia([loc('NYC-01-02', 120), loc('NYC-01-04', 60), loc('NYC-01-05', 60)])
+  const a = rodar([corrido])[0].find(x => x.regra === 'pausa')
+  expect(a).toMatchObject({ nivel: 'atencao', titulo: 'Programar pausa' })
+  expect(a.motivo).toMatch(/\d\d:\d\d às \d\d:\d\d/)
+  const comPausa = dia([loc('NYC-01-02', 120), at('descanso', 30), loc('NYC-01-04', 60), loc('NYC-01-05', 60)])
+  expect(regras(rodar([comPausa])[0])).not.toContain('pausa')
+})
+
+test('rever sequência (trecho longo)', () => {
+  const d = dia([loc('NYC-01-01'), loc('NYC-12-10')])
+  const st = dayStats(d, byId)
+  expect(st.legs[1].min).toBeGreaterThanOrEqual(40)
+  const a = rodar([d])[0].find(x => x.regra === 'sequencia')
+  expect(a).toMatchObject({ nivel: 'verificar', titulo: 'Rever sequência', stopUid: d.stops[1].uid })
+  expect(a.motivo).toContain('Times Square')
+  expect(regras(rodar([d17()])[0])).not.toContain('sequencia')
+})
+
+test('muitas atrações', () => {
+  const ids = catalogo.items.filter(i => i.region === catalogo.items[0].region).slice(0, 9).map(i => i.id)
+  expect(rodar([dia(ids.map(id => loc(id, 15)))])[0].find(a => a.regra === 'muitas')).toMatchObject({ nivel: 'verificar', titulo: 'Muitas atrações' })
+  expect(regras(rodar([dia(ids.slice(0, 8).map(id => loc(id, 15)))])[0])).not.toContain('muitas')
+})
+
+test('duplicação no dia e em dia anterior', () => {
+  const d = dia([loc('NYC-01-02', 30), loc('NYC-01-04'), { ...loc('NYC-01-02', 31) }])
+  const dup = rodar([d])[0].filter(a => a.regra === 'duplicado')
+  expect(dup).toHaveLength(1)
+  expect(dup[0]).toMatchObject({ nivel: 'verificar', titulo: 'Verificar duplicação', stopUid: d.stops[2].uid })
+  const [a, b] = rodar([dia([loc('NYC-01-02')]), dia([loc('NYC-01-02', 31)], { date: '18/05 ter' })])
+  expect(regras(a)).not.toContain('duplicado')
+  expect(b.find(x => x.regra === 'duplicado').motivo).toContain('17/05')
+})
+
+test('restrição de idade/altura', () => {
+  const d = dia([loc('NYC-01-11')])
+  const a = rodar([d], { 'NYC-01-11': { restricoes: env({ texto: 'Recomendado a partir de 6 anos.' }) } })[0].find(x => x.regra === 'restricao')
+  expect(a).toMatchObject({ nivel: 'verificar', titulo: 'Restrição de idade ou altura' })
+  expect(a.motivo).toContain('Recomendado a partir de 6 anos.')
+})
+
+test('informações antigas', () => {
+  const d = dia([loc('NYC-01-02')])
+  expect(rodar([d], { 'NYC-01-02': { verificado_em: '2026-01-01' } })[0].find(a => a.regra === 'antigo')).toMatchObject({ nivel: 'verificar', titulo: 'Informações antigas' })
+  expect(regras(rodar([d], { 'NYC-01-02': { verificado_em: '2026-12-10' } })[0])).not.toContain('antigo')
+})
+
+test('sem detalhes só regras do roteiro', () => {
+  const d = d17(); d.stops[1].fixo = '10:00'
+  const r = regras(rodar([d], null)[0])
+  expect(r).toContain('fixo')
+  for (const deDetalhes of ['fechado', 'reserva', 'restricao', 'antigo']) expect(r).not.toContain(deDetalhes)
+})
+
+test('ordem por gravidade', () => {
+  const d = dia([loc('NYC-01-01'), loc('NYC-12-10', 30, { fixo: '09:00' })]) // atraso (conflito) + trecho longo (verificar)
+  const lista = rodar([d], { 'NYC-01-01': { reserva: env({ tipo: 'obrigatoria' }) } })[0]
+  const ordem = lista.map(a => NIVEIS.findIndex(n => n.k === a.nivel))
+  expect(ordem).toEqual([...ordem].sort((x, y) => x - y))
+})
