@@ -11,7 +11,12 @@ import { ehAtividade } from '../lib/atividades.js'
 // Tela "Custos da viagem": lançamentos da família (hospedagem, transporte, ingressos comprados…) e os
 // totais por situação, categoria, dia, pessoa e destino, com a estimativa automática dos ingressos.
 // Real sem câmbio fica à parte; valores com estimativa incompleta aparecem como "pelo menos" (≥).
-const fechar = () => { ui.custos = false; cancelar() }
+// fechar com um lançamento em edição pergunta antes de descartar o que foi digitado
+const fechar = () => {
+  if (editando.value !== null && !confirm('Descartar o lançamento em edição?')) return
+  ui.custos = false
+  cancelar()
+}
 const lancs = computed(() => plan.lancamentos || [])
 // valores das reservas (editados na reserva da parada)
 const daReserva = computed(() => todosLancamentos.value.filter(l => l.origem === 'reserva'))

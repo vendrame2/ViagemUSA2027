@@ -3,6 +3,7 @@
 // Não é um cofre: nada de cartão, documentos ou senhas (pareceSegredo recusa o que parece um deles).
 import { ehAtividade, fixoValido, nomeDaParada } from './atividades.js'
 import { fmtUSD, fmtBRL } from './custos.js'
+import { dataISOValida } from './datas.js'
 
 export const STATUS_RESERVA = [
   { k: 'nao_necessaria', rotulo: 'Não necessária' }, { k: 'pendente', rotulo: 'Necessária e pendente' },
@@ -21,7 +22,7 @@ export const reservaDaParada = s => {
   return r && (ehAtividade(s) || !r.local || r.local === s.id) ? r : null
 }
 
-const isoValido = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'))
+const isoValido = dataISOValida
 // link só https, até 500 caracteres, sem usuário/senha embutidos; guarda o endereço normalizado
 export function linkSeguro(s) {
   if (typeof s !== 'string' || s.trim().length > 500) return null

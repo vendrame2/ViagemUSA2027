@@ -8,6 +8,7 @@ import { fmtKm, fmtMin, LIMITES_PADRAO, normalizarLimites } from '../lib/calculo
 import { plan, byId, stats, ui, alertasDoDia, custos, estadoDetalhes, lancamentosDoDia, lancamentosDaViagem } from '../store.js'
 import { blocoCusto } from '../lib/custosTexto.js'
 import { fmtUSD, normalizarCambio } from '../lib/custos.js'
+import { lerDinheiro, escreverDinheiro } from '../lib/dinheiro.js'
 
 // Painel "Indicadores da viagem": somas de todos os dias, uma linha por dia e os limites do
 // esforço da família (gravados no plano, valem para o rótulo de todos os dias)
@@ -43,14 +44,15 @@ const brl = ref('')
 const dataCambio = ref(hojeLocal())
 const erroCambio = ref('')
 // os campos acompanham o plano: ao abrir a janela e quando o câmbio muda por fora (Desfazer, importar)
-const sincronizarCambio = () => { brl.value = plan.cambio?.brlPorUsd ?? ''; dataCambio.value = plan.cambio?.data ?? hojeLocal(); erroCambio.value = '' }
+const sincronizarCambio = () => { brl.value = escreverDinheiro(plan.cambio?.brlPorUsd); dataCambio.value = plan.cambio?.data ?? hojeLocal(); erroCambio.value = '' }
 sincronizarCambio()
 watch(() => ui.indicadoresViagem, aberto => { if (aberto) sincronizarCambio() }, { immediate: true })
 watch(() => plan.cambio, sincronizarCambio)
 // grava ao confirmar o campo e só se válido; valor vazio tira o câmbio (volta a só US$)
 function aplicarCambio() {
-  if (brl.value === '' || brl.value === null) { delete plan.cambio; erroCambio.value = ''; return }
-  const c = normalizarCambio({ brlPorUsd: Number(brl.value), data: dataCambio.value })
+  if (String(brl.value ?? '').trim() === '') { delete plan.cambio; erroCambio.value = ''; return }
+  if (dataCambio.value > hojeLocal()) { erroCambio.value = 'A data do câmbio não pode ser futura'; return }
+  const c = normalizarCambio({ brlPorUsd: lerDinheiro(brl.value), data: dataCambio.value })
   if (c) { plan.cambio = c; erroCambio.value = '' }
   else erroCambio.value = 'Câmbio de 0,50 a 20 reais por dólar, com a data'
 }
@@ -107,10 +109,11 @@ function restaurar() {
 
       <section class="ind-secao">
         <h4>Dia a dia</h4>
+        <p v-if="!plan.days.length" class="ind-vazio">Nenhum dia no roteiro.</p>
         <!-- a tabela rola dentro da janela no celular (não a janela inteira) -->
-        <div class="ind-rolagem">
+        <div v-else class="ind-rolagem">
         <table class="ind-tabela ind-dias">
-          <thead><tr><th>Dia</th><th>Caminhada</th><th>Tempo</th><th>Fim</th><th class="ind-col-esf">Esforço</th><th class="ind-num">Alertas</th><th class="ind-num">Custo (est.)</th></tr></thead>
+          <thead><tr><th>Dia</th><th>Caminhada</th><th>Tempo</th><th>Fim</th><th class="ind-col-esf">Esforço</th><th class="ind-num">Alertas</th><th class="ind-num">Custo</th></tr></thead>
           <tbody>
             <tr v-for="d in v.porDia" :key="d.i">
               <td><b>{{ d.date }}</b> <span class="ind-dia-tema">{{ d.title }}</span></td>
@@ -130,8 +133,8 @@ function restaurar() {
         <h4>Câmbio</h4>
         <p>Os custos vêm em dólar (ingressos estimados pelos detalhes turísticos e pelo grupo). Informe o câmbio para ver em real.</p>
         <div class="ind-limites-campos">
-          <label>1 US$ = R$ <input type="number" min="0.5" max="20" step="0.01" inputmode="decimal" v-model.number="brl" aria-label="R$ por US$" :aria-invalid="!!erroCambio" @change="aplicarCambio"></label>
-          <label>em <input type="date" v-model="dataCambio" aria-label="Data do câmbio" @change="aplicarCambio"></label>
+          <label>1 US$ = R$ <input type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 5,40" v-model="brl" aria-label="R$ por US$" :aria-invalid="!!erroCambio" @change="aplicarCambio"></label>
+          <label>em <input type="date" :max="hojeLocal()" v-model="dataCambio" aria-label="Data do câmbio" @change="aplicarCambio"></label>
         </div>
         <p v-if="erroCambio" class="ind-erro" role="alert">{{ erroCambio }}</p>
         <p v-else-if="!plan.cambio" class="ind-nota">Informe o câmbio para ver em R$.</p>

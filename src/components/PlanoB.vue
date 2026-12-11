@@ -10,6 +10,11 @@ const pos = computed(() => localizarParada(props.stopUid))
 const dia = computed(() => pos.value && plan.days[pos.value.dayIdx])
 const stop = computed(() => dia.value && dia.value.stops[pos.value.stopIdx])
 
+// a alternativa já está no roteiro? ("já neste dia" / "já em 18/05 ter")
+function jaNoRoteiro(id) {
+  const onde = plan.days.filter(d => d.stops.some(s => s.id === id && s.uid !== props.stopUid)).map(d => (d === dia.value ? 'neste dia' : `em ${d.date}`))
+  return onde.length ? `já ${onde.join(', ')}` : ''
+}
 const aberto = ref(null) // motivo com a escolha aberta
 const busca = ref('')
 watch(() => props.stopUid, () => { aberto.value = null; busca.value = '' })
@@ -30,10 +35,10 @@ function escolher(id) { definirPlanoB(props.stopUid, aberto.value, id); aberto.v
       <div class="pb-topo">
         <span class="pb-rotulo"><component :is="ICONE_MARCA[m.marca]" class="ic" aria-hidden="true" />{{ m.rotulo }}</span>
         <template v-if="stop.planoB?.[m.k]">
-          <span class="pb-nome">{{ byId[stop.planoB[m.k]]?.name }}</span>
+          <span class="pb-nome">{{ byId[stop.planoB[m.k]]?.name }}<small v-if="jaNoRoteiro(stop.planoB[m.k])" class="pb-ja"> · {{ jaNoRoteiro(stop.planoB[m.k]) }}</small></span>
           <span class="pb-acoes">
-            <button type="button" @click="aplicarPlanoB(stopUid, m.k)">Usar</button>
-            <button type="button" @click="definirPlanoB(stopUid, m.k, null)">Tirar</button>
+            <button type="button" :aria-label="`Usar o plano B (${m.rotulo.toLowerCase()}): ${byId[stop.planoB[m.k]]?.name}`" @click="aplicarPlanoB(stopUid, m.k)">Usar</button>
+            <button type="button" :aria-label="`Tirar o plano B (${m.rotulo.toLowerCase()}): ${byId[stop.planoB[m.k]]?.name}`" @click="definirPlanoB(stopUid, m.k, null)">Tirar</button>
           </span>
         </template>
         <button v-else type="button" :aria-expanded="aberto === m.k" @click="abrir(m.k)">Escolher</button>

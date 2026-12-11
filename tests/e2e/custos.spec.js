@@ -61,7 +61,7 @@ test('o campo do câmbio acompanha o plano e limpar volta a só US$', async ({ p
   await abrirApp(page, { plano: { ...comGrupo(), cambio: { brlPorUsd: 5.4, data: '2026-12-01' } }, detalhes: DETALHES })
   await page.locator('header').getByRole('button', { name: 'Indicadores' }).click()
   const cambio = page.locator('.ind-viagem .ind-cambio')
-  await expect(cambio.getByLabel('R$ por US$')).toHaveValue('5.4')
+  await expect(cambio.getByLabel('R$ por US$')).toHaveValue('5,4')
   const data = await cambio.getByLabel('Data do câmbio').boundingBox()
   expect(data.width, 'data do câmbio visível inteira').toBeGreaterThan(110)
   await cambio.getByLabel('R$ por US$').fill('')

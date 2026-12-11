@@ -2,6 +2,7 @@
 // viagem, em US$ e em R$ (câmbio informado à mão). Sempre estimativa; sem dado → "não estimado";
 // sem dupla contagem (local repetido no dia, subatração incluída no ingresso do principal). Funções puras.
 import { ehAtividade } from './atividades.js'
+import { dataISOValida } from './datas.js'
 
 const NOTA_TIPO = { a_partir_de: 'a partir de', dinamico: 'varia por data', doacao_sugerida: 'doação sugerida' }
 const moeda = m => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: m })
@@ -13,7 +14,7 @@ export const fmtBRL = v => BRL.format(v)
 export function normalizarCambio(c) {
   if (!c || typeof c !== 'object') return undefined
   const ok = typeof c.brlPorUsd === 'number' && Number.isFinite(c.brlPorUsd) && c.brlPorUsd >= 0.5 && c.brlPorUsd <= 20
-    && typeof c.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.data) && !Number.isNaN(Date.parse(c.data))
+    && dataISOValida(c.data)
   return ok ? { brlPorUsd: c.brlPorUsd, data: c.data } : undefined
 }
 export function emReais(usd, cambio) {

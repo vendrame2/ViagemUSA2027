@@ -18,6 +18,7 @@ const descricao = computed(() => props.tempo.map(p => `${p.rotulo} ${fmtMin(p.mi
     </div>
     <p v-else class="ind-vazio">{{ vazio }}</p>
     <table v-if="tempo.length" class="ind-tabela">
+      <thead><tr><th>Parte do dia</th><th class="ind-num">Tempo</th><th class="ind-num">%</th></tr></thead>
       <tbody>
         <tr v-for="p in tempo" :key="p.k">
           <td><i class="ind-cor" :style="{ background: p.cor }"></i>{{ p.rotulo }}</td>

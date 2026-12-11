@@ -322,9 +322,13 @@ export function incluirEvento(eventoUid, dayIdx) {
   const dia = plan.days[dayIdx]
   if (!ev || !dia) return
   const k = posicaoPorHorario(dia, stats.value[dayIdx], ev.horario)
-  dia.stops.splice(k, 0, atividadeDoEvento(ev))
+  const s = atividadeDoEvento(ev)
+  dia.stops.splice(k, 0, s)
   ui.active = dayIdx
-  notify(`${ev.nome} → ${dia.date}${ev.horario ? ` (${ev.horario}, na ordem do dia)` : ' (no fim do dia)'}`)
+  notify(`${ev.nome} → ${dia.date}${ev.horario ? ` (${ev.horario}, na ordem do dia)` : ' (no fim do dia)'}`, { rotulo: 'Desfazer', fn: () => {
+    const p = localizarParada(s.uid)
+    if (p) plan.days[p.dayIdx].stops.splice(p.stopIdx, 1)
+  } })
 }
 // evento editado: as atividades ligadas a ele acompanham (no que não foi mudado à mão)
 export function atualizarAtividadesDoEvento(antigo, novo) {
@@ -437,6 +441,8 @@ export function tirarParada(dayIdx, stopIdx) {
 
 // Folga entre atividades do dia (min), escolhida numa lista; 0 tira o campo (comportamento de antes)
 export const FOLGAS = [0, 5, 10, 15, 20, 30]
+// opções da folga: as padrão mais o valor atual (um plano importado pode trazer, p. ex., 45)
+export const opcoesFolga = atual => [...new Set([...FOLGAS, Number(atual) || 0])].sort((a, b) => a - b)
 export function definirFolga(dia, valor) {
   const m = Number(valor)
   if (m > 0) dia.folga = m
@@ -489,9 +495,12 @@ function desfazerDuplicacao(origUid, copiaUid) {
 }
 
 export function removeDay(i) {
-  if (plan.days[i].stops.length && !confirm('Remover ' + plan.days[i].date + ' e suas paradas?')) return
-  plan.days.splice(i, 1)
+  const d = plan.days[i]
+  const nome = [d.date, d.title].filter(Boolean).join(' · ') || `Dia ${i + 1}`
+  if (d.stops.length && !confirm(`Remover ${nome} e suas paradas?`)) return
+  const [tirado] = plan.days.splice(i, 1)
   ui.active = plan.days.length ? Math.min(i, plan.days.length - 1) : 'all'
+  notify('Dia removido', { rotulo: 'Desfazer', fn: () => { plan.days.splice(Math.min(i, plan.days.length), 0, tirado); ui.active = Math.min(i, plan.days.length - 1) } })
 }
 
 // manterCuradoria: "Proposta inicial" troca só os dias; importar substitui tudo

@@ -130,6 +130,10 @@ button.primary:hover{background:#1d4ed8}
 .nota-txt{font-size:11.5px;color:#4b5563;margin-top:2px;font-style:italic}
 .x{border:none;background:none;color:var(--cinza-2);cursor:pointer;padding:0 2px;font-size:15px;line-height:1}
 .x:hover{color:var(--bad);background:none}
+.x.dup:hover{color:var(--accent)} /* duplicar não é ação perigosa */
+.ind-tabela th{font-size:12px;font-weight:600;color:var(--cinza-1);text-align:left;padding-bottom:2px}
+.ind-tabela th.ind-num{text-align:right}
+.selo-previsao{background:#fef3c7;color:#78350f}
 .ghost{opacity:.4;background:#dbeafe}
 
 /* mapa */

@@ -64,6 +64,11 @@ export function ligacoesDeIngresso(days, lancs) {
 export const ingressosLancados = (days, lancs) => new Set(ligacoesDeIngresso(days, lancs).keys())
 
 export const liquido = l => l.valor - (l.desconto || 0)
+// divide um valor em n partes de centavos inteiros que somam o total (100 ÷ 3 = 33,34 + 33,33 + 33,33)
+function partes(valor, n) {
+  const c = Math.round(valor * 100), base = Math.floor(c / n), resto = c - base * n
+  return Array.from({ length: n }, (_, i) => (base + (i < resto ? 1 : 0)) / 100)
+}
 function emDolar(l, cambio) {
   const v = liquido(l)
   if (l.moeda === 'USD') return { usd: v, brl: 0 }
@@ -115,7 +120,9 @@ export function totaisDeCustos({ days, lancamentos, custosAuto, grupo, cambio })
       // participantes que saíram do grupo não contam; sem nenhum válido, o lançamento é de todos
       const validos = (l.participantes || []).filter(u => porPessoa.has(u))
       const quem = validos.length ? validos : pessoas.map(p => p.uid)
-      for (const u of quem) somar(porPessoa.get(u), { usd: v.usd / quem.length, brl: v.brl / quem.length })
+      // partes iguais em centavos: o que sobra da divisão vai, um centavo cada, para as primeiras pessoas
+      const usd = partes(v.usd, quem.length), brl = partes(v.brl, quem.length)
+      quem.forEach((u, i) => somar(porPessoa.get(u), { usd: usd[i], brl: brl[i] }))
     }
   }
   const temValor = x => x.usd > 0 || x.brlSemCambio > 0

@@ -9,7 +9,9 @@ import { ICONE_MODO, ICONE_ATIVIDADE } from '../lib/icones.js'
 import { ehAtividade, nomeDaParada, numerosDoDia } from '../lib/atividades.js'
 import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
 import { dataISODoDia, rotuloData } from '../lib/datas.js'
-import { byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada, FOLGAS, definirFolga, duplicarDia } from '../store.js'
+import { plan, byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada, opcoesFolga, definirFolga, duplicarDia } from '../store.js'
+// atividade de um evento ainda em previsão: marcada na linha (a previsão nunca parece fato)
+const eventoEmPrevisao = s => Boolean(s.evento) && (plan.eventos || []).some(e => e.uid === s.evento && e.status === 'previsao')
 import { isMobile } from '../lib/useMobile.js'
 
 // Um dia como linha do tempo: hotel → paradas (com o trecho entre elas) → volta ao hotel.
@@ -48,14 +50,14 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
         <input v-if="!compacto" type="date" class="data-dia" :value="dataISODoDia(day.date)" aria-label="Data do dia" title="Escolher a data" @click.stop @change="trocarData($event.target.value)">
         <input v-if="!compacto" class="title" v-model="day.title" :title="day.title" placeholder="Tema do dia" aria-label="Tema do dia" @click.stop>
         <span v-else class="title-txt">{{ day.title }}</span>
-        <button v-if="!compacto" type="button" class="x" aria-label="Duplicar dia" title="Duplicar dia (cenário alternativo)" @click.stop="duplicarDia(index)"><Copy class="ic" /></button>
+        <button v-if="!compacto" type="button" class="x dup" aria-label="Duplicar dia" title="Duplicar dia (cenário alternativo)" @click.stop="duplicarDia(index)"><Copy class="ic" /></button>
         <button v-if="!compacto" type="button" class="x" aria-label="Remover dia" title="Remover dia" @click.stop="removeDay(index)"><Trash2 class="ic" /></button>
       </div>
       <div v-if="!compacto" class="ctl" @click.stop>
         saída <input type="time" v-model="day.start" aria-label="Saída do hotel">
         <label><input type="checkbox" v-model="day.back"> volta ao hotel</label>
         <label>folga <select :value="day.folga || 0" aria-label="Folga entre atividades (min)" title="Folga somada a cada troca de lugar" @change="definirFolga(day, $event.target.value)">
-          <option v-for="m in FOLGAS" :key="m" :value="m">{{ m }}</option>
+          <option v-for="m in opcoesFolga(day.folga)" :key="m" :value="m">{{ m }}</option>
         </select> min</label>
       </div>
       <div class="stats">
@@ -93,6 +95,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
                 <div class="t">
                   {{ nomeDaParada(element, byId) }}
                   <span v-if="element.atividade?.onde === 'hotel'" class="selo selo-hotel">no hotel</span>
+                  <span v-if="eventoEmPrevisao(element)" class="selo selo-previsao" title="Evento com datas previstas (edições anteriores)">previsão</span>
                   <CloudRain v-if="element.planoB?.chuva" class="ic pb-icone" role="img" aria-label="tem plano B para chuva" />
                   <Armchair v-if="element.planoB?.cansaco" class="ic pb-icone" role="img" aria-label="tem plano B para cansaço" />
                   <span v-if="element.prioridade" class="selo selo-prio" :class="'prio-' + element.prioridade">{{ element.prioridade }}</span>

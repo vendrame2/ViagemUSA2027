@@ -4,7 +4,7 @@
 import { uid } from '../data/proposta.js'
 import { criarAtividade, fixoValido, TIPO, TITULO_MAX, ENDERECO_MAX } from './atividades.js'
 import { toMin } from './calculos.js'
-import { dataISODoDia } from './datas.js'
+import { dataISODoDia, dataISOValida } from './datas.js'
 import { linkSeguro } from './reservas.js'
 
 export const STATUS_EVENTO = [{ k: 'confirmado', rotulo: 'Confirmado' }, { k: 'previsao', rotulo: 'Previsão (edições anteriores)' }, { k: 'cancelado', rotulo: 'Cancelado' }]
@@ -18,7 +18,7 @@ export const rotuloImpacto = k => IMPACTOS.find(i => i.k === k)?.rotulo || k
 export const ROTULO_LOTACAO = { baixo: 'baixa', medio: 'média', alto: 'alta' }
 export const textoImpacto = ev => [ev.lotacao && `lotação ${ROTULO_LOTACAO[ev.lotacao]}`, ev.mobilidade && `impacto ${rotuloImpacto(ev.mobilidade)} na mobilidade`].filter(Boolean).join(' · ')
 
-const isoValido = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'))
+const isoValido = dataISOValida
 const texto = (v, max) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : '')
 const cortado = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : '')
 
