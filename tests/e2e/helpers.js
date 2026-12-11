@@ -25,6 +25,9 @@ export async function redeLocal(page, { wiki = 'vazio', detalhes = DETALHES_VAZI
     contentType: 'application/json',
     body: wiki === 'fixture' ? fixture(r.request().url().includes('commons') ? 'wiki-commons.json' : 'wiki-wikipedia.json') : '{}',
   }))
+  // busca de endereço (Nominatim): nada encontrado, a não ser que o teste registre a sua rota
+  // (uma page.route registrada depois tem prioridade)
+  await page.route(/^https:\/\/nominatim\.openstreetmap\.org\//, r => r.fulfill({ contentType: 'application/json', body: '[]' }))
   // rotas a pé (OSRM): uma linha com um ponto no meio, para dar para ver que não é reta.
   // Como o servidor público real, recusa (429) pedidos simultâneos.
   let emVoo = 0
