@@ -55,3 +55,34 @@ test('dia vazio', () => {
   const vazio = { ...d, stops: [] }
   expect(progressoDoDia(vazio, dayStats(vazio, byId), {}, 600)).toMatchObject({ atual: null, proxima: null })
 })
+
+// ---------- horário fixo no modo Agora ----------
+// Times Square 30 min, Rockefeller 30 min fixo 10:30, almoço "aqui" 60 min fixo 12:00; saída 09:00, volta ao hotel.
+// Previsto: TS 560–590; RO chega 603 → espera 27 → 630–660; almoço chega 660 → espera 60 → 720–780; volta 798.
+const dFixo = {
+  date: '17/05 seg', start: '09:00', back: true, stops: [
+    { uid: 'f0', id: 'NYC-01-01', dur: 30, note: '', mode: 'auto' },
+    { uid: 'f1', id: 'NYC-01-02', dur: 30, note: '', mode: 'auto', fixo: '10:30' },
+    { uid: 'f2', atividade: { tipo: 'almoco', titulo: 'Almoço', onde: 'aqui' }, dur: 60, note: '', mode: 'auto', fixo: '12:00' },
+  ],
+}
+const stFixo = dayStats(dFixo, byId)
+
+test('sem marcações as paradas trazem a espera prevista', () => {
+  const r = progressoDoDia(dFixo, stFixo, {}, 500)
+  expect(r.paradas.map(p => [p.ini, p.espera, p.atraso])).toEqual([[560, 0, 0], [630, 27, 0], [720, 60, 0]])
+})
+
+test('Feito cedo: a próxima espera o horário fixo', () => {
+  const r = progressoDoDia(dFixo, stFixo, { f0: '09:40' }, 580)
+  expect(r.atual).toBe(1)
+  expect(r.paradas[1]).toMatchObject({ ini: 630, fim: 660, espera: 37, atraso: 0 })
+  expect(r.paradas[2]).toMatchObject({ ini: 720, espera: 60, atraso: 0 })
+  expect(r.voltaAjustada).toBe(798)
+})
+
+test('Feito tarde: atraso no horário fixo', () => {
+  const r = progressoDoDia(dFixo, stFixo, { f0: '10:25' }, 625)
+  expect(r.paradas[1]).toMatchObject({ ini: 638, fim: 668, atraso: 8, espera: 0 })
+  expect(r.paradas[2]).toMatchObject({ ini: 720, espera: 52, atraso: 0 })
+})

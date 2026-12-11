@@ -1,13 +1,15 @@
 // Modo "Agora": parada atual, próxima e horários ajustados ao que já foi feito.
 // Função pura: recebe o dia, o resumo do dia (dayStats), as marcações de "Feito"
 // ({ [stopUid]: 'HH:MM' }) e o horário atual em minutos desde 00:00.
-import { toMin } from './calculos.js'
+// O horário fixo de cada parada vale também no recálculo depois de um "Feito" (espera/atraso).
+import { toMin, aplicarFixo } from './calculos.js'
 
 export function progressoDoDia(day, st, feitos, agoraMin) {
   const n = day.stops.length
   const feita = day.stops.map(s => Boolean(feitos[s.uid]))
   const paradas = day.stops.map((s, i) => ({
     ini: st.inicios[i], fim: st.fins[i], iniPrevisto: st.inicios[i], fimPrevisto: st.fins[i], feita: feita[i],
+    espera: st.esperas[i], atraso: st.atrasos[i],
   }))
   const volta = fim => (day.back && n ? fim + st.backLeg.min : null)
   const vazio = { atual: null, proxima: null, atrasoMin: 0, paradas, voltaAjustada: n ? volta(st.fins[n - 1]) : null }
@@ -29,7 +31,9 @@ export function progressoDoDia(day, st, feitos, agoraMin) {
   for (let i = atual - 1; i >= 0; i--) if (feita[i]) { anteriorMarcada = i; break }
   const dur = i => day.stops[i].dur || 0
   const a = paradas[atual]
-  a.ini = anteriorMarcada >= 0 ? toMin(feitos[day.stops[anteriorMarcada].uid]) + st.legs[atual].min : a.iniPrevisto
+  // chegada recalculada a partir do "Feito" anterior, respeitando o horário fixo
+  const comFixo = (p, i, chegada) => Object.assign(p, aplicarFixo(chegada, day.stops[i].fixo))
+  if (anteriorMarcada >= 0) comFixo(a, atual, toMin(feitos[day.stops[anteriorMarcada].uid]) + st.legs[atual].min)
   a.fim = Math.max(a.ini + dur(atual), agoraMin)
   const atrasoMin = Math.max(0, agoraMin - a.fimPrevisto)
 
@@ -37,7 +41,7 @@ export function progressoDoDia(day, st, feitos, agoraMin) {
   for (let i = atual + 1; i < n; i++) {
     if (feita[i]) continue
     if (proxima === null) proxima = i
-    paradas[i].ini = fim + st.legs[i].min
+    comFixo(paradas[i], i, fim + st.legs[i].min)
     paradas[i].fim = paradas[i].ini + dur(i)
     fim = paradas[i].fim
   }
