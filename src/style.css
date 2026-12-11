@@ -489,3 +489,4 @@ button.primary:hover{background:#1d4ed8}
 .versao-txt{flex:1;min-width:0}
 .versao-resumo{color:var(--cinza-1);font-size:12px;margin-top:2px}
 @media (max-width:768px){ .versao button{min-height:44px} }
+@media (max-width:768px){ .toast button{min-height:44px;padding:0 8px} }

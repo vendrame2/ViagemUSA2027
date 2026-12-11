@@ -31,6 +31,8 @@ test('importar mostra a comparação e avisa a perda de avaliações', async ({ 
   test.skip(isMobile, 'importação coberta no PC')
   await abrirApp(page)
   await gravar(page, { curadoria: CURADORIA })
+  // plano já editado (deixa de ser a proposta inicial): perder paradas passa a contar
+  await page.locator('.day').first().locator('.stop').first().getByRole('button', { name: 'Tirar do dia' }).click()
   await escolherArquivo(page, testInfo, { version: 1, days: [], exported: '2026-12-01T10:00:00Z' })
   await expect(linha(page, 'Avaliações').locator('td').nth(1)).toHaveText('2')
   await expect(linha(page, 'Avaliações').locator('td').nth(2)).toContainText('0')
@@ -153,4 +155,36 @@ test('sem cópias mostra a explicação', async ({ page, isMobile }) => {
   await abrirApp(page)
   const lista = await abrirVersoes(page, isMobile)
   await expect(lista).toContainText('Nenhuma cópia ainda. Elas são criadas antes de importar, usar a proposta inicial, limpar ou restaurar.')
+})
+
+// ---------- correções da revisão ----------
+test('JSON no formato errado (days com null) mostra o alerta e não cria cópia', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'importação coberta no PC')
+  const mensagens = []
+  page.on('dialog', d => { mensagens.push(d.message()); d.accept() })
+  await abrirApp(page)
+  await page.getByRole('button', { name: 'Importar' }).click()
+  await page.locator('.modal textarea').fill('{"days":[null]}')
+  await expect(page.locator('.modal')).toBeVisible()
+  await importar(page)
+  await expect.poll(() => mensagens.some(m => m.includes('JSON inválido'))).toBe(true)
+  await expect(page.locator('.modal')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('nyc2027-versoes-v1'))).toBeNull()
+})
+
+test('primeira importação sobre a proposta intacta não acusa perda de paradas', async ({ page, isMobile }, testInfo) => {
+  test.skip(isMobile, 'importação coberta no PC')
+  await abrirApp(page)
+  await escolherArquivo(page, testInfo, { version: 1, days: [] })
+  await expect(page.locator('.modal')).toContainText('O plano atual ainda é a proposta inicial')
+  await expect(page.locator('table.comparacao tr.perde')).toHaveCount(0)
+})
+
+test('Desfazer no celular tem alvo de toque de 44 px', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'alvo de toque do celular')
+  page.on('dialog', d => d.accept())
+  await abrirApp(page)
+  await limpar(page, isMobile)
+  const caixa = await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).boundingBox()
+  expect(caixa.height).toBeGreaterThanOrEqual(44)
 })

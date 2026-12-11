@@ -66,11 +66,15 @@ export const dataHora = iso => {
 export function restaurarVersao(i) {
   const v = versoes.value[i]
   if (!v) return
-  const escolhido = JSON.parse(JSON.stringify(v.plano))
+  let escolhido
+  try { escolhido = normalizarPlano(JSON.parse(JSON.stringify(v.plano)), byId) } catch {
+    notify('Esta cópia está danificada e não pode ser restaurada')
+    return
+  }
   if (!confirm(`Restaurar a versão de ${dataHora(v.em)}? O plano atual vira uma cópia.`)) return
   const copia = prepararTroca('antes de restaurar')
   if (!copia) return
-  restaurarPlano(escolhido)
+  replacePlan(escolhido, { keepActive: true })
   ui.showVersoes = false
   avisoComDesfazer('Versão restaurada', copia)
 }
@@ -366,25 +370,35 @@ export function irParaProximoNaoAvaliado(atualId) {
 // Lança erro se o texto não for um plano válido
 // Devolve false se a pessoa cancelou (sem espaço para a cópia)
 export function importPlan(txt) {
-  const p = lerPlanoTexto(txt)
-  if (!p) throw new Error('formato')
+  const lido = lerPlanoTexto(txt)
+  if (!lido) throw new Error('formato')
+  // só depois de validado e normalizado: a cópia e a marca de edição não podem sair de um arquivo ruim
   const copia = prepararTroca('antes de importar')
   if (!copia) return false
-  editadoForcado = Number.isNaN(Date.parse(p.exported)) ? null : p.exported
-  replacePlan(normalizarPlano(p, byId))
+  editadoForcado = Number.isNaN(Date.parse(lido.bruto.exported)) ? null : lido.bruto.exported
+  replacePlan(lido.plano)
   avisoComDesfazer('Plano importado', copia)
   return true
 }
+// { bruto, plano normalizado } ou null — JSON inválido ou no formato errado (ex.: days com null)
 function lerPlanoTexto(txt) {
-  try { const p = JSON.parse(txt); return p && Array.isArray(p.days) ? p : null } catch { return null }
+  try {
+    const p = JSON.parse(txt)
+    return p && Array.isArray(p.days) ? { bruto: p, plano: normalizarPlano(p, byId) } : null
+  } catch { return null }
 }
 // Comparação Atual × Arquivo para o modal de importação; null se o texto não é um plano
 export function comparacaoImportacao(txt) {
-  const p = lerPlanoTexto(txt)
-  if (!p) return null
+  const lido = lerPlanoTexto(txt)
+  if (!lido) return null
   let editadoEm = null
   try { editadoEm = localStorage.getItem(CHAVE_EDITADO) } catch { /* sem registro */ }
-  return { linhas: compararPlanos(plan, normalizarPlano(p, byId)), maisAntigo: maisAntigo(p.exported, editadoEm), editadoEm }
+  // plano ainda igual à proposta inicial: perder as paradas e notas dela não é perda de trabalho
+  const inicial = ehProposta(plan, proposal())
+  const notaPropria = Object.values(plan.curadoria).some(e => e.nota)
+  const linhas = compararPlanos(plan, lido.plano).map(l =>
+    inicial && (l.campo === 'paradas' || (l.campo === 'notas' && !notaPropria)) ? { ...l, perde: false } : l)
+  return { linhas, inicial, maisAntigo: maisAntigo(lido.bruto.exported, editadoEm), editadoEm }
 }
 
 // ---------- sync futuro (no-op com o adaptador local) ----------

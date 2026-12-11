@@ -31,6 +31,7 @@ function onFile(e) { const f = e.target.files[0]; if (f) f.text().then(t => { te
             </tr>
           </tbody>
         </table>
+        <p v-if="comparacao.inicial" class="nota-copia">O plano atual ainda é a proposta inicial, sem alterações.</p>
         <p v-if="comparacao.maisAntigo" class="aviso-antigo">⚠ Arquivo mais antigo que a última alteração deste plano ({{ diaMes(comparacao.editadoEm) }})</p>
         <p class="nota-copia">Uma cópia do plano atual fica em Versões anteriores.</p>
       </template>
