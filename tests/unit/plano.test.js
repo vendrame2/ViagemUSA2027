@@ -207,3 +207,8 @@ test('grupo no plano: válido fica, vazio some', () => {
   expect(normalizarPlano({ days: [], grupo: { pessoas: [{ uid: 'a', faixa: 'adulto' }] } }, byId).grupo.pessoas).toHaveLength(1)
   expect('grupo' in normalizarPlano({ days: [], grupo: { pessoas: [] } }, byId)).toBe(false)
 })
+
+test('câmbio no plano: válido fica, inválido some', () => {
+  expect(normalizarPlano({ days: [], cambio: { brlPorUsd: 5.4, data: '2026-12-11' } }, byId).cambio).toEqual({ brlPorUsd: 5.4, data: '2026-12-11' })
+  expect('cambio' in normalizarPlano({ days: [], cambio: { brlPorUsd: 0 } }, byId)).toBe(false)
+})

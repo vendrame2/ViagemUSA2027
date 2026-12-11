@@ -9,6 +9,7 @@ import { prioridadeValida } from './prioridade.js'
 import { normalizarPlanoB, normalizarDurPlanoB } from './planoB.js'
 import { normalizarLimites } from './calculos.js'
 import { normalizarGrupo } from './grupo.js'
+import { normalizarCambio } from './custos.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
 // O id do catálogo vence: uma parada com id válido é local e perde o campo atividade.
@@ -71,6 +72,10 @@ export function normalizarPlano(p, byId) {
   const grupo = normalizarGrupo(p.grupo)
   if (grupo) plano.grupo = grupo
   else delete plano.grupo
+  // câmbio US$→R$ informado pela família (com a data)
+  const cambio = normalizarCambio(p.cambio)
+  if (cambio) plano.cambio = cambio
+  else delete plano.cambio
   // alertas dispensados pela família: chaves de texto, sem repetidas, no máximo 500
   if (Array.isArray(p.alertasDispensados)) plano.alertasDispensados = [...new Set(p.alertasDispensados.filter(k => typeof k === 'string' && k))].slice(0, 500)
   else delete plano.alertasDispensados

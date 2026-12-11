@@ -400,6 +400,8 @@ function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
     else delete plan.alertasDispensados
     if (p.grupo) plan.grupo = p.grupo
     else delete plan.grupo
+    if (p.cambio) plan.cambio = p.cambio
+    else delete plan.cambio
   }
   if (!keepActive) ui.active = 0
   else if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length ? plan.days.length - 1 : 'all'
