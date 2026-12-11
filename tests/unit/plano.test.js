@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
 import fixture from '../fixtures/plano-exemplo.json'
 import catalogo from '../../src/data/locais.json'
-import { normalizarPlano, ehProposta } from '../../src/lib/plano.js'
+import { normalizarPlano, ehProposta, copiaDoDia } from '../../src/lib/plano.js'
 import referencia from '../fixtures/proposta-referencia.json'
 
 const byId = Object.fromEntries(catalogo.items.map(i => [i.id, i]))
@@ -137,4 +137,40 @@ test('folga válida fica, inválida some', () => {
   const outra = structuredClone(base)
   outra.days[1].folga = 10
   expect(ehProposta(outra, base)).toBe(false)
+})
+
+// ---------- duplicar dia (#7) ----------
+const diaCheio = () => ({
+  ...structuredClone(referencia.days[1]), folga: 10,
+  stops: [
+    ...structuredClone(referencia.days[1].stops).map((s, i) => (i === 1 ? { ...s, fixo: '10:30', prioridade: 'opcional' } : s)),
+    { uid: 'atx', atividade: { tipo: 'almoco', titulo: 'Almoço', onde: 'local', pos: { lat: 40.7536, lng: -73.9832 }, endereco: '205 E Houston St' }, dur: 60, note: '', mode: 'auto' },
+  ],
+})
+const semUids = d => ({ ...d, uid: '', title: '', stops: d.stops.map(s => ({ ...s, uid: '' })) })
+
+test('uids novos', () => {
+  const d = diaCheio(), c = copiaDoDia(d)
+  expect(c.uid).not.toBe(d.uid)
+  const todos = [d.uid, ...d.stops.map(s => s.uid), c.uid, ...c.stops.map(s => s.uid)]
+  expect(new Set(todos).size).toBe(todos.length)
+})
+
+test('cópia independente (profunda)', () => {
+  const d = diaCheio(), antes = structuredClone(d), c = copiaDoDia(d)
+  c.stops[0].dur = 999
+  c.stops[1].fixo = '12:00'
+  c.stops.at(-1).atividade.pos.lat = 40.8
+  c.stops.splice(2, 1)
+  expect(d).toEqual(antes)
+})
+
+test('título da cópia', () => {
+  expect(copiaDoDia({ ...diaCheio(), title: 'Rockefeller e Top of the Rock' }).title).toBe('Rockefeller e Top of the Rock (cópia)')
+  expect(copiaDoDia({ ...diaCheio(), title: '' }).title).toBe('Cópia')
+})
+
+test('copia o resto do dia', () => {
+  const d = diaCheio()
+  expect(semUids(copiaDoDia(d))).toEqual(semUids(d))
 })

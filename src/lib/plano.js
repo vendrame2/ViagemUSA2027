@@ -61,3 +61,13 @@ export function ehProposta(plano, proposta) {
       s.dur, s.note || '', s.mode || 'auto', s.fixo || '', s.prioridade || ''])]))
   return essencia(plano) === essencia(proposta)
 }
+
+// Cópia independente de um dia (cenário alternativo): tudo igual, com uids novos para o dia e as
+// paradas — as marcações de "Feito" ficam só no original — e o título marcado como cópia.
+export function copiaDoDia(day) {
+  const c = JSON.parse(JSON.stringify(day))
+  c.uid = uid()
+  c.stops.forEach(s => { s.uid = uid() })
+  c.title = day.title ? `${day.title} (cópia)` : 'Cópia'
+  return c
+}
