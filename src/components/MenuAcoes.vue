@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { Ellipsis, Download, Upload, Printer, RotateCcw, Trash2, Pencil, History, Copy } from 'lucide-vue-next'
+import { Ellipsis, Download, Upload, Printer, RotateCcw, Trash2, Pencil, History, Copy, BarChart3 } from 'lucide-vue-next'
 import { ui, exportJson, resetPlan, clearPlan, duplicarDia } from '../store.js'
 
 // Menu "⋯" do celular: ações gerais do plano (e "Editar dia" quando há um dia aberto)
@@ -18,6 +18,7 @@ const imprimir = () => { ui.imprimir = true }
       <div class="menu-lista" role="menu">
         <button v-if="props.editarDia !== null" type="button" @click="act(() => ui.editarDia = props.editarDia)"><Pencil class="ic" aria-hidden="true" />Editar dia</button>
         <button v-if="props.editarDia !== null" type="button" @click="act(() => duplicarDia(props.editarDia))"><Copy class="ic" aria-hidden="true" />Duplicar dia</button>
+        <button v-if="props.editarDia !== null" type="button" @click="act(() => ui.indicadoresDia = props.editarDia)"><BarChart3 class="ic" aria-hidden="true" />Indicadores do dia</button>
         <button type="button" @click="act(exportJson)"><Download class="ic" aria-hidden="true" />Exportar</button>
         <button type="button" @click="act(() => ui.showImport = true)"><Upload class="ic" aria-hidden="true" />Importar</button>
         <button type="button" @click="act(imprimir)"><Printer class="ic" aria-hidden="true" />Imprimir</button>

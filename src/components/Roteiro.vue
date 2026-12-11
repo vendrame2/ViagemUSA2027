@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { ChevronLeft } from 'lucide-vue-next'
+import { ChevronLeft, BarChart3 } from 'lucide-vue-next'
 import Mapa from './Mapa.vue'
 import FolhaDeslizante from './FolhaDeslizante.vue'
 import SeletorDia from './SeletorDia.vue'
@@ -54,6 +54,7 @@ const voltar = computed(() => {
             <span>{{ dia.start }}<template v-if="fimDia"> → {{ fimDia }}</template></span>
             <span>{{ fmtKm(st.walkKm) }} a pé</span>
             <span v-if="st.level.label" class="esf" :class="NIVEL[st.level.cls]">{{ st.level.label }}</span>
+            <button type="button" class="ind-abrir" aria-label="Indicadores do dia" @click="ui.indicadoresDia = ui.active"><BarChart3 class="ic" /></button>
           </div>
         </div>
         <div v-else class="folha-cab"><div class="folha-titulo"><b>Todos os dias</b></div></div>

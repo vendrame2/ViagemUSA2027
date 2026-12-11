@@ -1,0 +1,123 @@
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { X } from 'lucide-vue-next'
+import { indicadoresDoDia } from '../lib/indicadores.js'
+import { carregarDetalhes } from '../lib/detalhes.js'
+import { fmtKm, fmtMin } from '../lib/calculos.js'
+import { plan, byId, stats, ui } from '../store.js'
+
+// Painel "Indicadores" de um dia: números com a origem, distribuição do tempo, ambiente e esforço
+// explicado. Detalhes turísticos baixados sob demanda (como na ficha); sem eles, "indisponível".
+const dia = computed(() => (ui.indicadoresDia !== null ? plan.days[ui.indicadoresDia] : null))
+const fechar = () => { ui.indicadoresDia = null }
+
+const detalhes = ref(undefined) // undefined = carregando · null = indisponível · objeto = locais
+watch(dia, async d => {
+  if (!d || detalhes.value) return
+  detalhes.value = undefined
+  const r = await carregarDetalhes()
+  detalhes.value = r ? r.locais : null
+}, { immediate: true })
+
+const ind = computed(() => dia.value && indicadoresDoDia(dia.value, stats.value[ui.indicadoresDia], byId, detalhes.value || null))
+const carregando = computed(() => detalhes.value === undefined)
+const tempoOuTraco = m => (m ? fmtMin(m) : '—')
+const pontos = x => (Math.round(x * 10) / 10).toString().replace('.', ',')
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
+
+const tiles = computed(() => {
+  const i = ind.value
+  const reservas = carregando.value ? { valor: '…', fonte: 'carregando detalhes' }
+    : !i.reservas ? { valor: '—', fonte: 'indisponível (sem os detalhes turísticos)' }
+      : { valor: plural(i.reservas.obrigatoria, 'obrigatória', 'obrigatórias'),
+        fonte: (i.reservas.recomendada ? `${plural(i.reservas.recomendada, 'recomendada', 'recomendadas')} · ` : '')
+          + (i.reservas.semInfo ? `parcial: ${plural(i.reservas.semInfo, 'local sem informação', 'locais sem informação')}` : 'detalhes turísticos') }
+  return [
+    { rotulo: 'Caminhada', valor: fmtKm(i.caminhadaKm), fonte: 'estimado (linha reta × 1,3)' },
+    { rotulo: 'Tempo total', valor: tempoOuTraco(i.totalMin), fonte: 'da saída ao fim' },
+    { rotulo: 'Fim previsto', valor: i.fim ? '~' + i.fim : '—', fonte: dia.value.back ? 'com a volta ao hotel' : 'última parada' },
+    { rotulo: 'Atrações', valor: String(i.atracoes), fonte: 'locais do catálogo' },
+    { rotulo: 'Atividades', valor: String(i.atividades), fonte: 'refeições, descanso…' },
+    { rotulo: 'Deslocamentos', valor: tempoOuTraco(i.deslocamentoMin), fonte: 'estimado por trecho' },
+    { rotulo: 'Descanso', valor: tempoOuTraco(i.descansoMin), fonte: 'atividades de descanso' },
+    { rotulo: 'Reservas', ...reservas },
+    { rotulo: 'Custo familiar', valor: '—', fonte: 'indisponível: custos ainda não cadastrados' },
+  ]
+})
+
+// texto dentro da parte: branco, quase preto na amarela (guia de visualização)
+const tinta = cor => (cor === '#f2a600' ? '#0b0b0b' : '#ffffff')
+const descricaoBarra = computed(() => ind.value.tempo.map(p => `${p.rotulo} ${fmtMin(p.min)} (${p.pct}%)`).join(', '))
+
+// medidor de 5 blocos: leve 1–2, moderado 3–4, pesado 5
+const blocos = computed(() => {
+  const t = ind.value.esforco.total
+  if (!dia.value.stops.length) return 0
+  return t <= 2.5 ? 1 : t <= 5 ? 2 : t <= 7 ? 3 : t <= 9 ? 4 : 5
+})
+const nivel = computed(() => stats.value[ui.indicadoresDia]?.level || { label: '', cls: '' })
+const NIVEL = { '': 'esf-leve', warn: 'esf-mod', bad: 'esf-pes' }
+const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
+</script>
+
+<template>
+  <div class="modal" v-if="dia && ind" @click.self="fechar">
+    <div class="box indicadores" role="dialog" :aria-label="'Indicadores · ' + dia.date">
+      <div class="phhead">
+        <h3>Indicadores · {{ dia.date }}</h3>
+        <button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button>
+      </div>
+      <p v-if="dia.title" class="ind-tema">{{ dia.title }}</p>
+
+      <div class="ind-tiles">
+        <div v-for="t in tiles" :key="t.rotulo" class="ind-tile">
+          <span class="ind-rot">{{ t.rotulo }}</span>
+          <b class="ind-val">{{ t.valor }}</b>
+          <small class="ind-fonte">{{ t.fonte }}</small>
+        </div>
+      </div>
+
+      <section class="ind-secao">
+        <h4>Distribuição do tempo</h4>
+        <div v-if="ind.tempo.length" class="ind-barra" role="img" :aria-label="'Distribuição do tempo: ' + descricaoBarra">
+          <span v-for="p in ind.tempo" :key="p.k" class="ind-parte" :style="{ flexGrow: p.min, background: p.cor, color: tinta(p.cor) }"
+            :title="`${p.rotulo}: ${fmtMin(p.min)} (${p.pct}%)`">{{ p.pct >= 9 ? p.pct + '%' : '' }}</span>
+        </div>
+        <p v-else class="ind-vazio">Nenhuma parada neste dia.</p>
+        <table v-if="ind.tempo.length" class="ind-tabela">
+          <tbody>
+            <tr v-for="p in ind.tempo" :key="p.k">
+              <td><i class="ind-cor" :style="{ background: p.cor }"></i>{{ p.rotulo }}</td>
+              <td class="ind-min">{{ fmtMin(p.min) }}</td>
+              <td class="ind-pct">{{ p.pct }}%</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="ind-secao">
+        <h4>Ambiente</h4>
+        <p v-if="carregando">Carregando os detalhes turísticos…</p>
+        <p v-else-if="!ind.ambiente">Ambiente indisponível (sem os detalhes turísticos).</p>
+        <p v-else>{{ ind.ambiente.externo }} externos · {{ ind.ambiente.interno }} internos · {{ ind.ambiente.misto }} mistos<template v-if="ind.ambiente.semInfo"> · {{ ind.ambiente.semInfo }} sem informação</template>
+          <small class="ind-fonte"> — detalhes turísticos (estimado)</small></p>
+      </section>
+
+      <section class="ind-secao">
+        <h4>Esforço físico <span v-if="nivel.label" class="esf" :class="NIVEL[nivel.cls]">{{ nivel.label }}</span></h4>
+        <div class="ind-medidor" role="img" :aria-label="`Esforço ${nivel.label || 'sem paradas'}: ${blocos} de 5`">
+          <i v-for="n in 5" :key="n" :style="{ background: n <= blocos ? COR_NIVEL[nivel.cls] : null }"></i>
+        </div>
+        <ul class="ind-explica">
+          <li>Atrações: {{ pontos(ind.esforco.atracoes) }} pontos (esforço do catálogo: baixo 1, moderado 2, alto 3)</li>
+          <li>Caminhada: {{ fmtKm(ind.caminhadaKm) }} × 1,5 = {{ pontos(ind.esforco.caminhada) }} pontos</li>
+          <li>Tempo ativo: {{ tempoOuTraco(ind.ativoMin) }}<template v-if="ind.esforco.tempo"> — acima de 9 h, +2 pontos</template><template v-else> (só soma acima de 9 h)</template></li>
+          <li><b>Total: {{ pontos(ind.esforco.total) }} pontos</b> — leve até 5, moderado até 9, pesado acima</li>
+          <li v-if="ind.fatores">Nos detalhes turísticos: escadas em {{ ind.fatores.escadas }}, subida íngreme em {{ ind.fatores.ingreme }} e muito tempo em pé em {{ ind.fatores.emPeAlto }} {{ ind.fatores.emPeAlto === 1 ? 'local' : 'locais' }} (informativo, não soma pontos)</li>
+          <li v-else-if="!carregando">Fatores dos locais (escadas, subidas, tempo em pé): indisponível.</li>
+        </ul>
+        <p class="ind-nota">Estimativa para planejar o dia, não avaliação médica.</p>
+      </section>
+    </div>
+  </div>
+</template>

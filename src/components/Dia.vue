@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import draggable from 'vuedraggable'
-import { BedDouble, Clock, Footprints, Trash2, Check, Lock, Plus, Copy, CloudRain, Armchair } from 'lucide-vue-next'
+import { BedDouble, Clock, Footprints, Trash2, Check, Lock, Plus, Copy, CloudRain, Armchair, BarChart3 } from 'lucide-vue-next'
 import Marcas from './Marcas.vue'
 import CartaoAgora from './CartaoAgora.vue'
 import { ICONE_MODO, ICONE_ATIVIDADE } from '../lib/icones.js'
@@ -62,6 +62,8 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
         <span><Footprints class="ic" aria-hidden="true" />{{ fmtKm(st.walkKm) }}</span>
         <span>{{ fmtMin(st.totalMin) }}</span>
         <span v-if="st.level.label" class="esf" :class="NIVEL[st.level.cls]">{{ st.level.label }}</span>
+        <!-- no celular ("Todos", compacto) o painel abre pelo topo da folha e pelo menu -->
+        <button v-if="!compacto" type="button" class="ind-abrir" aria-label="Indicadores do dia" title="Indicadores do dia" @click.stop="ui.indicadoresDia = index"><BarChart3 class="ic" /></button>
       </div>
       <textarea v-if="!compacto" v-model="day.note" placeholder="Observações do dia (refeições, reservas, plano B…)" aria-label="Observações do dia" @click.stop rows="1"></textarea>
     </div>

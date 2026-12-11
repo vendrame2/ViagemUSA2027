@@ -608,3 +608,38 @@ button.primary:hover{background:#1d4ed8}
   .pb-topo>button,.pb-acoes button,.pb-escolha li button{min-height:44px;min-width:44px;font-size:13px}
   .pb-escolha input{font-size:16px;min-height:44px}
 }
+
+/* ---------- indicadores do dia (#8) ---------- */
+.ind-abrir{border:none;background:transparent;padding:2px;color:var(--cinza-1);display:inline-flex;align-items:center;justify-content:center;border-radius:6px;margin-left:auto}
+.ind-abrir:hover{color:var(--tinta);background:var(--cinza-4)}
+.ind-abrir .ic{width:15px;height:15px}
+.indicadores{max-width:560px;max-height:calc(100dvh - 40px);overflow:auto}
+.ind-tema{margin:-4px 0 8px;font-weight:650;color:var(--tinta)}
+.ind-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;padding-bottom:12px;border-bottom:1px solid var(--cinza-3)}
+.ind-tile{display:flex;flex-direction:column;min-width:0}
+.ind-rot{font-size:12px;color:var(--cinza-1)}
+.ind-val{font-size:20px;font-weight:650;color:var(--tinta);line-height:1.25}
+.ind-fonte{font-size:11.5px;color:var(--cinza-1)}
+.ind-secao{padding:12px 0;border-bottom:1px solid var(--cinza-3)}
+.ind-secao:last-child{border-bottom:none}
+.ind-secao h4{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px;color:var(--tinta)}
+.ind-secao p{margin:0;font-size:13px;color:#374151}
+.ind-barra{display:flex;gap:2px;height:28px}
+.ind-parte{display:flex;align-items:center;padding-left:6px;border-radius:4px;font-size:12px;font-weight:600;min-width:2px;white-space:nowrap;overflow:visible}
+.ind-tabela{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;color:var(--tinta)}
+.ind-tabela td{padding:3px 0;border-bottom:1px solid var(--cinza-4)}
+.ind-tabela .ind-min,.ind-tabela .ind-pct{text-align:right;font-variant-numeric:tabular-nums;width:72px}
+.ind-cor{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.ind-medidor{display:flex;gap:4px;margin-bottom:8px}
+.ind-medidor i{flex:1;height:8px;border-radius:99px;background:var(--cinza-3)}
+.ind-explica{margin:0;padding-left:18px;font-size:13px;color:#374151;display:flex;flex-direction:column;gap:3px}
+.ind-nota{margin-top:8px!important;font-size:12px!important;color:var(--cinza-1)!important}
+.ind-vazio{color:var(--cinza-1)!important}
+@media (max-width:768px){
+  .ind-tiles{grid-template-columns:repeat(2,1fr)}
+  .ind-abrir{min-width:44px;min-height:44px}
+  .ind-abrir .ic{width:18px;height:18px}
+  .ind-fonte,.ind-rot,.ind-parte{font-size:12px}
+  .modal .box.indicadores{width:100%;max-width:none}
+  .modal .phhead .x{min-width:44px;min-height:44px;justify-content:center} /* fechar dos modais com 44 px */
+}
