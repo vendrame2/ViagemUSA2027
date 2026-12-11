@@ -33,7 +33,7 @@ const numeros = computed(() => plan.days.map(d => numerosDoDia(d.stops)))
             <span class="imp-num"><component :is="ICONE_ATIVIDADE[s.atividade.tipo]" v-if="ehAtividade(s)" class="ic" aria-hidden="true" /><template v-else>{{ numeros[i][k] }}</template></span>
             <span class="imp-hora">{{ hhmm(stats[i].inicios[k]) }}–{{ hhmm(stats[i].fins[k]) }}</span>
             <b>{{ nomeDaParada(s, byId) }}</b> <span class="imp-dur">({{ s.dur || 0 }} min)</span>
-            <span v-if="s.prioridade" class="imp-prio"> · {{ s.prioridade }}</span>
+            <span v-if="s.prioridade" class="imp-prio"> · {{ s.prioridade }} no dia</span>
             <span v-if="s.atividade?.onde === 'hotel'"> · no hotel</span>
             <span v-if="temPosicao(s) && s.atividade.endereco" class="imp-endereco"> · {{ s.atividade.endereco }}</span>
             <span v-if="s.fixo"> · horário fixo {{ s.fixo }}</span>

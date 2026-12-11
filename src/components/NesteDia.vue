@@ -8,8 +8,8 @@ import { PRIORIDADES } from '../lib/prioridade.js'
 import { fmtKm } from '../lib/calculos.js'
 import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe } from '../store.js'
 
-// Seção "Neste dia" da ficha (e do painel da atividade): horário, horário fixo, duração, como chegar,
-// nota, mover e tirar
+// Seção "Neste dia" da ficha (e do painel da atividade): horário, horário fixo, prioridade no dia,
+// duração, como chegar, nota, mover e tirar
 const props = defineProps({ stopUid: { type: String, required: true } })
 const pos = computed(() => localizarParada(props.stopUid))
 const stop = computed(() => pos.value && plan.days[pos.value.dayIdx].stops[pos.value.stopIdx])
@@ -73,9 +73,10 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
         <button v-if="stop.fixo" type="button" class="tirar-fixo" aria-label="Tirar horário fixo" title="Tirar horário fixo" @click="definirFixo('')"><X class="ic" /></button>
       </span>
     </div>
-    <div class="row">
-      <span>Prioridade</span>
-      <span class="v prio-botoes">
+    <!-- "no dia": não confundir com a marca "Prioridade" (⭐) do catálogo, que é do local -->
+    <div class="row prio-linha">
+      <span id="prio-rotulo">Prioridade no dia</span>
+      <span class="prio-botoes" role="group" aria-labelledby="prio-rotulo">
         <button v-for="p in PRIORIDADES" :key="p.k" type="button" class="prio-btn" :class="'prio-' + p.k"
           :aria-pressed="stop.prioridade === p.k" @click="marcarPrioridade(p.k)">{{ p.rotulo }}</button>
       </span>
