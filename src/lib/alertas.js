@@ -51,6 +51,9 @@ function textoRestricao(r) {
   return partes.join('; ')
 }
 
+// local de gastronomia ou mercado (detalhes turísticos) também conta como refeição
+const ehLocalDeComer = (s, detalhes) => ['gastronomia', 'mercado'].includes(detalhes?.[s.id]?.categoria)
+
 export function alertasDaViagem(days, stats, byId, detalhes, hojeISO) {
   const L = LIMITES_ALERTA
   const vistos = new Map() // local → data do primeiro dia em que aparece
@@ -63,6 +66,7 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO) {
     if (!day.stops.length) return lista
     const semana = diaDaSemana(day)
     const noDia = new Set()
+    const jaAvaliado = new Set() // regras do local (reserva, restrição, informação antiga): uma vez por local no dia
 
     day.stops.forEach((s, k) => {
       if (st.atrasos[k] > 0) add('fixo', 'conflito', 'Conflito de horário', `${nome(s)}: chega ${st.atrasos[k]} min depois do horário fixo (${s.fixo}).`, 'roteiro', s, k)
@@ -70,13 +74,17 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO) {
         // origem: a última parada com posição antes desta (ou o hotel)
         let j = k - 1
         while (j >= 0 && ehAtividade(day.stops[j]) && !temPosicao(day.stops[j])) j--
-        const de = j >= 0 ? nome(day.stops[j]) : 'o hotel'
-        add('sequencia', 'verificar', 'Rever sequência', `Trecho de ${st.legs[k].min} min de ${de} até ${nome(s)}.`, 'roteiro (estimado)', s, k)
+        const de = j >= 0 ? `de ${nome(day.stops[j])}` : 'do hotel'
+        add('sequencia', 'verificar', 'Rever sequência', `Trecho de ${st.legs[k].min} min ${de} até ${nome(s)}.`, 'roteiro (estimado)', s, k)
       }
       if (ehAtividade(s)) return
 
-      if (noDia.has(s.id)) add('duplicado', 'verificar', 'Verificar duplicação', `${nome(s)} aparece mais de uma vez neste dia.`, 'roteiro', s, k)
-      else if (vistos.has(s.id)) add('duplicado', 'verificar', 'Verificar duplicação', `${nome(s)} já está em ${vistos.get(s.id)}.`, 'roteiro', s, k)
+      // repetição logo em seguida é âncora proposital (a proposta repete o local de propósito);
+      // dia com a mesma data é cenário alternativo (cópia do dia), não duplicação
+      const anterior = day.stops[k - 1]
+      if (noDia.has(s.id)) { if (anterior?.id !== s.id) add('duplicado', 'verificar', 'Verificar duplicação', `${nome(s)} aparece mais de uma vez neste dia.`, 'roteiro', s, k) }
+      else if (vistos.has(s.id) && (vistos.get(s.id) !== day.date || !day.date))
+        add('duplicado', 'verificar', 'Verificar duplicação', `${nome(s)} já está em ${vistos.get(s.id) || 'outro dia'}.`, 'roteiro', s, k)
       noDia.add(s.id)
 
       if (!detalhes) return
@@ -91,6 +99,8 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO) {
             `${nome(s)}: visita ${hhmm(st.inicios[k])}–${hhmm(st.fins[k])}; aberto ${intervalos.join(', ')} ${NOME_DIA[semana]}.`, 'detalhes turísticos', s, k)
         }
       }
+      if (jaAvaliado.has(s.id)) return
+      jaAvaliado.add(s.id)
       if (valor(r, 'reserva')?.tipo === 'obrigatoria') add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', s, k)
       const rest = valor(r, 'restricoes')
       if (rest && textoRestricao(rest)) add('restricao', 'verificar', 'Restrição de idade ou altura', `${nome(s)}: ${textoRestricao(rest)}`, 'detalhes turísticos', s, k)
@@ -98,22 +108,26 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO) {
         add('antigo', 'verificar', 'Informações antigas', `${nome(s)}: detalhes verificados em ${dataBR(r.verificado_em)}.`, 'detalhes turísticos', s, k)
     })
     for (const id of noDia) if (!vistos.has(id)) vistos.set(id, day.date)
+    // dia anterior para a fadiga: o mais próximo com outra data (pula cópias do mesmo dia)
+    let ant = i - 1
+    while (ant >= 0 && (days[ant].date === day.date && day.date)) ant--
 
     if (st.walkKm > L.caminhadaKm) add('caminhada', 'atencao', 'Muita caminhada', `${fmtKm(st.walkKm)} a pé neste dia (estimado).`, 'roteiro (estimado)')
     if (st.level.cls === 'bad') {
       add('esforco', 'atencao', 'Esforço físico elevado',
         `${st.esforco.total.toFixed(1).replace('.', ',')} pontos de esforço, acima do limite do moderado (${st.esforco.limites.moderado}).`, 'roteiro')
-      if (i > 0 && days[i - 1].stops.length && stats[i - 1].level.cls === 'bad')
-        add('fadiga', 'atencao', 'Fadiga acumulada', `Dia pesado logo depois de outro dia pesado (${days[i - 1].date}).`, 'roteiro')
+      if (ant >= 0 && days[ant].stops.length && stats[ant].level.cls === 'bad')
+        add('fadiga', 'atencao', 'Fadiga acumulada', `Dia pesado logo depois de outro dia pesado${days[ant].date ? ` (${days[ant].date})` : ''}.`, 'roteiro')
     }
-    const locais = day.stops.filter(s => !ehAtividade(s)).length
+    const locais = new Set(day.stops.filter(s => !ehAtividade(s)).map(s => s.id)).size
     if (locais > L.muitas) add('muitas', 'verificar', 'Muitas atrações', `${locais} locais neste dia.`, 'roteiro')
     if (st.totalMin > L.refeicaoMin) {
-      const g = maiorIntervalo(day, st, s => ehAtividade(s) && REFEICOES.has(s.atividade.tipo))
-      if (g.min > L.refeicaoMin) add('refeicao', 'atencao', 'Programar refeição', `Das ${hhmm(g.de)} às ${hhmm(g.ate)} sem refeição (${fmtMin(g.min)}).`, 'roteiro')
+      // o app só sabe o que está no roteiro: refeição = atividade de refeição ou local de comer
+      const g = maiorIntervalo(day, st, s => (ehAtividade(s) ? REFEICOES.has(s.atividade.tipo) : ehLocalDeComer(s, detalhes)))
+      if (g.min > L.refeicaoMin) add('refeicao', 'atencao', 'Programar refeição', `Nenhuma refeição no roteiro entre ${hhmm(g.de)} e ${hhmm(g.ate)} (${fmtMin(g.min)}).`, 'roteiro')
     }
-    const g = maiorIntervalo(day, st, s => (ehAtividade(s) ? PAUSAS.has(s.atividade.tipo) : Boolean(byId[s.id]?.flags.includes('🪑'))))
-    if (g.min > L.pausaMin) add('pausa', 'atencao', 'Programar pausa', `Das ${hhmm(g.de)} às ${hhmm(g.ate)} sem pausa (${fmtMin(g.min)}).`, 'roteiro')
+    const g = maiorIntervalo(day, st, s => (ehAtividade(s) ? PAUSAS.has(s.atividade.tipo) : Boolean(byId[s.id]?.flags.includes('🪑')) || ehLocalDeComer(s, detalhes)))
+    if (g.min > L.pausaMin) add('pausa', 'atencao', 'Programar pausa', `Nenhuma pausa no roteiro entre ${hhmm(g.de)} e ${hhmm(g.ate)} (${fmtMin(g.min)}).`, 'roteiro')
 
     return lista.sort((a, b) => ORDEM[a.nivel] - ORDEM[b.nivel] || a.k - b.k).map(({ k, ...a }) => a)
   })

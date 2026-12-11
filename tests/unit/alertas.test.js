@@ -57,7 +57,7 @@ test('muita caminhada', () => {
 const pesado = () => dia(['NYC-03-05', 'NYC-09-01', 'NYC-12-10'].map(id => loc(id, 180)))
 
 test('esforço elevado e fadiga acumulada', () => {
-  const [um, dois] = rodar([pesado(), pesado()])
+  const [um, dois] = rodar([pesado(), { ...pesado(), date: '18/05 ter' }])
   expect(um.find(a => a.regra === 'esforco')).toMatchObject({ nivel: 'atencao', titulo: 'Esforço físico elevado' })
   expect(regras(um)).not.toContain('fadiga')
   expect(dois.find(a => a.regra === 'fadiga')).toMatchObject({ nivel: 'atencao', titulo: 'Fadiga acumulada' })
@@ -77,7 +77,7 @@ test('programar pausa', () => {
   const corrido = dia([loc('NYC-01-02', 120), loc('NYC-01-04', 60), loc('NYC-01-05', 60)])
   const a = rodar([corrido])[0].find(x => x.regra === 'pausa')
   expect(a).toMatchObject({ nivel: 'atencao', titulo: 'Programar pausa' })
-  expect(a.motivo).toMatch(/\d\d:\d\d às \d\d:\d\d/)
+  expect(a.motivo).toMatch(/entre \d\d:\d\d e \d\d:\d\d/)
   const comPausa = dia([loc('NYC-01-02', 120), at('descanso', 30), loc('NYC-01-04', 60), loc('NYC-01-05', 60)])
   expect(regras(rodar([comPausa])[0])).not.toContain('pausa')
 })
@@ -133,4 +133,47 @@ test('ordem por gravidade', () => {
   const lista = rodar([d], { 'NYC-01-01': { reserva: env({ tipo: 'obrigatoria' }) } })[0]
   const ordem = lista.map(a => NIVEIS.findIndex(n => n.k === a.nivel))
   expect(ordem).toEqual([...ordem].sort((x, y) => x - y))
+})
+
+// ---------- correções da revisão ----------
+test('local repetido gera os alertas do local uma vez', () => {
+  const d = dia([loc('NYC-01-11', 60), loc('NYC-01-04'), loc('NYC-01-11', 61)])
+  const det = { 'NYC-01-11': { restricoes: env({ texto: 'A partir de 6 anos.' }), reserva: env({ tipo: 'obrigatoria' }), verificado_em: '2026-01-01' } }
+  const r = regras(rodar([d], det)[0])
+  for (const regra of ['restricao', 'reserva', 'antigo']) expect(r.filter(x => x === regra), regra).toHaveLength(1)
+})
+
+test('repetição em seguida (âncora) não é duplicação', () => {
+  expect(regras(rodar([dia([loc('NYC-01-01', 30), loc('NYC-01-01', 31)])])[0])).not.toContain('duplicado')
+  expect(regras(rodar([dia([loc('NYC-01-01', 30), loc('NYC-01-02'), loc('NYC-01-01', 31)])])[0]).filter(x => x === 'duplicado')).toHaveLength(1)
+})
+
+test('muitas atrações conta locais diferentes', () => {
+  const ids = catalogo.items.filter(i => i.region === catalogo.items[0].region).slice(0, 8).map(i => i.id)
+  const stops = [...ids.map(id => loc(id, 15)), loc(ids[7], 16)] // 9 paradas, 8 locais
+  expect(regras(rodar([dia(stops)])[0])).not.toContain('muitas')
+})
+
+test('cópia do dia (mesma data) não vira duplicação nem fadiga', () => {
+  const a = pesado(), copia = { ...pesado(), stops: pesado().stops.map((s, k) => ({ ...s, uid: 'c' + k })) }
+  const r = rodar([a, copia])[1]
+  expect(regras(r)).not.toContain('duplicado')
+  expect(regras(r)).not.toContain('fadiga')
+  const seguinte = { ...pesado(), date: '18/05 ter', stops: [loc('NYC-12-10', 180), loc('NYC-09-01', 180), loc('NYC-03-05', 180)] }
+  expect(rodar([a, copia, seguinte])[2].find(x => x.regra === 'fadiga').motivo).toContain('17/05')
+})
+
+test('refeição: texto do que o roteiro tem e local de gastronomia conta', () => {
+  const longo = dia([loc('NYC-01-02', 200), loc('NYC-01-04', 120), loc('NYC-01-05', 60)])
+  expect(rodar([longo])[0].find(a => a.regra === 'refeicao').motivo).toMatch(/^Nenhuma refeição no roteiro entre \d\d:\d\d e \d\d:\d\d/)
+  expect(rodar([longo])[0].find(a => a.regra === 'pausa').motivo).toMatch(/^Nenhuma pausa no roteiro entre/)
+  const det = { 'NYC-01-04': { categoria: 'gastronomia' } }
+  expect(regras(rodar([longo], det)[0])).not.toContain('refeicao')
+})
+
+test('textos: "do hotel" e dia sem data', () => {
+  const d = dia([at('cafe', 30), loc('NYC-12-10')])
+  expect(rodar([d])[0].find(a => a.regra === 'sequencia').motivo).toContain('do hotel')
+  const [, b] = rodar([dia([loc('NYC-01-02')], { date: '' }), dia([loc('NYC-01-02', 31)], { date: '18/05 ter' })])
+  expect(b.find(a => a.regra === 'duplicado').motivo).toContain('outro dia')
 })

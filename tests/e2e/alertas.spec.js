@@ -43,6 +43,8 @@ test('dispensar e restaurar', async ({ page, isMobile }) => {
   await expect(selo).toContainText(String(antes - 1))
   await abrirAlertas(page, false)
   await secao(page).locator('summary', { hasText: 'Dispensados (1)' }).click()
+  // dispensado sem transparência (contraste AA mantido)
+  expect(await secao(page).locator('.alerta.dispensado').first().evaluate(e => getComputedStyle(e).opacity)).toBe('1')
   await secao(page).getByRole('button', { name: /Restaurar alerta/ }).click()
   await expect(secao(page).locator('.alertas-ativos .alerta', { hasText: 'Conflito de horário' })).toHaveCount(1)
   expect((await planoSalvo(page)).alertasDispensados ?? []).not.toContain(chave)
@@ -71,6 +73,12 @@ test('celular: selo no topo da folha e textos legíveis', async ({ page, isMobil
   await page.locator('.seletor-dia button').nth(2).click()
   const b = await page.locator('.folha-cab .selo-alertas').boundingBox()
   expect(b.height >= 43.5 && b.width >= 43.5, `${b.width}x${b.height}`).toBe(true)
+  // a área de toque é de verdade do selo (nada por cima): centro e ±15 px na vertical
+  const cx = b.x + b.width / 2, cy = b.y + b.height / 2
+  const acertos = await page.evaluate(pts => pts.map(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('.selo-alertas'))), [[cx, cy], [cx, cy - 15], [cx, cy + 15]])
+  expect(acertos).toEqual([true, true, true])
+  await expect(page.locator('.folha-resumo')).toBeVisible()
+  expect((await page.locator('.folha-resumo').boundingBox()).height).toBeLessThan(32)
   await abrirAlertas(page, true)
   const pequenos = await secao(page).evaluate(el => [...el.querySelectorAll('*')]
     .filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))

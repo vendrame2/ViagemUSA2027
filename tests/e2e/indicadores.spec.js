@@ -48,7 +48,8 @@ test('celular: abre pelo topo da folha e pelo menu', async ({ page, isMobile }) 
   test.skip(!isMobile, 'celular')
   await abrirApp(page)
   await page.locator('.seletor-dia button').nth(2).click()
-  const botao = page.locator('.folha-cab').getByRole('button', { name: 'Indicadores do dia' })
+  // com alertas no dia, o selo de alertas ocupa o lugar do botão de indicadores (abrem o mesmo painel)
+  const botao = page.locator('.folha-resumo .ind-abrir, .folha-resumo .selo-alertas').first()
   const b = await botao.boundingBox()
   expect(b.width >= 43.5 && b.height >= 43.5, `abrir ${b.width}x${b.height}`).toBe(true)
   await botao.click()
@@ -68,7 +69,7 @@ test('celular: abre pelo topo da folha e pelo menu', async ({ page, isMobile }) 
 
 test('barra proporcional ao tempo e total coerente com o nível', async ({ page, isMobile }) => {
   await abrirApp(page, { detalhes: 'real' })
-  if (isMobile) { await page.locator('.seletor-dia button').nth(2).click(); await page.locator('.folha-cab').getByRole('button', { name: 'Indicadores do dia' }).click() }
+  if (isMobile) { await page.locator('.seletor-dia button').nth(2).click(); await page.locator('.folha-resumo .ind-abrir, .folha-resumo .selo-alertas').first().click() }
   else await page.locator('.day').nth(1).getByRole('button', { name: 'Indicadores do dia' }).click()
   const partes = await page.locator('.ind-barra .ind-parte').evaluateAll(ps => ps.map(p => p.getBoundingClientRect().width))
   const barra = (await page.locator('.ind-barra').boundingBox()).width - 2 * (partes.length - 1)

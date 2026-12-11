@@ -10,7 +10,7 @@ import Ficha from './Ficha.vue'
 import SeloAlertas from './SeloAlertas.vue'
 import { fmtKm, hhmm } from '../lib/calculos.js'
 import { ehAtividade, numerosDoDia } from '../lib/atividades.js'
-import { plan, stats, ui, fecharFicha, localizarParada, progressoDe } from '../store.js'
+import { plan, stats, ui, fecharFicha, localizarParada, progressoDe, alertasDoDia } from '../store.js'
 
 // Aba Roteiro do celular: mapa em tela cheia + folha com o dia (ou a ficha do local)
 defineProps({ visible: Boolean })
@@ -50,13 +50,14 @@ const voltar = computed(() => {
           <button type="button" class="voltar" aria-label="Voltar" @click="fecharFicha"><ChevronLeft class="ic" aria-hidden="true" />{{ voltar }}</button>
         </div>
         <div v-else-if="dia" class="folha-cab">
-          <!-- alertas na linha do título: na linha de resumo não cabem com o botão de indicadores -->
-          <div class="folha-titulo folha-titulo-dia"><b>{{ dia.date }}</b> <span class="folha-tema">{{ dia.title }}</span><SeloAlertas :dia="ui.active" /></div>
+          <div class="folha-titulo"><b>{{ dia.date }}</b> {{ dia.title }}</div>
           <div class="folha-resumo">
             <span>{{ dia.start }}<template v-if="fimDia"> → {{ fimDia }}</template></span>
             <span>{{ fmtKm(st.walkKm) }} a pé</span>
             <span v-if="st.level.label" class="esf" :class="NIVEL[st.level.cls]">{{ st.level.label }}</span>
-            <button type="button" class="ind-abrir" aria-label="Indicadores do dia" @click="ui.indicadoresDia = ui.active"><BarChart3 class="ic" /></button>
+            <!-- com alertas, o selo (compacto) ocupa o lugar do botão: os dois abrem o mesmo painel -->
+            <SeloAlertas v-if="alertasDoDia(ui.active).length" :dia="ui.active" compacto />
+            <button v-else type="button" class="ind-abrir" aria-label="Indicadores do dia" @click="ui.indicadoresDia = ui.active"><BarChart3 class="ic" /></button>
           </div>
         </div>
         <div v-else class="folha-cab"><div class="folha-titulo"><b>Todos os dias</b></div></div>

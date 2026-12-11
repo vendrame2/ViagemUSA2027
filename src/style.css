@@ -685,14 +685,14 @@ button.primary:hover{background:#1d4ed8}
 .alerta-acao .ic{width:13px;height:13px}
 .alertas-dispensados{margin-top:8px;font-size:13px}
 .alertas-dispensados summary{cursor:pointer;color:var(--cinza-1);font-weight:600}
-.alerta.dispensado{opacity:.75}
+.alerta.dispensado{background:var(--cinza-4);border-radius:8px;padding:8px;border-bottom:none;margin-top:4px}
+.alerta.dispensado .alerta-corpo b{color:var(--cinza-1)}
 @media (max-width:768px){
   .alerta{grid-template-columns:1fr auto}
   .alerta-nivel{grid-column:1/-1;justify-self:start}
   .selo-alertas{font-size:12px}
-  .folha-titulo-dia{display:flex;align-items:center;gap:6px;min-width:0}
-  .folha-cab .folha-tema{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .folha-titulo .selo-alertas{flex:none;min-height:44px;min-width:44px;justify-content:center;margin:-12px 0}
+  /* selo compacto no topo da folha: alvo de 44 px sem aumentar a linha de resumo */
+  .folha-resumo .selo-alertas{flex:none;min-height:44px;min-width:44px;justify-content:center;margin:-12px 0 -12px auto}
   .alerta-acao{min-height:44px;font-size:13px}
   .alertas-dispensados summary{min-height:44px;display:flex;align-items:center}
 }
