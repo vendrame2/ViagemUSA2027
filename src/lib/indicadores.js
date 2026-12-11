@@ -46,7 +46,7 @@ export function indicadoresDaViagem(days, stats, byId) {
     caminhadaKm, mediaKm: diasComParadas ? caminhadaKm / diasComParadas : 0,
     totalMin: soma(x => x.totalMin), deslocamentoMin: soma(x => x.deslocamentoMin),
     tempo: partes.map((c, i) => ({ ...c, min: min[c.k], pct: pcts[i] })),
-    porDia: days.map((d, i) => ({ i, date: d.date, title: d.title, km: stats[i].walkKm, totalMin: stats[i].totalMin, fim: stats[i].end, level: stats[i].level })),
+    porDia: days.map((d, i) => ({ i, date: d.date, title: d.title, paradas: d.stops.length, km: stats[i].walkKm, totalMin: stats[i].totalMin, fim: stats[i].end, level: stats[i].level })),
     diasPesados: stats.filter(s => s.level.cls === 'bad').length,
   }
 }

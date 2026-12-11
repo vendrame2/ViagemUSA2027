@@ -33,14 +33,58 @@ test('limites mudam o rótulo do dia', async ({ page, isMobile }) => {
   await expect(selo17(page)).toHaveText('moderado') // 5,04 pontos
   await abrirViagem(page, false)
   const lim = page.locator('.ind-viagem .ind-limites')
+  // grava ao confirmar o campo (sair dele/Enter), não a cada tecla
   await lim.getByLabel('Leve até').fill('3')
+  await lim.getByLabel('Leve até').press('Tab')
   await lim.getByLabel('Moderado até').fill('5')
+  await lim.getByLabel('Moderado até').press('Tab')
   await expect(page.locator('.ind-viagem .ind-dias tbody tr').nth(1)).toContainText('pesado')
   expect((await planoSalvo(page)).limitesEsforco).toEqual({ leve: 3, moderado: 5 })
   await lim.getByRole('button', { name: 'Restaurar padrão' }).click()
   expect('limitesEsforco' in (await planoSalvo(page))).toBe(false)
   await page.locator('.ind-viagem').getByRole('button', { name: 'Fechar' }).click()
   await expect(selo17(page)).toHaveText('moderado')
+})
+
+test('digitar não grava valores intermediários', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page)
+  await abrirViagem(page, false)
+  const lim = page.locator('.ind-viagem .ind-limites')
+  const moderado = lim.getByLabel('Moderado até')
+  await moderado.selectText()
+  await moderado.pressSequentially('60') // passa por "6", que seria válido
+  expect('limitesEsforco' in (await planoSalvo(page))).toBe(false)
+  await moderado.press('Tab')
+  await expect(lim.locator('.ind-erro')).toContainText('Use números inteiros de 1 a 50')
+  expect('limitesEsforco' in (await planoSalvo(page))).toBe(false)
+  const leve = lim.getByLabel('Leve até')
+  await moderado.fill('9')
+  await leve.selectText() // confirma o moderado (5 e 9 válidos)
+  const antes = (await planoSalvo(page)).limitesEsforco
+  await leve.pressSequentially('12') // passa por "1", que seria válido
+  await leve.press('Tab')
+  expect((await planoSalvo(page)).limitesEsforco).toEqual(antes) // nem o "1" nem o "12" gravados
+  await expect(lim.locator('.ind-erro')).toHaveText('O limite do leve precisa ser menor que o do moderado')
+  await expect(selo17(page)).toHaveText('moderado')
+})
+
+test('dia sem paradas mostra traço e cabeçalho separado', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page)
+  await abrirViagem(page, false)
+  const linha21 = page.locator('.ind-viagem .ind-dias tbody tr').nth(5)
+  await expect(linha21.locator('td').nth(1)).toHaveText('—')
+  const [pdFim, pdEsf] = await page.locator('.ind-viagem .ind-dias th').evaluateAll(ths => [parseFloat(getComputedStyle(ths[3]).paddingRight), parseFloat(getComputedStyle(ths[4]).paddingLeft)])
+  expect(pdFim + pdEsf, 'espaço entre "Fim" e "Esforço"').toBeGreaterThanOrEqual(8)
+  await expect(tile(page, 'Caminhada')).toContainText('por dia com paradas')
+})
+
+test('topo do PC não rola para o lado em janela estreita', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await page.setViewportSize({ width: 820, height: 800 })
+  await abrirApp(page)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(820)
 })
 
 test('limites inválidos não gravam', async ({ page, isMobile }) => {
