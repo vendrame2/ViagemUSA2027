@@ -3,7 +3,7 @@ import { computed, ref, watch, nextTick } from 'vue'
 import { Trash2, Check, Undo2, X } from 'lucide-vue-next'
 import { hhmm } from '../lib/calculos.js'
 import { MODES } from '../lib/constantes.js'
-import { ehAtividade, fixoValido } from '../lib/atividades.js'
+import { ehAtividade, fixoValido, temPosicao } from '../lib/atividades.js'
 import { fmtKm } from '../lib/calculos.js'
 import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe } from '../store.js'
 
@@ -67,7 +67,8 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
         <button v-if="stop.fixo" type="button" class="tirar-fixo" aria-label="Tirar horário fixo" title="Tirar horário fixo" @click="definirFixo('')"><X class="ic" /></button>
       </span>
     </div>
-    <div v-if="!atividade" class="row">
+    <!-- local ou atividade num endereço: o modo do trecho pode ser escolhido -->
+    <div v-if="!atividade || temPosicao(stop)" class="row">
       <span>Chegar</span>
       <span class="v">
         <select v-model="stop.mode" aria-label="Como chegar a esta parada">

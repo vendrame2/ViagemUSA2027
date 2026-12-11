@@ -1,16 +1,23 @@
 <script setup>
-import { computed } from 'vue'
-import { X } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
+import { X, Search, Crosshair, Navigation, ExternalLink } from 'lucide-vue-next'
 import NesteDia from './NesteDia.vue'
-import { TIPOS_ATIVIDADE, TIPO, TITULO_MAX } from '../lib/atividades.js'
+import { TIPOS_ATIVIDADE, TIPO, TITULO_MAX, temPosicao, destinoDaParada } from '../lib/atividades.js'
 import { ICONE_ATIVIDADE } from '../lib/icones.js'
-import { plan, fecharFicha, localizarParada } from '../store.js'
+import { lerTexto } from '../lib/posicao.js'
+import { buscarEndereco } from '../lib/geocodificar.js'
+import { destinoDoDia } from '../lib/destinos.js'
+import { comoChegarUrl, googleMapsPos } from '../lib/links.js'
+import { useOnline } from '../lib/useOnline.js'
+import { isMobile } from '../lib/useMobile.js'
+import { plan, byId, stats, ui, fecharFicha, localizarParada, definirPosicao } from '../store.js'
 
-// Painel de uma atividade própria (no lugar da ficha do local): título, tipo, onde e a seção
-// "Neste dia" (horário, horário fixo, duração, nota, mover e tirar)
+// Painel de uma atividade própria (no lugar da ficha do local): título, tipo, onde (aqui, hotel ou
+// num endereço) e a seção "Neste dia" (horário, horário fixo, duração, nota, mover e tirar)
 const props = defineProps({ stopUid: { type: String, required: true }, embutida: Boolean })
 const pos = computed(() => localizarParada(props.stopUid))
-const atividade = computed(() => pos.value && plan.days[pos.value.dayIdx].stops[pos.value.stopIdx].atividade)
+const stop = computed(() => pos.value && plan.days[pos.value.dayIdx].stops[pos.value.stopIdx])
+const atividade = computed(() => stop.value?.atividade)
 
 // título vazio volta ao rótulo do tipo
 function fecharTitulo() {
@@ -23,6 +30,55 @@ function trocarTipo(novo) {
   const a = atividade.value
   if (a.titulo === TIPO[a.tipo].rotulo) a.titulo = TIPO[novo].rotulo
   a.tipo = novo
+}
+
+// ---------- num endereço: colar coordenadas/link, localizar o endereço ou marcar no mapa ----------
+const MSG = {
+  curto: 'Este link curto não traz a posição. Cole o endereço ou marque no mapa',
+  erro: 'Não consegui consultar agora. Tente de novo ou marque no mapa',
+  offline: 'Sem internet: cole coordenadas ou marque no mapa',
+}
+const online = useOnline()
+const destino = computed(() => pos.value && destinoDoDia(plan.days[pos.value.dayIdx]))
+const texto = ref('')
+const aviso = ref('')
+const resultados = ref(null)
+const buscando = ref(false)
+watch(() => props.stopUid, () => {
+  texto.value = atividade.value?.endereco || ''
+  aviso.value = ''
+  resultados.value = null
+}, { immediate: true })
+
+const lido = computed(() => lerTexto(texto.value))
+// sem internet só o endereço fica impedido; coordenadas e links funcionam
+const podeLocalizar = computed(() => !buscando.value && lido.value.tipo !== 'vazio' && (online.value || lido.value.tipo !== 'endereco'))
+const mensagem = computed(() => aviso.value || (!online.value ? MSG.offline : ''))
+const comPosicao = computed(() => Boolean(stop.value) && temPosicao(stop.value))
+const modoTrecho = computed(() => pos.value && stats.value[pos.value.dayIdx]?.legs[pos.value.stopIdx]?.mode)
+
+async function localizar() {
+  aviso.value = ''
+  resultados.value = null
+  const r = lido.value
+  if (r.tipo === 'link-curto') { aviso.value = MSG.curto; return }
+  if (r.tipo === 'pos') { definirPosicao(props.stopUid, r.pos); return }
+  if (r.tipo !== 'endereco') return
+  atividade.value.endereco = r.endereco
+  buscando.value = true
+  try {
+    const lista = await buscarEndereco(r.consultas, destino.value.area)
+    if (lista === null) aviso.value = MSG.erro
+    else if (!lista.length) aviso.value = `Nenhum lugar encontrado em ${destino.value.nome}`
+    else resultados.value = lista
+  } finally {
+    buscando.value = false
+  }
+}
+function escolher(r) { if (definirPosicao(props.stopUid, { lat: r.lat, lng: r.lng })) resultados.value = null }
+function marcarNoMapa() {
+  ui.marcarNoMapa = props.stopUid
+  if (isMobile.value) ui.folha = 'recolhida'
 }
 </script>
 
@@ -43,7 +99,28 @@ function trocarTipo(novo) {
       <legend>Onde</legend>
       <label><input type="radio" value="aqui" v-model="atividade.onde"> Onde você estiver</label>
       <label><input type="radio" value="hotel" v-model="atividade.onde"> No hotel</label>
+      <label><input type="radio" value="local" v-model="atividade.onde"> Num endereço</label>
     </fieldset>
+    <section v-if="atividade.onde === 'local'" class="pa-endereco">
+      <textarea v-model="texto" rows="2" aria-label="Endereço ou link" placeholder="Cole o endereço, o link do Google Maps ou as coordenadas"></textarea>
+      <div class="pa-botoes">
+        <button type="button" :disabled="!podeLocalizar" @click="localizar"><Search class="ic" aria-hidden="true" />{{ buscando ? 'Localizando…' : 'Localizar' }}</button>
+        <button type="button" @click="marcarNoMapa"><Crosshair class="ic" aria-hidden="true" />Marcar no mapa</button>
+      </div>
+      <p v-if="mensagem" class="pa-aviso" role="status">{{ mensagem }}</p>
+      <div v-if="resultados" class="pa-resultados">
+        <ul>
+          <li v-for="(r, i) in resultados" :key="i"><button type="button" @click="escolher(r)">{{ r.nome }}</button></li>
+        </ul>
+        <small>© OpenStreetMap</small>
+      </div>
+      <div v-if="comPosicao" class="pa-posicao">
+        <span>Posição: {{ atividade.pos.lat.toFixed(5) }}, {{ atividade.pos.lng.toFixed(5) }}</span>
+        <a class="btn" :href="comoChegarUrl(destinoDaParada(stop, byId), modoTrecho)" target="_blank" rel="noopener"><Navigation class="ic" aria-hidden="true" />Como chegar</a>
+        <a class="btn" :href="googleMapsPos(atividade.pos)" target="_blank" rel="noopener"><ExternalLink class="ic" aria-hidden="true" />Ver no Google Maps</a>
+      </div>
+      <p v-else class="pa-sem-pos">Sem posição: o dia segue como "onde você estiver".</p>
+    </section>
     <NesteDia :stop-uid="stopUid" />
   </aside>
 </template>

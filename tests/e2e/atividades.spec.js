@@ -268,3 +268,99 @@ test('exportar e importar mantém atividades e horário fixo', async ({ page, is
   expect((await planoSalvo(page)).days[1].stops[2]).toMatchObject({ atividade: { tipo: 'almoco', titulo: 'Almoço', onde: 'aqui' }, fixo: '11:30', dur: 60 })
   await expect(page.locator('.day').nth(1).locator('.stop').nth(2)).toContainText('Almoço')
 })
+
+// ---------- posição: atividade num endereço (#6) ----------
+test.describe('posição', () => {
+  const HOUSTON = { lat: '40.7224400', lon: '-73.9873270', display_name: '205, East Houston Street, Manhattan, New York, 10002, United States' }
+  const ORLANDO = { lat: '28.5383', lon: '-81.3792', display_name: 'Orlando, Orange County, Florida, United States' }
+  const COMPARTILHADO = "Katz's Delicatessen\n205 E Houston St, New York, NY 10002, United States\nhttps://maps.app.goo.gl/AbCdEf"
+  async function abrirAlmoco(page, isMobile, plano = comAlmoco()) {
+    await abrirApp(page, { plano })
+    await abrirParada(page, isMobile, 1, 'Almoço')
+    const painel = page.locator('.painel-atividade')
+    await expect(painel).toBeVisible()
+    return painel
+  }
+  async function localizar(painel, texto) {
+    await painel.getByLabel('Num endereço').check()
+    await painel.getByLabel('Endereço ou link').fill(texto)
+    await painel.getByRole('button', { name: 'Localizar' }).click()
+  }
+
+  test('colar coordenadas grava a posição', async ({ page, isMobile }) => {
+    const painel = await abrirAlmoco(page, isMobile)
+    const trechos = isMobile ? 0 : await page.locator('.day').nth(1).locator('.leg:not(.volta)').count()
+    await localizar(painel, '40.7536, -73.9832')
+    await expect(painel.locator('.pa-posicao')).toContainText('Posição: 40.75360, -73.98320')
+    expect((await planoSalvo(page)).days[1].stops[4].atividade).toMatchObject({ onde: 'local', pos: { lat: 40.7536, lng: -73.9832 } })
+    if (!isMobile) await expect(page.locator('.day').nth(1).locator('.leg:not(.volta)')).toHaveCount(trechos + 1)
+  })
+
+  test('coordenadas fora da área são recusadas', async ({ page, isMobile }) => {
+    const painel = await abrirAlmoco(page, isMobile)
+    await localizar(painel, '28.5383, -81.3792')
+    await expect(page.locator('.toast')).toContainText('Fora da área de Nova York (destino deste dia)')
+    expect((await planoSalvo(page)).days[1].stops[4].atividade.pos).toBeUndefined()
+  })
+
+  test('link curto avisa', async ({ page, isMobile }) => {
+    const painel = await abrirAlmoco(page, isMobile)
+    await localizar(painel, 'https://maps.app.goo.gl/AbCdEf')
+    await expect(painel.locator('.pa-aviso')).toHaveText('Este link curto não traz a posição. Cole o endereço ou marque no mapa')
+  })
+
+  test('localizar endereço e escolher o resultado', async ({ page, isMobile }) => {
+    const painel = await abrirAlmoco(page, isMobile)
+    await page.route(/^https:\/\/nominatim\.openstreetmap\.org\//, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify([HOUSTON, ORLANDO]) }))
+    await localizar(painel, COMPARTILHADO)
+    const lista = painel.locator('.pa-resultados')
+    await expect(lista.locator('button')).toHaveCount(1)
+    await expect(lista).toContainText('© OpenStreetMap')
+    await lista.locator('button').first().click()
+    await expect(lista).toHaveCount(0)
+    expect((await planoSalvo(page)).days[1].stops[4].atividade).toMatchObject({
+      onde: 'local', pos: { lat: 40.72244, lng: -73.987327 }, endereco: "Katz's Delicatessen, 205 E Houston St, New York, NY 10002, United States",
+    })
+  })
+
+  test('nada encontrado avisa', async ({ page, isMobile }) => {
+    const painel = await abrirAlmoco(page, isMobile)
+    await localizar(painel, COMPARTILHADO)
+    await expect(painel.locator('.pa-aviso')).toHaveText('Nenhum lugar encontrado em Nova York')
+    expect((await planoSalvo(page)).days[1].stops[4].atividade.pos).toBeUndefined()
+  })
+
+  test('sem internet: Localizar desativado', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'coberto no PC')
+    const painel = await abrirAlmoco(page, isMobile)
+    await page.context().setOffline(true)
+    await painel.getByLabel('Num endereço').check()
+    await expect(painel.getByRole('button', { name: 'Localizar' })).toBeDisabled()
+    await expect(painel.locator('.pa-aviso')).toHaveText('Sem internet: cole coordenadas ou marque no mapa')
+    await page.context().setOffline(false)
+  })
+
+  test('Como chegar e Ver no Google Maps', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'coberto no PC')
+    const painel = await abrirAlmoco(page, isMobile)
+    await localizar(painel, '40.7536, -73.9832')
+    await expect(painel.locator('.pa-posicao').getByRole('link', { name: 'Como chegar' })).toHaveAttribute('href', /destination=40\.7536,-73\.9832/)
+    await expect(painel.locator('.pa-posicao').getByRole('link', { name: 'Ver no Google Maps' })).toHaveAttribute('href', /query=40\.7536,-73\.9832/)
+  })
+
+  test('endereço com alvos de 44 px e campos de 16 px', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'celular')
+    const painel = await abrirAlmoco(page, isMobile, comAlmoco(null, { atividade: { tipo: 'almoco', titulo: 'Almoço', onde: 'local', pos: { lat: 40.7536, lng: -73.9832 } } }))
+    await expect(painel.locator('.pa-endereco')).toBeVisible()
+    const alvos = painel.locator('.pa-endereco button, .pa-endereco textarea, .pa-posicao a, .pa-endereco + * select')
+    const ruins = []
+    for (const a of await alvos.all()) {
+      if (!(await a.isVisible())) continue
+      const b = await a.boundingBox()
+      const fs = await a.evaluate(e => parseFloat(getComputedStyle(e).fontSize))
+      if (b.width < 43.5 || b.height < 43.5) ruins.push(`${await a.evaluate(e => e.outerHTML.slice(0, 60))} ${b.width}x${b.height}`)
+      if (await a.evaluate(e => ['TEXTAREA', 'SELECT', 'INPUT'].includes(e.tagName)) && fs < 16) ruins.push(`fonte ${fs}`)
+    }
+    expect(ruins).toEqual([])
+  })
+})

@@ -533,3 +533,21 @@ button.primary:hover{background:#1d4ed8}
   .painel-atividade .onde label{min-height:44px}
   .neste-dia .tirar-fixo{min-width:44px;justify-content:center}
 }
+
+/* ---------- atividade num endereço (#6) ---------- */
+.pa-endereco{display:flex;flex-direction:column;gap:6px}
+.pa-endereco textarea{font:inherit;border:1px solid var(--cinza-3);border-radius:8px;padding:7px 9px;resize:vertical}
+.pa-botoes{display:flex;gap:6px;flex-wrap:wrap}
+.pa-botoes button:disabled{opacity:.55;cursor:not-allowed}
+.pa-aviso{margin:0;font-size:12.5px;color:var(--mod-tx);background:var(--mod-bg);border-radius:8px;padding:6px 9px}
+.pa-resultados ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pa-resultados button{width:100%;text-align:left;justify-content:flex-start;white-space:normal;font-size:12.5px}
+.pa-resultados small{display:block;margin-top:3px;color:var(--cinza-1);font-size:11.5px}
+.pa-posicao{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--cinza-1)}
+.pa-posicao span{flex-basis:100%}
+.pa-sem-pos{margin:0;font-size:12.5px;color:var(--cinza-1)}
+@media (max-width:768px){
+  .pa-endereco textarea{font-size:16px}
+  .pa-botoes button,.pa-resultados button,.pa-posicao a{min-height:44px}
+  .pa-aviso,.pa-resultados small,.pa-posicao,.pa-sem-pos,.pa-resultados button{font-size:13px}
+}
