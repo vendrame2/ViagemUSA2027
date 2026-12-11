@@ -44,7 +44,8 @@ Obrigatórios: `verificado_em` (AAAA-MM-DD) e `categoria`. **Todo o resto é opc
 |---|---|
 | `categoria` | `museu`, `parque`, `jardim`, `observatorio`, `monumento`, `igreja`, `arquitetura`, `experiencia_interativa`, `gastronomia`, `compras`, `teatro`, `esporte`, `transporte_panoramico`, `bairro`, `mercado`, `atracao_infantil`, `zoologico_aquario`, `curiosidade_turistica`, `logistica` (uma, a principal) |
 | `descricao` | 40 a 600 caracteres, PT-BR, com suas palavras: o que é, o que se encontra, o que se faz e o diferencial |
-| `destaques` | 1 a 4 itens de até 60 caracteres (experiências ou pontos principais) |
+| `destaques` | 1 a 4 itens de até 60 caracteres (experiências ou pontos principais). **Requisito central**, logo depois da descrição |
+| `fontes_editoriais` | 1 a 4 chaves de fontes publicadas que embasam a descrição e os destaques (contam no limite de 4 fontes) |
 | `curiosidades` | 1 a 2 itens `{ "texto": "≤160", "fonte": "<chave publicada>" }` (curiosidade **sempre com fonte**) |
 | `dicas_foto` | 1 a 2 itens de até 100 caracteres |
 | `recomendacoes` | 1 a 2 itens de até 140 caracteres, só o que nenhum outro campo cobre |
@@ -57,7 +58,7 @@ Obrigatórios: `verificado_em` (AAAA-MM-DD) e `categoria`. **Todo o resto é opc
 | `endereco` | texto (5 a 150), como na fonte |
 | `site_oficial` / `ingressos_url` | URL `https://` oficial (≤ 300) |
 | `duracao_min` | `{ "minima"?, "recomendada", "maxima"? }` em minutos inteiros de 5 a 720, com mínima ≤ recomendada ≤ máxima |
-| `horarios` | `{ "resumo" (≤140), "fechado"? (≤100), "melhor_periodo"? (≤100) }`, **exige `referencia`** |
+| `horarios` | `{ "resumo" (≤140, sempre), "fechado"? (≤100), "melhor_periodo"? (≤100), "semana"? }`, **exige `referencia`**. `semana` (opcional): `{ "seg": ["10:00-17:30"], …, "dom": [] }`, com chaves `seg` `ter` `qua` `qui` `sex` `sab` `dom`, até 3 intervalos `HH:MM-HH:MM` por dia (início < fim; meia-noite = `24:00`). Lista vazia = fechado; dia omitido = não sabe |
 | `reserva` | `{ "tipo": "nao_necessaria" / "recomendada" / "obrigatoria", "antecedencia"? (≤60) }` |
 | `restricoes` | `{ "idade_minima"?, "altura_minima_cm"?, "texto"? (≤120) }`, com ao menos um |
 | `precos` | `{ "tipo": "gratuito" / "fixo" / "a_partir_de" / "doacao_sugerida" / "dinamico", "moeda": "USD", "adulto"?, "crianca"?, "idoso"?, "faixa_crianca"? (≤40), "faixa_idoso"? (≤40), "gratis"? (≤60), "taxas"? (≤100), "obs_desconto"? (≤120) }`, **exige `referencia`** |
@@ -80,7 +81,7 @@ Obrigatórios: `verificado_em` (AAAA-MM-DD) e `categoria`. **Todo o resto é opc
 |---|---|---|---|
 | `confirmado` | A fonte afirma e vale para o período | sim | publicada |
 | `estimado` | Dado atual ou anterior a confirmar, **ou** sua curadoria | sim | publicada ou `curadoria` |
-| `variavel` | Muda por data, horário ou evento (ex.: preço dinâmico) | sim | publicada |
+| `variavel` | Muda por data ou evento sem valor de referência estável (ex.: reserva exigida só no pico). **Nunca em `precos`** | sim | publicada |
 | `desconhecido` | Pesquisou e não achou (prefira **omitir** o campo) | não | não |
 | `nao_se_aplica` | Não faz sentido (ex.: `ingressos_url` de um parque gratuito) | não | não |
 
@@ -90,11 +91,13 @@ Obrigatórios: `verificado_em` (AAAA-MM-DD) e `categoria`. **Todo o resto é opc
 - **Falta de informação de acessibilidade não é "nao".** Use `nao` só se a fonte disser que não há.
 - `"fonte": "curadoria"` marca uma avaliação sua (duração sugerida, esforço, público, clima) e exige `"status": "estimado"`.
 - **Maio de 2027:** horário e preço publicados hoje são `estimado`, com `referencia` igual ao mês da fonte. Use `confirmado` só se a fonte valer para maio de 2027.
+- **Em preços, tipo e status são independentes.** `tipo` é a estrutura: `gratuito`, `fixo`, `a_partir_de`, `doacao_sugerida` ou `dinamico` (varia por data e horário). `status` é a confirmação temporal: `confirmado` ou `estimado`. Exemplo: preço dinâmico de hoje = `"tipo": "dinamico"` + `"status": "estimado"`.
+- **Entrada livre não é "desconhecido".** Loja, igreja ou praça sem ingresso: `precos` com `"tipo": "gratuito"`; sem reserva: `"reserva": { "valor": { "tipo": "nao_necessaria" }, … }`. Espaço público sem horário: `horarios` com `"status": "nao_se_aplica"`.
 
 ## 4. Critérios de pesquisa e de fontes
 
 1. **Ordem de preferência:** site oficial da atração, depois órgãos oficiais (NYC Parks, MTA, NPS), depois fontes secundárias confiáveis (explique em `obs`).
-2. **No máximo 4 fontes por atração.** Todas ficam no dicionário `fontes` da raiz, e os campos apontam a chave (ex.: `"amnh-ingressos"`). Reaproveite a mesma chave entre atrações (ex.: `"mta-estacoes"`). Chaves: minúsculas, números e hífen.
+2. **No máximo 4 fontes publicadas por atração**, somando campos, curiosidades, relação e `fontes_editoriais`. Todas ficam no dicionário `fontes` da raiz, e os campos apontam a chave (ex.: `"amnh-ingressos"`). Reaproveite a mesma chave entre atrações (ex.: `"mta-estacoes"`). Chaves: minúsculas, números e hífen.
 3. **Proibido:** sites de reviews, estimativas de fila, revendedores de ingresso, links de afiliados e dados pessoais.
 4. **Acessibilidade de estação:** use a lista oficial da MTA. Se só algumas plataformas ou entradas forem acessíveis, use `parcial` e explique. Não registre problemas temporários.
 5. **Curadoria do público:** é uma avaliação turística, não médica. Nunca infira limitação só pela idade; avalie o local (subidas, tempo em pé, assentos, estímulo sensorial).
@@ -106,9 +109,9 @@ Obrigatórios: `verificado_em` (AAAA-MM-DD) e `categoria`. **Todo o resto é opc
 
 O app tem um orçamento de 200 KB compactados para o código inicial, com deploy bloqueado acima disso. Este arquivo fica fora desse orçamento, porque é baixado só quando a ficha abre, mas vai inteiro para o celular para uso offline. Por isso:
 
-- **Cada atração: no máximo 2.500 bytes** (JSON sem espaços, em UTF-8). É um teto, não um alvo.
-- **Média da rodada: no máximo 2.400 bytes; alvo de ~2.000.** O arquivo final, com 186 atrações, precisa caber em 450 KB.
-- **Uma atração com todos os campos preenchidos passa do teto.** Preencha por prioridade: descrição, duração, preços, reserva, horários, clima, esforço, acessibilidade, público, site oficial, transporte, relação, endereço, ingressos, destaques, restrições, curiosidades, dicas de foto, recomendações.
+- **Cada atração: no máximo 3.000 bytes** (JSON sem espaços, em UTF-8). É um teto, não um alvo.
+- **Média da rodada: no máximo 2.750 bytes; alvo de ~2.400.** O arquivo final, com 186 atrações e as fontes, precisa caber em 560 KB.
+- **Uma atração com todos os campos no máximo pode passar do teto.** Preencha por prioridade: descrição, destaques, duração, preços, reserva, horários, clima, esforço, acessibilidade, público, site oficial, transporte, relação, endereço, ingressos, restrições, curiosidades, dicas de foto, recomendações.
 - **Se puder rodar Python, meça:**
   `len(json.dumps(registro, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))`
 
@@ -144,6 +147,9 @@ Atenção: os valores e as URLs `example.org` são **ilustrativos**. Copie só o
    "verificado_em": "2026-12-15",
    "categoria": "observatorio",
    "descricao": "[EXEMPLO] Observatório com terraços em três níveis e vista ampla do Central Park e do Empire State. Elevador rápido até o topo; parte da visita é ao ar livre.",
+   "fontes_editoriais": [
+    "ex-topofrock"
+   ],
    "dicas_foto": [
     "Empire State ao fundo, do terraço sul"
    ],
@@ -178,10 +184,10 @@ Atenção: os valores e as URLs `example.org` são **ilustrativos**. Copie só o
      "crianca": 34,
      "faixa_crianca": "6–12 anos"
     },
-    "status": "variavel",
+    "status": "estimado",
     "fonte": "ex-topofrock",
     "referencia": "2026-12",
-    "obs": "Preço varia por horário; idoso sem preço próprio informado (não presumir desconto)."
+    "obs": "Tipo dinâmico (varia por horário); valor de referência. Sem preço próprio de idoso publicado."
    },
    "clima": {
     "valor": {
@@ -193,6 +199,37 @@ Atenção: os valores e as URLs `example.org` são **ilustrativos**. Copie só o
     },
     "status": "estimado",
     "fonte": "curadoria"
+   },
+   "horarios": {
+    "valor": {
+     "resumo": "Diariamente 9h–24h (última subida 23h10)",
+     "semana": {
+      "seg": [
+       "09:00-24:00"
+      ],
+      "ter": [
+       "09:00-24:00"
+      ],
+      "qua": [
+       "09:00-24:00"
+      ],
+      "qui": [
+       "09:00-24:00"
+      ],
+      "sex": [
+       "09:00-24:00"
+      ],
+      "sab": [
+       "09:00-24:00"
+      ],
+      "dom": [
+       "09:00-24:00"
+      ]
+     }
+    },
+    "status": "estimado",
+    "fonte": "ex-topofrock",
+    "referencia": "2026-12"
    }
   },
   "NYC-06-18": {
@@ -221,7 +258,7 @@ Atenção: os valores e as URLs `example.org` são **ilustrativos**. Copie só o
      "moeda": "USD",
      "adulto": 5
     },
-    "status": "variavel",
+    "status": "estimado",
     "fonte": "ex-amnh-ingressos",
     "referencia": "2026-12",
     "obs": "Algumas exibições internas cobram à parte."
@@ -340,11 +377,13 @@ Atenção: os valores e as URLs `example.org` são **ilustrativos**. Copie só o
 - [ ] Toda atração com `verificado_em` e `categoria`.
 - [ ] Todo campo com `valor` tem `status` e `fonte`; toda `fonte` existe em `fontes` (ou é `curadoria` com `estimado`).
 - [ ] `horarios` e `precos` com `referencia` (AAAA-MM).
-- [ ] Preços de 2027 sem publicação específica marcados como `estimado`; desconto de idoso só se publicado.
+- [ ] Preços de 2027 sem publicação específica como `estimado` (nunca `variavel`; dinâmico vai em `tipo`); desconto de idoso só se publicado; entrada livre como `gratuito`.
+- [ ] Descrição e destaques preenchidos em todas as atrações (requisitos centrais).
+- [ ] Intervalos de `semana` com início < fim.
 - [ ] Nada desconhecido escrito como "nao"; o que não se sabe foi omitido.
 - [ ] No máximo 4 fontes por atração; URLs `https://`; nenhum review, revendedor ou afiliado.
 - [ ] Textos nos limites (descrição ≤ 600; destaques ≤ 60; curiosidades ≤ 160; dicas ≤ 100; recomendações ≤ 140; obs ≤ 200).
-- [ ] Cada atração ≤ 2.500 bytes e média ≤ 2.400.
+- [ ] Cada atração ≤ 3.000 bytes e média da rodada ≤ 2.750.
 - [ ] Nenhum dado pessoal; relatório de até 10 linhas depois do bloco JSON.
 
 ## 8. Atrações desta rodada (até 20)

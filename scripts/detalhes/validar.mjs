@@ -1,0 +1,112 @@
+// Validador do contrato locais-detalhes (docs/contrato-dados/LOCAIS_DETALHES_SCHEMA.md):
+// JSON Schema (Ajv, draft 2020-12) + as regras que o schema não expressa.
+// Uso em Node (testes e linha de comando); nunca entra no bundle do app.
+import Ajv2020 from 'ajv/dist/2020.js'
+import fs from 'node:fs'
+
+export const LIMITES = {
+  bytesPorLocal: 3000,        // teto por registro
+  mediaPorRodada: 2750,       // garante 186 locais + fontes dentro do consolidado
+  bytesArquivo: 560 * 1024,   // 573.440 bytes
+  fontesPorLocal: 4,
+}
+
+const schema = JSON.parse(fs.readFileSync(new URL('../../docs/contrato-dados/locais-detalhes.schema.json', import.meta.url), 'utf8'))
+const ajv = new Ajv2020({ allErrors: true, strict: false })
+const validarSchema = ajv.compile(schema)
+
+export const bytesJson = o => Buffer.byteLength(JSON.stringify(o), 'utf8')
+
+// chaves de fontes publicadas usadas por um registro (campos, curiosidades, relação e fontes_editoriais)
+export function fontesDoRegistro(registro) {
+  const usadas = new Set()
+  JSON.stringify(registro, (k, v) => {
+    if (k === 'fonte' && typeof v === 'string' && v !== 'curadoria') usadas.add(v)
+    if (k === 'fontes_editoriais' && Array.isArray(v)) v.forEach(f => usadas.add(f))
+    return v
+  })
+  return usadas
+}
+
+const minutos = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m }
+
+// Valida um arquivo de detalhes. modo 'rodada' aplica também a média por local.
+export function validarDetalhes(dados, catalogo, { modo = 'rodada' } = {}) {
+  const erros = [], avisos = []
+  if (!validarSchema(dados)) {
+    for (const e of validarSchema.errors) erros.push(`schema ${e.instancePath || '/'} ${e.message}${e.params?.allowedValues ? ' ' + JSON.stringify(e.params.allowedValues) : ''}`)
+  }
+  if (dados?.exemplo === true) avisos.push('arquivo marcado como exemplo (exemplo=true): não pode ser consolidado')
+
+  const ids = new Set(catalogo.items.map(i => i.id))
+  const locais = dados && typeof dados.locais === 'object' && dados.locais ? dados.locais : {}
+  const fontes = dados && typeof dados.fontes === 'object' && dados.fontes ? dados.fontes : {}
+  const bytesPorLocal = {}
+
+  for (const [id, r] of Object.entries(locais)) {
+    if (!r || typeof r !== 'object') continue
+    if (!ids.has(id)) erros.push(`${id}: ID não existe no catálogo`)
+
+    const usadas = fontesDoRegistro(r)
+    for (const f of usadas) if (!fontes[f]) erros.push(`${id}: fonte "${f}" não existe em fontes`)
+    if (usadas.size > LIMITES.fontesPorLocal) erros.push(`${id}: ${usadas.size} fontes (máx. ${LIMITES.fontesPorLocal})`)
+
+    const b = bytesJson(r)
+    bytesPorLocal[id] = b
+    if (b > LIMITES.bytesPorLocal) erros.push(`${id}: ${b} bytes (máx. ${LIMITES.bytesPorLocal})`)
+
+    const d = r.duracao_min?.valor
+    if (d && ((d.minima ?? 0) > d.recomendada || (d.maxima ?? Infinity) < d.recomendada)) {
+      erros.push(`${id}: duracao_min fora de ordem (minima ≤ recomendada ≤ maxima)`)
+    }
+
+    for (const [dia, intervalos] of Object.entries(r.horarios?.valor?.semana || {})) {
+      for (const iv of Array.isArray(intervalos) ? intervalos : []) {
+        const [ini, fim] = String(iv).split('-')
+        if (ini && fim && minutos(ini) >= minutos(fim)) erros.push(`${id}: horarios.semana.${dia} intervalo ${iv} com início ≥ fim`)
+      }
+    }
+
+    if (r.relacao?.parte_de) {
+      if (r.relacao.parte_de === id) erros.push(`${id}: relacao.parte_de aponta para si mesmo`)
+      else if (!ids.has(r.relacao.parte_de)) erros.push(`${id}: relacao.parte_de ${r.relacao.parte_de} não existe no catálogo`)
+    }
+    for (const x of Array.isArray(r.relacionados) ? r.relacionados : []) {
+      if (x === id) erros.push(`${id}: relacionados contém o próprio ID`)
+      else if (!ids.has(x)) erros.push(`${id}: relacionados ${x} não existe no catálogo`)
+    }
+  }
+
+  erros.push(...ciclosDeRelacao(locais))
+
+  for (const c of Array.isArray(dados?.correcoes_sugeridas) ? dados.correcoes_sugeridas : []) {
+    if (c?.id && !ids.has(c.id)) erros.push(`correção ${c.id}: ID não existe no catálogo`)
+    if (c?.fonte && !fontes[c.fonte]) erros.push(`correção ${c.id}: fonte "${c.fonte}" não existe em fontes`)
+  }
+
+  const tamanhos = Object.values(bytesPorLocal)
+  if (modo === 'rodada' && tamanhos.length) {
+    const media = Math.round(tamanhos.reduce((a, b) => a + b, 0) / tamanhos.length)
+    if (media > LIMITES.mediaPorRodada) erros.push(`média de ${media} bytes por local (máx. ${LIMITES.mediaPorRodada} por rodada)`)
+  }
+  const total = bytesJson(dados ?? null)
+  if (total > LIMITES.bytesArquivo) erros.push(`arquivo com ${total} bytes (máx. ${LIMITES.bytesArquivo})`)
+
+  return { erros, avisos, bytesPorLocal, total }
+}
+
+// Ciclos em relacao.parte_de (A → B → … → A)
+export function ciclosDeRelacao(locais) {
+  const erros = [], vistos = new Set()
+  for (const inicio of Object.keys(locais)) {
+    const caminho = []
+    let atual = inicio
+    while (atual && locais[atual]?.relacao?.parte_de && !vistos.has(atual)) {
+      if (caminho.includes(atual)) { erros.push(`ciclo em relacao.parte_de: ${[...caminho.slice(caminho.indexOf(atual)), atual].join(' → ')}`); break }
+      caminho.push(atual)
+      atual = locais[atual].relacao.parte_de
+    }
+    caminho.forEach(c => vistos.add(c))
+  }
+  return erros
+}

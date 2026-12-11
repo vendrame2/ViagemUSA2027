@@ -1,6 +1,6 @@
 # Contrato de dados — `locais-detalhes.json` (versão 1)
 
-Status: **proposta para aprovação** · 15/12/2026
+Status: **aprovado com ajustes** · 15/12/2026 (alternativa B de tamanho, `fontes_editoriais`, horários por dia da semana, tipo × status de preço, avisos e ciclos na consolidação)
 
 Este contrato liga duas partes:
 
@@ -68,10 +68,11 @@ O app mostra campo ausente como "não verificado". Ele **nunca** é exibido como
 - O dicionário `fontes` fica na raiz, e cada campo aponta para a **chave** da fonte. A URL não se repete em cada campo.
 - Chave: minúsculas, números e hífen, de 2 a 48 caracteres. Sugestão: `<local>-<assunto>`, como `amnh-ingressos` ou `mta-estacoes`.
 - `"curadoria"` é uma palavra reservada. Não é uma fonte; marca uma avaliação do pesquisador.
-- **No máximo 4 fontes publicadas distintas por local**, contando só as referenciadas no registro.
+- **No máximo 4 fontes publicadas distintas por local**, somando as referenciadas nos campos, em `curiosidades`, em `relacao` e em `fontes_editoriais`.
 - Prioridade: site oficial do local, depois órgãos oficiais (NYC Parks, MTA, NPS), e só então fontes secundárias, sempre com explicação em `obs`.
 - **Proibido:** sites de reviews, estimativas de fila, revendedores de ingresso e links de afiliados.
 - `curiosidades[].fonte` exige uma fonte publicada (`curadoria` não vale).
+- `fontes_editoriais` (opcional) lista as fontes publicadas que embasam `descricao` e `destaques`. O texto continua sendo um resumo com palavras do pesquisador.
 
 ## 5. Status
 
@@ -79,7 +80,7 @@ O app mostra campo ausente como "não verificado". Ele **nunca** é exibido como
 |---|---|---|---|
 | `confirmado` | A fonte publicada afirma e vale para o período | obrigatório | obrigatória (publicada) |
 | `estimado` | Baseado em dado atual/anterior a confirmar, **ou** curadoria | obrigatório | obrigatória (publicada ou `curadoria`) |
-| `variavel` | Muda por data, horário ou evento (ex.: preço dinâmico) | obrigatório | obrigatória (publicada) |
+| `variavel` | A informação muda por data ou evento sem um valor de referência estável (ex.: reserva exigida só em horários de pico). **Não vale para `precos`** | obrigatório | obrigatória (publicada) |
 | `desconhecido` | Pesquisado e não encontrado (prefira omitir) | proibido | proibida |
 | `nao_se_aplica` | Não faz sentido para o local | proibido | proibida |
 
@@ -87,6 +88,7 @@ Regras de status:
 - **Maio de 2027:** horário e preço publicados hoje são `estimado`, com `referencia` igual ao mês da fonte (`AAAA-MM`). Só são `confirmado` se a fonte valer explicitamente para maio de 2027.
 - `"fonte": "curadoria"` exige `"status": "estimado"`.
 - `horarios` e `precos` exigem `referencia` sempre que têm valor.
+- **O status é a confirmação temporal da informação, não a forma dela.** Um preço dinâmico publicado hoje para usar em maio de 2027 é `"tipo": "dinamico"` + `"status": "estimado"`.
 
 ## 6. Registro de um local
 
@@ -103,7 +105,8 @@ Todo campo informativo usa o mesmo **envelope**:
 | `verificado_em` | sim | data `AAAA-MM-DD` | data da pesquisa do local |
 | `categoria` | sim | uma de §6.3 | |
 | `descricao` | não | texto de 40 a 600 caracteres, PT-BR | o que é, o que se encontra, o que se faz e o diferencial; tem preferência sobre o `desc` do catálogo, que fica como reserva |
-| `destaques` | não | 1 a 4 itens, até 60 caracteres cada | experiências ou pontos principais |
+| `destaques` | não | 1 a 4 itens, até 60 caracteres cada | experiências ou pontos principais (**requisito central**, logo depois da descrição) |
+| `fontes_editoriais` | não | 1 a 4 chaves de fontes publicadas, sem repetir | fontes da descrição e dos destaques; contam no limite de 4 |
 | `curiosidades` | não | 1 a 2 itens `{ "texto" ≤ 160, "fonte" }` | fatos históricos, culturais ou arquitetônicos, **com fonte publicada** |
 | `dicas_foto` | não | 1 a 2 itens, até 100 caracteres | |
 | `recomendacoes` | não | 1 a 2 itens, até 140 caracteres | só o que nenhum outro campo cobre |
@@ -116,7 +119,7 @@ Todo campo informativo usa o mesmo **envelope**:
 | `site_oficial` | URL | `https://`, até 300 |
 | `ingressos_url` | URL | `https://` oficial de ingressos ou reservas |
 | `duracao_min` | `{ "minima"?, "recomendada", "maxima"? }` | minutos inteiros de 5 a 720; mínima ≤ recomendada ≤ máxima |
-| `horarios` | `{ "resumo", "fechado"?, "melhor_periodo"? }` | resumo ≤ 140; fechado ≤ 100; melhor período ≤ 100; **exige `referencia`** |
+| `horarios` | `{ "resumo", "fechado"?, "melhor_periodo"?, "semana"? }` | resumo ≤ 140 (sempre presente); fechado ≤ 100; melhor período ≤ 100; **exige `referencia`**. `semana` é opcional: chaves `seg` `ter` `qua` `qui` `sex` `sab` `dom`, cada uma com 0 a 3 intervalos `"HH:MM-HH:MM"` (início < fim; meia-noite = `24:00`). Lista vazia = fechado; dia omitido = desconhecido |
 | `reserva` | `{ "tipo", "antecedencia"? }` | tipo: `nao_necessaria` · `recomendada` · `obrigatoria`; antecedência ≤ 60 |
 | `restricoes` | `{ "idade_minima"?, "altura_minima_cm"?, "texto"? }` | ao menos um; texto ≤ 120 |
 | `precos` | ver §6.4 | **exige `referencia`** |
@@ -160,7 +163,11 @@ São as 18 categorias da spec mais `zoologico_aquario`, porque o catálogo tem z
 | `obs_desconto` | não | regras de elegibilidade, até 120 caracteres |
 
 - **Não presuma desconto para idoso.** Sem preço de idoso publicado, omita `idoso`, e o app usará o preço de adulto com o aviso "sem desconto informado".
-- Para preço dinâmico, use `"tipo": "dinamico"`, `"status": "variavel"` e o valor de referência (ex.: o menor preço) explicado em `obs`.
+- **`tipo` e `status` são independentes.**
+  - `tipo` descreve a **estrutura** do preço: grátis, fixo, "a partir de", doação sugerida ou dinâmico (varia por data e horário).
+  - `status` descreve a **confirmação temporal**: `confirmado` só se valer para maio de 2027; senão, `estimado`.
+  - `precos.status` não aceita `variavel`.
+  - Para preço dinâmico: `"tipo": "dinamico"`, `"status": "estimado"` (ou `confirmado`, se publicado para maio de 2027) e o valor de referência (ex.: o menor preço) explicado em `obs`.
 - O custo familiar é calculado pelo **app**, cruzando estes preços com o perfil do grupo configurado no plano. O arquivo **não** traz custo familiar.
 
 ### 6.5 Relações entre atrações
@@ -188,7 +195,8 @@ Para atrações cadastradas separadamente que fazem parte de outra (ex.: Gilder 
 
 - **Obrigatórios em cada local:** `verificado_em` e `categoria`.
 - **Todo o resto é opcional.** Campo ausente = desconhecido.
-- **Prioridade de preenchimento**, por ser o que mais pesa no planejamento: `descricao` → `duracao_min` → `precos` → `reserva` → `horarios` → `clima` → `esforco` → `acessibilidade` → `publico` → `site_oficial` → `transporte` → `relacao` → `endereco` → `ingressos_url` → `destaques` → `restricoes` → `curiosidades` → `dicas_foto` → `recomendacoes`.
+- **Prioridade de preenchimento**, por ser o que mais pesa no planejamento: `descricao` → `destaques` → `duracao_min` → `precos` → `reserva` → `horarios` → `clima` → `esforco` → `acessibilidade` → `publico` → `site_oficial` → `transporte` → `relacao` → `endereco` → `ingressos_url` → `restricoes` → `curiosidades` → `dicas_foto` → `recomendacoes`.
+- **Descrição e destaques são requisitos centrais** do catálogo, não informação complementar.
 
 ## 8. Correções sugeridas ao catálogo
 
@@ -211,22 +219,22 @@ As correções são revisadas por uma pessoa e, se aceitas, aplicadas no catálo
 
 ## 9. Limites de tamanho (bytes UTF-8)
 
-Medidos em JSON **sem espaços** (`separators=(',', ':')`, `ensure_ascii=False`):
+Medidos em JSON **sem espaços** (`separators=(',', ':')`, `ensure_ascii=False`). Valores aprovados em 15/12/2026 (alternativa B):
 
 | Limite | Valor | Observação |
 |---|---|---|
-| Por local | **≤ 2.500 bytes** | teto, não alvo |
-| Média por rodada | **≤ 2.400 bytes** | garante que 186 locais cabem em 450 KB |
-| Alvo de média | **~2.000 bytes** | deixa folga para fontes e correções |
-| Arquivo consolidado | **≤ 460.800 bytes (450 KB)** | |
+| Por local | **≤ 3.000 bytes** | teto, não alvo |
+| Média por rodada | **≤ 2.750 bytes** | garante que 186 locais + dicionário de fontes cabem no consolidado |
+| Alvo de média | **~2.400 bytes** | |
+| Arquivo consolidado | **≤ 573.440 bytes (560 KB)** | cerca de 110 KB compactados |
 | Descrição | ≤ 600 **caracteres** | |
-| Fontes por local | ≤ 4 | |
+| Fontes publicadas por local | ≤ 4 | inclui `fontes_editoriais` |
 
 **Por que esses números:**
-- O app tem um orçamento de **200 KB compactados para o JavaScript inicial** (hoje ~154 KB), e o deploy é bloqueado acima disso.
-- O arquivo de detalhes **não entra nesse orçamento**, porque é baixado só quando a ficha abre. Mas vai inteiro para o celular para uso offline, por isso tem teto próprio.
-- 186 × 2.500 = 465 KB passaria de 450 KB. Por isso a média máxima é 2.400.
-- **Um local com todos os campos preenchidos tem cerca de 2,4 a 2,9 KB.** O exemplo do museu, quase completo, tem 2.433 bytes. Ou seja, **nenhum local cabe com tudo no máximo**. A pesquisa deve seguir a ordem de prioridade (§7) e enxugar textos.
+- O app tem um orçamento de **200 KB compactados para o JavaScript inicial**, e o deploy é bloqueado acima disso. Esse orçamento **continua valendo**.
+- O arquivo de detalhes não entra nele, porque é baixado sob demanda quando a primeira ficha abre. Fica guardado para uso offline.
+- 186 × 3.000 = 558 KB não deixaria espaço para o dicionário de fontes. Por isso a média por rodada é 2.750.
+- Um local com todos os campos no máximo pode passar de 3 KB. A ordem de prioridade (§7) define o que preencher primeiro.
 
 ## 10. Comportamento do app (implementação futura)
 
@@ -249,15 +257,22 @@ Cada rodada (até 20 locais) é um arquivo completo neste formato, com só os lo
 1. **Guardar a rodada como veio:** `dados/rodadas/AAAA-MM-DD-rN.json` (auditoria; fora do app).
 2. **Validar a rodada:** JSON Schema + regras do §12. Uma rodada inválida não entra.
 3. **Mesclar no consolidado** (`public/dados/locais-detalhes.json`):
-   - **Locais:** o registro da rodada **substitui o registro inteiro** do mesmo ID, sem mistura campo a campo. Se a rodada tiver `verificado_em` mais antigo que o já consolidado, mantém-se o consolidado e emite-se um aviso.
+   - **Locais:** o registro da rodada **substitui o registro inteiro** do mesmo ID, sem mistura campo a campo.
+     - Se a rodada tiver `verificado_em` mais antigo que o já consolidado, mantém-se o consolidado e emite-se um aviso.
+     - **Se a substituição remover campos que estavam preenchidos, emite-se um aviso** listando o local e os campos (ex.: `NYC-01-03: remove precos, horarios`). Assim a revisão humana decide se a perda é intencional.
    - **Fontes:** união por chave. A mesma chave com URL diferente é **erro**; renomeie a chave na rodada.
    - **Correções:** acrescentadas, removendo duplicatas iguais em `id`, `campo` e `sugerido`.
    - Arquivos com `"exemplo": true` são recusados.
 4. **Validar o consolidado inteiro**, incluindo o teto de 450 KB.
 5. **Revisão humana** do que mudou (locais e fontes) antes do commit.
-6. Fontes que nenhum local referencia mais são removidas na consolidação.
+6. Fontes que nenhum local referencia mais são removidas na consolidação, **exceto as referenciadas por `correcoes_sugeridas`**.
+7. O consolidado não pode ter **ciclos de relação** (A parte de B, B parte de A, direta ou indiretamente). Um ciclo formado entre a rodada e o consolidado recusa a mesclagem.
 
-Essas etapas serão automatizadas por um script do repositório (validar e mesclar) e por um teste no `npm test`, que bloqueia o deploy se o consolidado sair do contrato.
+Comandos do repositório:
+- `npm run detalhes:validar -- <arquivo.json>`: valida uma rodada.
+- `npm run detalhes:mesclar -- <rodada.json>`: valida, mescla, revalida e grava o consolidado e a cópia da rodada.
+
+O `npm test` valida o consolidado versionado e bloqueia o deploy se ele sair do contrato.
 
 ## 12. Regras verificadas além do JSON Schema
 
@@ -268,14 +283,14 @@ O JSON Schema não consegue expressar tudo. O validador do repositório também 
 3. Toda `fonte` referenciada existe no dicionário `fontes`.
 4. No máximo 4 fontes publicadas distintas por local.
 5. `duracao_min`: mínima ≤ recomendada ≤ máxima.
-6. Os limites de bytes do §9.
+6. `horarios.valor.semana`: cada intervalo com início < fim.
+7. Sem ciclos em `relacao.parte_de`.
+8. Os limites de bytes do §9 (média só para rodadas).
 
 ## 13. Avaliação crítica e decisões
 
 - **Mantidos os 18 campos anteriores**, agrupados em objetos: horários, preços, esforço, acessibilidade, público, clima e transporte. As novidades da spec complementar entraram **dentro** desses grupos: duração mínima e máxima, melhor período, restrições, faixas e regras de preço, escadas, rampas, inclinação, intensidade sensorial, exposição ao sol, área coberta, acessibilidade da estação e alternativas de transporte. Só cinco campos editoriais novos foram criados (destaques, curiosidades, dicas de foto, recomendações) mais a relação entre atrações.
 - **Compactação adotada:** fontes no dicionário da raiz; omissão em vez de `desconhecido`; valores enumerados; sem `null`; ambiente só em `clima`; proximidade calculada pelo app; custo familiar calculado pelo app.
 - **Sem abreviações:** os nomes são completos (`valor`, `status`, `fonte`), para qualquer IA entender o contrato.
-- **Incompatível com os limites:** preencher **todos** os campos de **todos** os locais. Alternativas, para decisão do dono do projeto:
-  - **(A) Recomendada:** manter os limites e pesquisar por prioridade; nos locais de prioridade baixa, só os campos principais.
-  - **(B)** Subir para 3.000 bytes por local e 560 KB no total (cerca de 110 KB compactados). Continua fora do orçamento do JS inicial.
+- **Limites:** adotada a alternativa B em 15/12/2026 (3.000 bytes por local, 560 KB no consolidado). Preencher **todos** os campos de **todos** os locais ainda pode passar do teto; a ordem de prioridade (§7) resolve.
 - **Fora do contrato, de propósito:** tempo de fila, reviews, eventos temporários (pertencem ao plano, não ao catálogo) e dados do grupo de viajantes.

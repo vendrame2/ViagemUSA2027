@@ -211,7 +211,7 @@
           "moeda": "USD",
           "adulto": 5
         },
-        "status": "variavel",
+        "status": "estimado",
         "fonte": "ex-amnh-ingressos",
         "referencia": "2026-12",
         "obs": "Algumas exibições internas cobram à parte."
@@ -240,6 +240,9 @@
       "verificado_em": "2026-12-15",
       "categoria": "observatorio",
       "descricao": "[EXEMPLO] Observatório com terraços em três níveis e vista ampla do Central Park e do Empire State. Elevador rápido até o topo; parte da visita é ao ar livre.",
+      "fontes_editoriais": [
+        "ex-topofrock"
+      ],
       "dicas_foto": [
         "Empire State ao fundo, do terraço sul"
       ],
@@ -274,10 +277,10 @@
           "crianca": 34,
           "faixa_crianca": "6–12 anos"
         },
-        "status": "variavel",
+        "status": "estimado",
         "fonte": "ex-topofrock",
         "referencia": "2026-12",
-        "obs": "Preço varia por horário; idoso sem preço próprio informado (não presumir desconto)."
+        "obs": "Tipo dinâmico (varia por horário); valor de referência. Sem preço próprio de idoso publicado."
       },
       "clima": {
         "valor": {
@@ -289,6 +292,37 @@
         },
         "status": "estimado",
         "fonte": "curadoria"
+      },
+      "horarios": {
+        "valor": {
+          "resumo": "Diariamente 9h–24h (última subida 23h10)",
+          "semana": {
+            "seg": [
+              "09:00-24:00"
+            ],
+            "ter": [
+              "09:00-24:00"
+            ],
+            "qua": [
+              "09:00-24:00"
+            ],
+            "qui": [
+              "09:00-24:00"
+            ],
+            "sex": [
+              "09:00-24:00"
+            ],
+            "sab": [
+              "09:00-24:00"
+            ],
+            "dom": [
+              "09:00-24:00"
+            ]
+          }
+        },
+        "status": "estimado",
+        "fonte": "ex-topofrock",
+        "referencia": "2026-12"
       }
     },
     "NYC-03-06": {
