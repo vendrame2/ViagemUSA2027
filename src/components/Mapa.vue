@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import L from 'leaflet'
 import { Layers, LocateFixed, MapPin, Crosshair } from 'lucide-vue-next'
 import Ficha from './Ficha.vue'
@@ -9,7 +9,7 @@ import { rotaAPe } from '../lib/rotas.js'
 import { trechosReais } from '../lib/calculos.js'
 import { ehAtividade, numerosDoDia, temPosicao } from '../lib/atividades.js'
 import { iconeAtividade, tooltipTexto } from '../lib/pinoAtividade.js'
-import { plan, byId, stats, usage, filtered, ui, color, sel, abrirFicha, notify, definirPosicao, localizarParada } from '../store.js'
+import { plan, byId, stats, usage, filtered, ui, color, sel, abrirFicha, notify, definirPosicao, localizarParada, pararMarcacao } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 import { classeDe } from '../lib/curadoria.js'
 
@@ -30,7 +30,8 @@ const pinIcon = (n, c, size, selecionado) => L.divIcon({
 })
 
 const hasSize = () => { const s = map.getSize(); return s.x > 0 && s.y > 0 }
-const fichaNoPainel = () => !isMobile.value && ui.ficha
+// enquanto marca no mapa, a ficha do PC sai da frente (em telas estreitas ela cobre quase todo o mapa)
+const fichaNoPainel = () => !isMobile.value && ui.ficha && !ui.marcarNoMapa
 
 // Centraliza um ponto na área visível (fora do painel da ficha no PC e acima da folha no celular)
 function centralizar(lat, lng) {
@@ -131,16 +132,17 @@ async function draw(fit) {
 }
 
 // ---------- marcar no mapa a posição de uma atividade ----------
-function fimMarcacao() {
-  ui.marcarNoMapa = null
-  if (isMobile.value) ui.folha = 'meio'
-}
 function marcarPosicao(e) {
   const uid = ui.marcarNoMapa
   if (!uid) return
-  if (!localizarParada(uid)) { fimMarcacao(); return } // a atividade saiu do plano
-  if (definirPosicao(uid, e.latlng)) fimMarcacao() // fora da área: avisa e continua marcando
+  // a atividade saiu do plano ou não é mais a que está aberta
+  if (!localizarParada(uid) || ui.ficha?.stopUid !== uid) { pararMarcacao(); return }
+  definirPosicao(uid, e.latlng, ui.marcarEndereco) // ao gravar, termina; fora da área: avisa e continua
 }
+const tituloMarcando = computed(() => {
+  const p = localizarParada(ui.marcarNoMapa)
+  return p ? plan.days[p.dayIdx].stops[p.stopIdx].atividade?.titulo || '' : ''
+})
 
 // ---------- minha localização ----------
 const geo = useGeolocalizacao()
@@ -209,10 +211,10 @@ watch(() => ui.focusSeq, () => nextTick(() => { const p = sel.value; if (p) cent
       <MapPin class="ic" aria-hidden="true" />{{ ui.mapa.mostrarCatalogo ? 'Esconder outros locais' : 'Mostrar outros locais' }}
     </button>
     <div v-if="ui.marcarNoMapa" class="faixa-marcar" role="status">
-      <Crosshair class="ic" aria-hidden="true" /><span>Toque no mapa onde fica</span>
-      <button type="button" @click="fimMarcacao">Cancelar</button>
+      <Crosshair class="ic" aria-hidden="true" /><span>Toque no mapa onde fica: {{ tituloMarcando }}</span>
+      <button type="button" @click="pararMarcacao">Cancelar</button>
     </div>
     <div class="mapnote" v-if="isFile">O OpenStreetMap não libera o mapa para arquivos abertos direto do disco (file://). Use <code>npm run dev</code> ou o site publicado.</div>
-    <Ficha v-if="!isMobile && ui.ficha" class="ficha-painel" />
+    <Ficha v-if="fichaNoPainel()" class="ficha-painel" />
   </section>
 </template>

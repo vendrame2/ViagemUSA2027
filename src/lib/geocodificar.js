@@ -23,9 +23,15 @@ export function urlBusca(q, area) {
   return `${URL_NOMINATIM}?${p}`
 }
 
-async function consultar(q, area) {
+// No máximo uma consulta por segundo, também entre toques diferentes (ex.: tentar de novo após erro)
+let ultimaConsulta = -Infinity
+
+async function consultar(q, area, esperar) {
   const chave = [q, area.oeste, area.norte, area.leste, area.sul].join('|')
   if (cache[chave]) return cache[chave]
+  const falta = 1000 - (Date.now() - ultimaConsulta)
+  if (falta > 0) await esperar(falta)
+  ultimaConsulta = Date.now()
   let r
   try { r = await fetch(urlBusca(q, area)) } catch { return null }
   if (!r.ok) return null
@@ -43,8 +49,7 @@ const pausa = ms => new Promise(r => setTimeout(r, ms))
 
 // consultas: [texto inteiro, texto sem a 1ª linha (o nome do lugar)?] — a 2ª só se a 1ª não achar nada
 export async function buscarEndereco(consultas, area, { esperar = pausa } = {}) {
-  const primeira = await consultar(consultas[0], area)
+  const primeira = await consultar(consultas[0], area, esperar)
   if (primeira === null || primeira.length || !consultas[1]) return primeira
-  await esperar(1000)
-  return consultar(consultas[1], area)
+  return consultar(consultas[1], area, esperar)
 }

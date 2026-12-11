@@ -35,6 +35,7 @@ function trocarTipo(novo) {
 // ---------- num endereço: colar coordenadas/link, localizar o endereço ou marcar no mapa ----------
 const MSG = {
   curto: 'Este link curto não traz a posição. Cole o endereço ou marque no mapa',
+  semPosicao: 'Este link não traz a posição. Cole o endereço ou marque no mapa',
   erro: 'Não consegui consultar agora. Tente de novo ou marque no mapa',
   offline: 'Sem internet: cole coordenadas ou marque no mapa',
 }
@@ -42,12 +43,16 @@ const online = useOnline()
 const destino = computed(() => pos.value && destinoDoDia(plan.days[pos.value.dayIdx]))
 const texto = ref('')
 const aviso = ref('')
-const resultados = ref(null)
+const resultados = ref(null) // { uid, endereco, lista } — da atividade em que a busca começou
 const buscando = ref(false)
+// trocar de atividade com o painel aberto (mesma instância) descarta a busca em andamento
+let busca = 0
 watch(() => props.stopUid, () => {
   texto.value = atividade.value?.endereco || ''
   aviso.value = ''
   resultados.value = null
+  buscando.value = false
+  busca++
 }, { immediate: true })
 
 const lido = computed(() => lerTexto(texto.value))
@@ -62,22 +67,26 @@ async function localizar() {
   resultados.value = null
   const r = lido.value
   if (r.tipo === 'link-curto') { aviso.value = MSG.curto; return }
+  if (r.tipo === 'link-sem-posicao') { aviso.value = MSG.semPosicao; return }
   if (r.tipo === 'pos') { definirPosicao(props.stopUid, r.pos); return }
   if (r.tipo !== 'endereco') return
-  atividade.value.endereco = r.endereco
+  const minha = ++busca, uid = props.stopUid, nome = destino.value.nome
   buscando.value = true
-  try {
-    const lista = await buscarEndereco(r.consultas, destino.value.area)
-    if (lista === null) aviso.value = MSG.erro
-    else if (!lista.length) aviso.value = `Nenhum lugar encontrado em ${destino.value.nome}`
-    else resultados.value = lista
-  } finally {
-    buscando.value = false
-  }
+  const lista = await buscarEndereco(r.consultas, destino.value.area)
+  if (minha !== busca) return // outra atividade foi aberta no meio da busca
+  buscando.value = false
+  if (lista === null) aviso.value = MSG.erro
+  else if (!lista.length) aviso.value = `Nenhum lugar encontrado em ${nome}`
+  else resultados.value = { uid, endereco: r.endereco, lista }
 }
-function escolher(r) { if (definirPosicao(props.stopUid, { lat: r.lat, lng: r.lng })) resultados.value = null }
+// o endereço só é gravado junto com a posição escolhida (sem resultado, nada é gravado)
+function escolher(r) {
+  const { uid, endereco } = resultados.value
+  if (definirPosicao(uid, { lat: r.lat, lng: r.lng }, endereco)) resultados.value = null
+}
 function marcarNoMapa() {
   ui.marcarNoMapa = props.stopUid
+  ui.marcarEndereco = lido.value.tipo === 'endereco' ? lido.value.endereco : null
   if (isMobile.value) ui.folha = 'recolhida'
 }
 </script>
@@ -110,7 +119,7 @@ function marcarNoMapa() {
       <p v-if="mensagem" class="pa-aviso" role="status">{{ mensagem }}</p>
       <div v-if="resultados" class="pa-resultados">
         <ul>
-          <li v-for="(r, i) in resultados" :key="i"><button type="button" @click="escolher(r)">{{ r.nome }}</button></li>
+          <li v-for="(r, i) in resultados.lista" :key="i"><button type="button" @click="escolher(r)">{{ r.nome }}</button></li>
         </ul>
         <small>© OpenStreetMap</small>
       </div>

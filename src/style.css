@@ -554,9 +554,10 @@ button.primary:hover{background:#1d4ed8}
 .pin-atividade{border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .15s}
 .pin-atividade.sel{transform:scale(1.3);box-shadow:0 0 0 5px rgba(37,99,235,.25),0 1px 4px rgba(0,0,0,.35)}
 .mapwrap.marcando .map{cursor:crosshair}
-.faixa-marcar{position:absolute;z-index:700;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--tinta);color:#fff;border-radius:99px;padding:5px 6px 5px 14px;box-shadow:0 2px 10px rgba(0,0,0,.25);font-size:13px;font-weight:600;white-space:nowrap}
+.faixa-marcar{position:absolute;z-index:1100;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--tinta);color:#fff;border-radius:99px;padding:5px 6px 5px 14px;box-shadow:0 2px 10px rgba(0,0,0,.25);font-size:13px;font-weight:600;white-space:nowrap}
 .faixa-marcar button{background:#fff;color:var(--tinta);border-radius:99px;padding:4px 12px}
 @media (max-width:768px){
-  .faixa-marcar{top:72px;font-size:14px}
+  /* largura toda, acima dos controles do mapa (zoom), abaixo do seletor de dias */
+  .faixa-marcar{top:72px;left:10px;right:10px;transform:none;justify-content:space-between;white-space:normal;font-size:14px}
   .faixa-marcar button{min-height:44px;min-width:44px}
 }

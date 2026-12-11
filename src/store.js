@@ -101,6 +101,7 @@ export const ui = reactive({
   pickFor: null,        // id do local que está escolhendo um dia ("+ dia")
   atividadePara: null,  // índice do dia que está escolhendo o tipo de atividade ("+ atividade")
   marcarNoMapa: null,   // uid da atividade cuja posição está sendo marcada com um toque no mapa
+  marcarEndereco: null, // endereço digitado no painel ao começar a marcar (vai junto com o ponto)
   fotoItem: null,       // local com a galeria aberta
   toast: '',
   toastAcao: null,      // { rotulo, fn } — ex.: Desfazer
@@ -209,7 +210,8 @@ export function addAtividade(dayIdx, tipo) {
 
 // Posição de uma atividade "num endereço": só dentro da área do destino do dia, nunca inventada
 // (vem de coordenadas coladas, de um resultado escolhido na busca ou de um toque no mapa).
-// false = recusada (fora da área), com aviso.
+// O endereço acompanha a posição: o informado junto com ela, ou nenhum (um endereço antigo não
+// pode ficar ao lado de outro ponto). false = recusada (fora da área), com aviso.
 const seisCasas = x => Math.round(Number(x) * 1e6) / 1e6
 export function definirPosicao(stopUid, p, endereco) {
   const lugar = localizarParada(stopUid)
@@ -225,9 +227,20 @@ export function definirPosicao(stopUid, p, endereco) {
   }
   s.atividade.pos = pos
   s.atividade.onde = 'local'
-  if (endereco) s.atividade.endereco = String(endereco).trim().slice(0, ENDERECO_MAX)
+  const texto = typeof endereco === 'string' ? endereco.trim().slice(0, ENDERECO_MAX) : ''
+  if (texto) s.atividade.endereco = texto
+  else delete s.atividade.endereco
+  if (ui.marcarNoMapa === stopUid) pararMarcacao()
   return true
 }
+
+// Modo "Marcar no mapa": termina ao gravar, ao cancelar ou quando a atividade dele sai da tela
+export function pararMarcacao() {
+  ui.marcarNoMapa = null
+  ui.marcarEndereco = null
+  if (isMobile.value) ui.folha = 'meio'
+}
+watch(() => ui.ficha?.stopUid, uid => { if (ui.marcarNoMapa && uid !== ui.marcarNoMapa) pararMarcacao() })
 
 // Move uma parada para o fim de outro dia (alternativa ao arrastar, no celular)
 export function moveStop(from, idx, to) {

@@ -43,7 +43,8 @@ test('sem resultado com o nome: 2ª consulta só com o endereço', async () => {
   expect(r).toEqual(ESPERADO)
   expect(fetch).toHaveBeenCalledTimes(2)
   expect(new URL(fetch.mock.calls[1][0]).searchParams.get('q')).toBe('205 E Houston St')
-  expect(esperar.mock.calls).toEqual([[1000]])
+  expect(esperar).toHaveBeenCalledTimes(1)
+  expect(esperar.mock.calls[0][0]).toBeGreaterThan(900)
 })
 
 test('uma linha só: uma consulta', async () => {
@@ -78,4 +79,27 @@ test('falha de rede ou HTTP 429 devolve null e não guarda', async () => {
   vi.stubGlobal('fetch', fetch)
   expect(await buscarEndereco(['205 E Houston St'], area)).toEqual(ESPERADO)
   expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+test('duas consultas seguidas respeitam 1 s entre elas (mesmo em toques diferentes)', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 429, json: () => Promise.reject(new SyntaxError('html')) })))
+  const agora = vi.spyOn(Date, 'now')
+  const esperar = vi.fn(semEspera)
+  agora.mockReturnValue(10_000)
+  expect(await buscarEndereco(['205 E Houston St'], area, { esperar })).toBeNull()
+  expect(esperar).not.toHaveBeenCalled()
+  agora.mockReturnValue(10_300) // a pessoa toca de novo 300 ms depois
+  await buscarEndereco(['205 E Houston St'], area, { esperar })
+  expect(esperar.mock.calls).toEqual([[700]])
+  agora.mockRestore()
+})
+
+test('resultado guardado não espera nem consulta', async () => {
+  const fetch = vi.fn().mockImplementationOnce(() => resposta([])).mockImplementationOnce(() => resposta([HOUSTON]))
+  vi.stubGlobal('fetch', fetch)
+  await buscarEndereco(['Nome, 205 E Houston St', '205 E Houston St'], area, { esperar: semEspera })
+  const esperar = vi.fn(semEspera)
+  expect(await buscarEndereco(['Nome, 205 E Houston St', '205 E Houston St'], area, { esperar })).toEqual(ESPERADO)
+  expect(esperar).not.toHaveBeenCalled()
+  expect(fetch).toHaveBeenCalledTimes(2)
 })

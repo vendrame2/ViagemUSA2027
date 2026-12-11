@@ -327,7 +327,8 @@ test.describe('posição', () => {
     const painel = await abrirAlmoco(page, isMobile)
     await localizar(painel, COMPARTILHADO)
     await expect(painel.locator('.pa-aviso')).toHaveText('Nenhum lugar encontrado em Nova York')
-    expect((await planoSalvo(page)).days[1].stops[4].atividade.pos).toBeUndefined()
+    const { pos, endereco } = (await planoSalvo(page)).days[1].stops[4].atividade
+    expect([pos, endereco]).toEqual([undefined, undefined]) // sem resultado nada é gravado
   })
 
   test('sem internet: Localizar desativado', async ({ page, isMobile }) => {
@@ -462,5 +463,113 @@ test.describe('posição na impressão e no Agora', () => {
     await abrirApp(page, { url: '?hoje=2027-05-17&hora=10:30', plano: comAlmoco(2, noLocal()) })
     await expect(page.locator('.cartao-agora')).toContainText('Almoço')
     await expect(page.locator('.cartao-agora').getByRole('link', { name: 'Como chegar' })).toHaveAttribute('href', /destination=40\.7536,-73\.9832/)
+  })
+})
+
+// ---------- posição: correções da revisão (#6) ----------
+test.describe('posição: revisão', () => {
+  const B = { lat: 40.7536, lng: -73.9832 }
+  const HOUSTON = { lat: '40.7224400', lon: '-73.9873270', display_name: '205, East Houston Street, Manhattan, New York, 10002, United States' }
+  const JANTAR = { uid: 'at3', atividade: { tipo: 'jantar', titulo: 'Jantar', onde: 'aqui' }, dur: 75, note: '', mode: 'auto' }
+  const comDuas = () => { const p = comAlmoco(); p.days[1].stops.push(structuredClone(JANTAR)); return p }
+  const pontoLivre = async page => { const b = await page.locator('.leaflet-container').boundingBox(); return { x: b.width * 0.75, y: b.height * 0.4 } }
+  async function abrir(page, isMobile, texto = 'Almoço') {
+    await abrirParada(page, isMobile, 1, texto)
+    const painel = page.locator('.painel-atividade')
+    await expect(painel).toContainText('Onde')
+    return painel
+  }
+
+  test('busca atrasada não aparece em outra atividade', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'coberto no PC')
+    await abrirApp(page, { plano: comDuas() })
+    await page.route(/^https:\/\/nominatim\.openstreetmap\.org\//, async r => {
+      await new Promise(res => setTimeout(res, 1500))
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify([HOUSTON]) })
+    })
+    let painel = await abrir(page, false, 'Almoço')
+    await painel.getByLabel('Num endereço').check()
+    await painel.getByLabel('Endereço ou link').fill('205 E Houston St')
+    await painel.getByRole('button', { name: 'Localizar' }).click()
+    painel = await abrir(page, false, 'Jantar')
+    await expect(painel.getByLabel('Título')).toHaveValue('Jantar')
+    await painel.getByLabel('Num endereço').check()
+    await page.waitForTimeout(2200)
+    await expect(page.locator('.pa-resultados')).toHaveCount(0)
+    const [almoco, jantar] = (await planoSalvo(page)).days[1].stops.slice(4)
+    expect([almoco.atividade.pos, almoco.atividade.endereco, jantar.atividade.pos]).toEqual([undefined, undefined, undefined])
+  })
+
+  test('marcar não passa para outra atividade', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'coberto no PC; no celular, o Voltar')
+    await abrirApp(page, { plano: comDuas() })
+    const painel = await abrir(page, false, 'Almoço')
+    await painel.getByLabel('Num endereço').check()
+    await painel.getByRole('button', { name: 'Marcar no mapa' }).click()
+    await expect(page.locator('.faixa-marcar')).toContainText('Toque no mapa onde fica: Almoço')
+    await page.locator('.day').nth(1).locator('.stop', { hasText: 'Jantar' }).locator('.t').click()
+    await expect(page.locator('.faixa-marcar')).toHaveCount(0)
+  })
+
+  test('voltar no celular cancela a marcação', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'celular')
+    await abrirApp(page, { plano: comAlmoco() })
+    const painel = await abrir(page, true)
+    await painel.getByLabel('Num endereço').check()
+    await painel.getByRole('button', { name: 'Marcar no mapa' }).click()
+    await expect(page.locator('.faixa-marcar')).toBeVisible()
+    await page.getByRole('button', { name: 'Voltar' }).click()
+    await expect(page.locator('.faixa-marcar')).toHaveCount(0)
+  })
+
+  test('tela estreita: o painel sai da frente enquanto marca e volta depois', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'PC estreito / tablet deitado')
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await abrirApp(page, { plano: comAlmoco() })
+    const painel = await abrir(page, false)
+    await painel.getByLabel('Num endereço').check()
+    await painel.getByRole('button', { name: 'Marcar no mapa' }).click()
+    await expect(page.locator('.ficha-painel')).toHaveCount(0)
+    const b = await page.locator('.leaflet-container').boundingBox()
+    await page.locator('.leaflet-container').click({ position: { x: b.width / 2, y: b.height / 2 } })
+    await expect(page.locator('.faixa-marcar')).toHaveCount(0)
+    await expect(page.locator('.ficha-painel .pa-posicao')).toBeVisible()
+  })
+
+  test('impressão só mostra o endereço com "Num endereço"', async ({ page }) => {
+    await abrirApp(page, { plano: comAlmoco(2, { atividade: { tipo: 'almoco', titulo: 'Almoço', onde: 'hotel', pos: B, endereco: '205 E Houston St, New York' } }) })
+    await page.emulateMedia({ media: 'print' })
+    await expect(page.locator('.impressao .imp-dia').nth(1)).toContainText('Almoço')
+    await expect(page.locator('.impressao .imp-dia').nth(1)).not.toContainText('205 E Houston St')
+  })
+
+  test('colar coordenadas apaga o endereço antigo', async ({ page, isMobile }) => {
+    await abrirApp(page, { plano: comAlmoco(null, { atividade: { tipo: 'almoco', titulo: 'Almoço', onde: 'local', pos: { lat: 40.72244, lng: -73.98733 }, endereco: '205 E Houston St' } }) })
+    const painel = await abrir(page, isMobile)
+    await painel.getByLabel('Endereço ou link').fill('40.7536, -73.9832')
+    await painel.getByRole('button', { name: 'Localizar' }).click()
+    await expect(painel.locator('.pa-posicao')).toContainText('40.75360')
+    const a = (await planoSalvo(page)).days[1].stops[4].atividade
+    expect([a.pos, a.endereco]).toEqual([B, undefined])
+  })
+
+  test('marcar no mapa guarda o endereço digitado', async ({ page, isMobile }) => {
+    await abrirApp(page, { plano: comAlmoco() })
+    const painel = await abrir(page, isMobile)
+    await painel.getByLabel('Num endereço').check()
+    await painel.getByLabel('Endereço ou link').fill('205 E Houston St')
+    await painel.getByRole('button', { name: 'Marcar no mapa' }).click()
+    await page.locator('.leaflet-container').click({ position: await pontoLivre(page) })
+    await expect(page.locator('.faixa-marcar')).toHaveCount(0)
+    expect((await planoSalvo(page)).days[1].stops[4].atividade.endereco).toBe('205 E Houston St')
+  })
+
+  test('link sem posição avisa', async ({ page, isMobile }) => {
+    await abrirApp(page, { plano: comAlmoco() })
+    const painel = await abrir(page, isMobile)
+    await painel.getByLabel('Num endereço').check()
+    await painel.getByLabel('Endereço ou link').fill('https://www.google.com/maps/search/?api=1&query=Katz%27s')
+    await painel.getByRole('button', { name: 'Localizar' }).click()
+    await expect(painel.locator('.pa-aviso')).toHaveText('Este link não traz a posição. Cole o endereço ou marque no mapa')
   })
 })

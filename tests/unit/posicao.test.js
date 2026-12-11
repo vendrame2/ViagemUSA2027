@@ -42,5 +42,22 @@ test('só endereço', () => {
 test('vazio', () => {
   expect(lerTexto('  ')).toEqual({ tipo: 'vazio' })
   expect(lerTexto(undefined)).toEqual({ tipo: 'vazio' })
-  expect(lerTexto('https://example.com/x')).toEqual({ tipo: 'vazio' })
+})
+
+test('link sem coordenadas avisa em vez de ficar mudo', () => {
+  expect(lerTexto('https://example.com/x')).toEqual({ tipo: 'link-sem-posicao' })
+  expect(lerTexto('https://www.google.com/maps/search/?api=1&query=Katz%27s')).toEqual({ tipo: 'link-sem-posicao' })
+})
+
+test('@ fora de link é endereço, não coordenada', () => {
+  expect(lerTexto('Restaurant @12,5 stars').tipo).toBe('endereco')
+})
+
+test('q= com vírgula codificada ou +', () => {
+  expect(lerTexto('https://www.google.com/maps?q=40.75%2C%20-73.99')).toEqual(pos(40.75, -73.99))
+  expect(lerTexto('https://www.google.com/maps?q=40.75,+-73.99')).toEqual(pos(40.75, -73.99))
+})
+
+test('hemisfério com sinal não inverte duas vezes', () => {
+  expect(lerTexto('-40.7484 S, -73.9857 W')).toEqual(pos(-40.7484, -73.9857))
 })
