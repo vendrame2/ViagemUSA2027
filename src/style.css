@@ -696,3 +696,24 @@ button.primary:hover{background:#1d4ed8}
   .alerta-acao{min-height:44px;font-size:13px}
   .alertas-dispensados summary{min-height:44px;display:flex;align-items:center}
 }
+
+/* ---------- grupo da viagem (#10) ---------- */
+.grupo-viagem{max-width:620px}
+.grupo-aviso{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;color:var(--cinza-1);background:var(--cinza-4);border-radius:8px;padding:7px 9px;margin:0 0 10px}
+.grupo-aviso .ic{width:14px;height:14px;flex:none;margin-top:1px}
+.grupo-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.grupo-pessoa{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-bottom:1px solid var(--cinza-4);font-size:13px}
+.grupo-pessoa b{min-width:70px}
+.grupo-pessoa select{width:auto}
+.grupo-pessoa label{display:inline-flex;align-items:center;gap:5px;color:var(--cinza-1)}
+.grupo-pessoa input{width:64px;font:inherit;border:1px solid var(--cinza-3);border-radius:8px;padding:4px 6px;color:var(--tinta)}
+.grupo-pessoa .perigo{margin-left:auto}
+.grupo-rodape{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.grupo-resumo{font-size:13px;font-weight:600;color:var(--tinta)}
+.grupo-ia{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px}
+.grupo-erro{margin:6px 0 0;color:var(--pes-tx);font-weight:600;font-size:13px}
+@media (max-width:768px){
+  .grupo-pessoa select,.grupo-pessoa input{min-height:44px;font-size:16px}
+  .grupo-pessoa button,.grupo-rodape button{min-height:44px}
+  .grupo-ia{min-height:44px}
+}

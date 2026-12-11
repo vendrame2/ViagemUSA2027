@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { X } from 'lucide-vue-next'
 import DistribuicaoTempo from './DistribuicaoTempo.vue'
 import { indicadoresDaViagem } from '../lib/indicadores.js'
+import { resumoGrupo } from '../lib/grupo.js'
 import { fmtKm, fmtMin, LIMITES_PADRAO, normalizarLimites } from '../lib/calculos.js'
 import { plan, byId, stats, ui, alertasDoDia } from '../store.js'
 
@@ -22,8 +23,14 @@ const tiles = computed(() => [
   { rotulo: 'Deslocamentos', valor: tempoOuTraco(v.value.deslocamentoMin), fonte: 'estimado por trecho' },
   { rotulo: 'Dias pesados', valor: String(v.value.diasPesados), fonte: `acima de ${limites.value.moderado} pontos` },
   { rotulo: 'Alertas', valor: String(totalAlertas.value), fonte: `${conflitos.value} ${conflitos.value === 1 ? 'conflito' : 'conflitos'} · veja em cada dia` },
+  { rotulo: 'Grupo', ...grupoTile.value },
   { rotulo: 'Custo familiar', valor: '—', fonte: 'indisponível: custos ainda não cadastrados' },
 ])
+// perfil do grupo (dado pessoal, só no aparelho e no plano exportado)
+const grupoTile = computed(() => {
+  const r = resumoGrupo(plan.grupo)
+  return r.total ? { valor: String(r.total), fonte: r.texto.split(': ')[1] } : { valor: '—', fonte: 'não configurado' }
+})
 const alertasPorDia = computed(() => plan.days.map((_, i) => alertasDoDia(i)))
 const totalAlertas = computed(() => alertasPorDia.value.reduce((a, l) => a + l.length, 0))
 const conflitos = computed(() => alertasPorDia.value.reduce((a, l) => a + l.filter(x => x.nivel === 'conflito').length, 0))

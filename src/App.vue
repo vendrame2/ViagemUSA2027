@@ -1,5 +1,5 @@
 <script setup>
-import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2, History, BarChart3 } from 'lucide-vue-next'
+import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2, History, BarChart3, Users } from 'lucide-vue-next'
 import Catalogo from './components/Catalogo.vue'
 import Dias from './components/Dias.vue'
 import Mapa from './components/Mapa.vue'
@@ -13,6 +13,7 @@ import EscolherDia from './components/EscolherDia.vue'
 import EscolherAtividade from './components/EscolherAtividade.vue'
 import IndicadoresDia from './components/IndicadoresDia.vue'
 import IndicadoresViagem from './components/IndicadoresViagem.vue'
+import GrupoViagem from './components/GrupoViagem.vue'
 import ImportarModal from './components/ImportarModal.vue'
 import VersoesModal from './components/VersoesModal.vue'
 import ImprimirModal from './components/ImprimirModal.vue'
@@ -45,6 +46,7 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
         <div class="actions">
           <button @click="exportJson" title="Baixar o plano em JSON"><Download class="ic" aria-hidden="true" />Exportar</button>
           <button @click="ui.showImport = true" title="Carregar um plano JSON"><Upload class="ic" aria-hidden="true" />Importar</button>
+          <button @click="ui.grupo = true" title="Quem viaja (fica só neste aparelho e no plano exportado)"><Users class="ic" aria-hidden="true" />Grupo</button>
           <button @click="ui.indicadoresViagem = true" title="Indicadores da viagem e limites do esforço"><BarChart3 class="ic" aria-hidden="true" />Indicadores</button>
           <button @click="printPlan" title="Imprimir os dias"><Printer class="ic" aria-hidden="true" />Imprimir</button>
           <button @click="ui.showVersoes = true" title="Cópias guardadas antes de importar, limpar ou usar a proposta"><History class="ic" aria-hidden="true" />Versões</button>
@@ -94,6 +96,7 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
     <EscolherAtividade />
     <IndicadoresDia />
     <IndicadoresViagem />
+    <GrupoViagem />
     <ImportarModal />
     <VersoesModal />
     <EditarDia />

@@ -106,6 +106,7 @@ export const ui = reactive({
   marcarNoMapa: null,   // uid da atividade cuja posição está sendo marcada com um toque no mapa
   indicadoresDia: null, // índice do dia com o painel de indicadores aberto
   indicadoresViagem: false, // painel de indicadores da viagem aberto
+  grupo: false,         // tela do grupo da viagem aberta
   marcarEndereco: null, // endereço digitado no painel ao começar a marcar (vai junto com o ponto)
   fotoItem: null,       // local com a galeria aberta
   toast: '',
