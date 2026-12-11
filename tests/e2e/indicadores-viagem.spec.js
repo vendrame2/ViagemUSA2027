@@ -21,7 +21,7 @@ test('painel da viagem no PC', async ({ page, isMobile }) => {
   await abrirApp(page)
   await abrirViagem(page, false)
   await expect(tile(page, 'Dias').locator('.ind-val')).toHaveText('5 de 6')
-  await expect(tile(page, 'Custo familiar')).toContainText('indisponível')
+  await expect(tile(page, 'Custo familiar')).toContainText('configure o grupo')
   await expect(page.locator('.ind-viagem .ind-dias tbody tr')).toHaveCount(6)
   const pcts = (await page.locator('.ind-viagem .ind-tabela .ind-pct').allInnerTexts()).map(t => parseInt(t, 10))
   expect(pcts.reduce((a, b) => a + b, 0)).toBe(100)

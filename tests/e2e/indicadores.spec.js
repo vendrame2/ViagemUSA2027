@@ -12,7 +12,7 @@ test('painel do dia no PC', async ({ page, isMobile }) => {
   await expect(page.locator('.indicadores h3')).toHaveText('Indicadores · 17/05 seg')
   await expect(tile(page, 'Atrações').locator('.ind-val')).toHaveText('4')
   await expect(tile(page, 'Caminhada')).toContainText('estimado')
-  await expect(tile(page, 'Custo familiar')).toContainText('indisponível')
+  await expect(tile(page, 'Custo familiar')).toContainText('configure o grupo')
   await expect(page.locator('.ind-tabela tr', { hasText: 'Visitas' })).toHaveCount(1)
   const pcts = (await page.locator('.ind-tabela .ind-pct').allInnerTexts()).map(t => parseInt(t, 10))
   expect(pcts.reduce((a, b) => a + b, 0)).toBe(100)

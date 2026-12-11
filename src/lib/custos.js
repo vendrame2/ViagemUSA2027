@@ -61,7 +61,9 @@ export function custoDaParada(day, k, byId, detalhes, grupo) {
 }
 
 export function custoDoDia(day, byId, detalhes, grupo) {
-  const r = { usd: 0, estimadas: 0, semPreco: 0, parcial: false, semGrupo: false }
+  // sem grupo configurado não há custo familiar, com ou sem preços (o dia precisa ter locais)
+  const semGrupo = !grupo?.pessoas?.length && day.stops.some(s => !ehAtividade(s))
+  const r = { usd: 0, estimadas: 0, semPreco: 0, parcial: false, semGrupo }
   day.stops.forEach((_, k) => {
     const c = custoDaParada(day, k, byId, detalhes, grupo)
     if (!c) return

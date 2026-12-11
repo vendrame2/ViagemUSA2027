@@ -5,7 +5,9 @@ import DistribuicaoTempo from './DistribuicaoTempo.vue'
 import { indicadoresDaViagem } from '../lib/indicadores.js'
 import { resumoGrupo } from '../lib/grupo.js'
 import { fmtKm, fmtMin, LIMITES_PADRAO, normalizarLimites } from '../lib/calculos.js'
-import { plan, byId, stats, ui, alertasDoDia } from '../store.js'
+import { plan, byId, stats, ui, alertasDoDia, custos } from '../store.js'
+import { blocoCusto } from '../lib/custosTexto.js'
+import { fmtUSD, normalizarCambio } from '../lib/custos.js'
 
 // Painel "Indicadores da viagem": somas de todos os dias, uma linha por dia e os limites do
 // esforço da família (gravados no plano, valem para o rótulo de todos os dias)
@@ -24,7 +26,7 @@ const tiles = computed(() => [
   { rotulo: 'Dias pesados', valor: String(v.value.diasPesados), fonte: `acima de ${limites.value.moderado} pontos` },
   { rotulo: 'Alertas', valor: String(totalAlertas.value), fonte: `${conflitos.value} ${conflitos.value === 1 ? 'conflito' : 'conflitos'} · veja em cada dia` },
   { rotulo: 'Grupo', ...grupoTile.value },
-  { rotulo: 'Custo familiar', valor: '—', fonte: 'indisponível: custos ainda não cadastrados' },
+  { rotulo: 'Custo familiar', ...blocoCusto(custos.value, plan.cambio) },
 ])
 // perfil do grupo (dado pessoal, só no aparelho e no plano exportado)
 const grupoTile = computed(() => {
@@ -34,6 +36,19 @@ const grupoTile = computed(() => {
 const alertasPorDia = computed(() => plan.days.map((_, i) => alertasDoDia(i)))
 const totalAlertas = computed(() => alertasPorDia.value.reduce((a, l) => a + l.length, 0))
 const conflitos = computed(() => alertasPorDia.value.reduce((a, l) => a + l.filter(x => x.nivel === 'conflito').length, 0))
+
+// ---------- câmbio US$→R$ (manual, com data) ----------
+const brl = ref(plan.cambio?.brlPorUsd ?? '')
+const dataCambio = ref(plan.cambio?.data ?? new Date().toISOString().slice(0, 10))
+const erroCambio = ref('')
+watch(() => plan.cambio, c => { brl.value = c?.brlPorUsd ?? ''; if (c?.data) dataCambio.value = c.data })
+// grava ao confirmar o campo e só se válido
+function aplicarCambio() {
+  if (brl.value === '' || brl.value === null) { erroCambio.value = ''; return }
+  const c = normalizarCambio({ brlPorUsd: Number(brl.value), data: dataCambio.value })
+  if (c) { plan.cambio = c; erroCambio.value = '' }
+  else erroCambio.value = 'Câmbio de 0,50 a 20 reais por dólar, com a data'
+}
 
 // ---------- limites do esforço ----------
 const limites = computed(() => normalizarLimites(plan.limitesEsforco) || LIMITES_PADRAO)
@@ -88,7 +103,7 @@ function restaurar() {
       <section class="ind-secao">
         <h4>Dia a dia</h4>
         <table class="ind-tabela ind-dias">
-          <thead><tr><th>Dia</th><th>Caminhada</th><th>Tempo</th><th>Fim</th><th class="ind-col-esf">Esforço</th><th>Alertas</th></tr></thead>
+          <thead><tr><th>Dia</th><th>Caminhada</th><th>Tempo</th><th>Fim</th><th class="ind-col-esf">Esforço</th><th>Alertas</th><th>Custo</th></tr></thead>
           <tbody>
             <tr v-for="d in v.porDia" :key="d.i">
               <td><b>{{ d.date }}</b> <span class="ind-dia-tema">{{ d.title }}</span></td>
@@ -97,9 +112,21 @@ function restaurar() {
               <td class="ind-min">{{ d.fim || '—' }}</td>
               <td class="ind-col-esf"><span v-if="d.level.label" class="esf" :class="NIVEL[d.level.cls]">{{ d.level.label }}</span></td>
               <td class="ind-min">{{ alertasPorDia[d.i].length || '—' }}</td>
+              <td class="ind-min">{{ custos.porDia[d.i]?.estimadas ? fmtUSD(custos.porDia[d.i].usd) : '—' }}</td>
             </tr>
           </tbody>
         </table>
+      </section>
+
+      <section class="ind-secao ind-cambio">
+        <h4>Câmbio</h4>
+        <p>Os custos vêm em dólar (ingressos estimados pelos detalhes turísticos e pelo grupo). Informe o câmbio para ver em real.</p>
+        <div class="ind-limites-campos">
+          <label>1 US$ = R$ <input type="number" min="0.5" max="20" step="0.01" inputmode="decimal" v-model.number="brl" aria-label="R$ por US$" :aria-invalid="!!erroCambio" @change="aplicarCambio"></label>
+          <label>em <input type="date" v-model="dataCambio" aria-label="Data do câmbio" @change="aplicarCambio"></label>
+        </div>
+        <p v-if="erroCambio" class="ind-erro" role="alert">{{ erroCambio }}</p>
+        <p v-else-if="!plan.cambio" class="ind-nota">Informe o câmbio para ver em R$.</p>
       </section>
 
       <section class="ind-secao ind-limites">

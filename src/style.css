@@ -717,3 +717,7 @@ button.primary:hover{background:#1d4ed8}
   .grupo-pessoa button,.grupo-rodape button{min-height:44px}
   .grupo-ia{min-height:44px}
 }
+
+/* ---------- custos (#11) ---------- */
+.neste-dia .ingresso .v{font-weight:600;text-align:right}
+.ingresso-detalhe{margin:0 0 4px;font-size:12px;color:var(--cinza-1)}

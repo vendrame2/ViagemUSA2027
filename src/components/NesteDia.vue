@@ -6,8 +6,9 @@ import { MODES } from '../lib/constantes.js'
 import { ehAtividade, fixoValido, temPosicao } from '../lib/atividades.js'
 import { PRIORIDADES } from '../lib/prioridade.js'
 import PlanoB from './PlanoB.vue'
+import { textoIngresso, detalheIngresso } from '../lib/custosTexto.js'
 import { fmtKm } from '../lib/calculos.js'
-import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe } from '../store.js'
+import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe, custoParada } from '../store.js'
 
 // Seção "Neste dia" da ficha (e do painel da atividade): horário, horário fixo, prioridade no dia,
 // duração, como chegar, nota, mover e tirar
@@ -23,6 +24,8 @@ const horario = computed(() => {
   return hhmm(pp.ini) + '–' + hhmm(pp.fim)
 })
 const atividade = computed(() => Boolean(stop.value) && ehAtividade(stop.value))
+// ingresso estimado (detalhes × perfil do grupo); atividades não têm
+const ingresso = computed(() => (pos.value && !atividade.value ? custoParada(pos.value.dayIdx, pos.value.stopIdx) : null))
 // espera/atraso pelo horário fixo (ajustados no modo Agora)
 const esperaAtraso = computed(() => {
   const k = pos.value.stopIdx
@@ -98,6 +101,11 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
       <span>Chegar</span>
       <span class="v">{{ MODES.find(m => m.k === trecho.mode)?.label }} <small>{{ fmtKm(trecho.km) }} · ~{{ trecho.min }} min</small></span>
     </div>
+    <div v-if="ingresso" class="row ingresso">
+      <span>Ingresso</span>
+      <span class="v">{{ textoIngresso(ingresso, plan.cambio) }}</span>
+    </div>
+    <p v-if="detalheIngresso(ingresso)" class="ingresso-detalhe">{{ detalheIngresso(ingresso) }}</p>
     <PlanoB v-if="!atividade" :stop-uid="stopUid" />
     <input class="nota" v-model="stop.note" placeholder="Nota (reserva, ingresso, horário…)" aria-label="Nota">
     <div class="neste-acoes">
