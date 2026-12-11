@@ -105,7 +105,9 @@ export function dayStats(d, byId) {
     : score <= 5 ? { label: 'leve', cls: '' }
       : score <= 9 ? { label: 'moderado', cls: 'warn' }
         : { label: 'pesado', cls: 'bad' }
-  return { legs, times, inicios, fins, esperas, atrasos, walkKm, totalMin, ativoMin, backLeg, end: d.stops.length ? hhmm(t) : '', level }
+  // de onde vêm os pontos (painel de indicadores): atrações + caminhada + tempo ativo longo
+  const esforco = { atracoes: eff, caminhada: walkKm * 1.5, tempo: ativoMin > 540 ? 2 : 0, total: score }
+  return { legs, times, inicios, fins, esperas, atrasos, walkKm, totalMin, ativoMin, backLeg, end: d.stops.length ? hhmm(t) : '', level, esforco }
 }
 
 // Trechos com deslocamento real, em ordem (a volta ao hotel inclusa), para as linhas dos mapas e

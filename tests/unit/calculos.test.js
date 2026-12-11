@@ -258,3 +258,14 @@ test('dia pesado se chama só "pesado"', () => {
   const st = dayStats(dia(altos), byId)
   expect(st.level).toEqual({ label: 'pesado', cls: 'bad' })
 })
+
+test('esforço explicado: atrações + caminhada + tempo = pontos', () => {
+  for (const d of [...referencia.days, dia([TS(510)]), dia([TS(), at('descanso', 480, { onde: 'aqui' })])]) {
+    const st = dayStats(d, byId)
+    const e = st.esforco
+    expect(e.atracoes + e.caminhada + e.tempo).toBeCloseTo(e.total, 9)
+    const esperado = !d.stops.length ? '' : e.total <= 5 ? 'leve' : e.total <= 9 ? 'moderado' : 'pesado'
+    expect(st.level.label).toBe(esperado)
+  }
+  expect(dayStats(dia([TS(510)]), byId).esforco).toMatchObject({ atracoes: 1, tempo: 2 })
+})
