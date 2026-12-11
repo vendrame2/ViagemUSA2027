@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "vite build --logLevel warn && playwright test",
-    "check:bundle": "node scripts/check-bundle.mjs"
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "detalhes:validar": "node scripts/detalhes/cli.mjs validar",
+    "detalhes:mesclar": "node scripts/detalhes/cli.mjs mesclar"
   },
   "engines": {
     "node": ">=20.19.0"

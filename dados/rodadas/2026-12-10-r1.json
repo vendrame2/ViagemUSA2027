@@ -1,0 +1,691 @@
+{
+  "schema": "nyc2027-locais-detalhes",
+  "versao": 1,
+  "gerado_em": "2026-12-10",
+  "rodada": "2026-12-10-r1",
+  "fontes": {
+    "ts-acesso": {
+      "titulo": "Times Square Alliance — acessibilidade",
+      "url": "https://www.timessquarenyc.org/explore/accessibility-resources-for-times-square",
+      "consultado_em": "2026-12-10"
+    },
+    "ts-arte": {
+      "titulo": "Times Square Arts — obra sonora",
+      "url": "https://www.timessquarenyc.org/tsq-arts-projects/times-square",
+      "consultado_em": "2026-12-10"
+    },
+    "ts-site": {
+      "titulo": "Times Square Alliance",
+      "url": "https://www.timessquarenyc.org/",
+      "consultado_em": "2026-12-10"
+    },
+    "rock-arte": {
+      "titulo": "Rockefeller Center — história e arte",
+      "url": "https://www.rockefellercenter.com/plan-your-day/history-and-art/",
+      "consultado_em": "2026-12-10"
+    },
+    "rock-praca": {
+      "titulo": "Rockefeller Center — informações da praça",
+      "url": "https://www.rockefellercenter.com/contact/press-inquiry/",
+      "consultado_em": "2026-12-10"
+    },
+    "rock-atlas": {
+      "titulo": "Rockefeller Center — Atlas",
+      "url": "https://www.rockefellercenter.com/art-directory/atlas/",
+      "consultado_em": "2026-12-10"
+    },
+    "mta-estacoes": {
+      "titulo": "MTA — estações acessíveis",
+      "url": "https://www.mta.info/accessibility/stations",
+      "consultado_em": "2026-12-10"
+    },
+    "top-ingressos": {
+      "titulo": "Top of the Rock — ingressos e visita",
+      "url": "https://www.rockefellercenter.com/tickets/top-of-the-rock-observation-deck/",
+      "consultado_em": "2026-12-10"
+    },
+    "rock-acesso": {
+      "titulo": "Rockefeller Center — acessibilidade",
+      "url": "https://www.rockefellercenter.com/accessibility/",
+      "consultado_em": "2026-12-10"
+    },
+    "cat-visita": {
+      "titulo": "St. Patrick’s Cathedral — visita",
+      "url": "https://saintpatrickscathedral.org/visit",
+      "consultado_em": "2026-12-10"
+    },
+    "cat-faq": {
+      "titulo": "St. Patrick’s Cathedral — perguntas frequentes",
+      "url": "https://www.saintpatrickscathedral.org/faqs",
+      "consultado_em": "2026-12-10"
+    },
+    "fao-horarios": {
+      "titulo": "FAO Schwarz — endereço e horários",
+      "url": "https://fao-schwarz-faq.gorgias.help/en-US/store-hours-and-location-441986",
+      "consultado_em": "2026-12-10"
+    },
+    "fao-piano": {
+      "titulo": "FAO Schwarz — experiências e piano",
+      "url": "https://faoschwarz.com/pages/in-store-experiences-second-floor",
+      "consultado_em": "2026-12-10"
+    },
+    "lego-loja": {
+      "titulo": "LEGO — loja Fifth Avenue",
+      "url": "https://www.lego.com/en-us/stores/store/5th-avenue",
+      "consultado_em": "2026-12-10"
+    },
+    "lego-rock": {
+      "titulo": "Rockefeller Center — LEGO Store",
+      "url": "https://www.rockefellercenter.com/shops/lego/",
+      "consultado_em": "2026-12-10"
+    }
+  },
+  "locais": {
+    "NYC-01-01": {
+      "verificado_em": "2026-12-10",
+      "categoria": "bairro",
+      "descricao": "Encontro de avenidas no distrito dos teatros, conhecido pelos painéis digitais gigantes e pela movimentação de visitantes. As praças de pedestres permitem observar as luzes, fotografar e fazer uma pausa entre as lojas. A região também abriga intervenções artísticas, incluindo uma instalação sonora discreta. Vale conhecer de dia ou ao anoitecer, quando os letreiros ganham destaque, sem precisar permanecer muito tempo.",
+      "destaques": [
+        "Painéis luminosos",
+        "Praças de pedestres",
+        "Instalação sonora de Max Neuhaus"
+      ],
+      "duracao_min": {
+        "valor": {
+          "minima": 15,
+          "recomendada": 30,
+          "maxima": 45
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "site_oficial": {
+        "valor": "https://www.timessquarenyc.org/",
+        "status": "confirmado",
+        "fonte": "ts-site"
+      },
+      "precos": {
+        "valor": {
+          "tipo": "gratuito",
+          "moeda": "USD",
+          "adulto": 0,
+          "crianca": 0,
+          "idoso": 0
+        },
+        "status": "estimado",
+        "fonte": "ts-acesso",
+        "obs": "Praças públicas; lojas e espetáculos à parte.",
+        "referencia": "2026-12"
+      },
+      "acessibilidade": {
+        "valor": {
+          "cadeira_rodas": "sim",
+          "assentos": "sim"
+        },
+        "status": "confirmado",
+        "fonte": "ts-acesso",
+        "obs": "Praças com guias rebaixadas; assentos públicos entre as ruas 42 e 48."
+      },
+      "publico": {
+        "valor": {
+          "crianca": "otimo",
+          "adulto": "otimo",
+          "idoso": "ok"
+        },
+        "status": "estimado",
+        "fonte": "curadoria",
+        "obs": "Luzes e ruídos intensos; visita breve."
+      },
+      "clima": {
+        "valor": {
+          "ambiente": "externo",
+          "chuva": "ruim",
+          "calor": "parcial"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "esforco": {
+        "valor": {
+          "caminhada": "baixo",
+          "intensidade_sensorial": "alto"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "transporte": {
+        "valor": {
+          "metro": [
+            {
+              "estacao": "Times Sq–42 St",
+              "linhas": [
+                "N",
+                "Q",
+                "R",
+                "W",
+                "1",
+                "2",
+                "3",
+                "7"
+              ],
+              "acessivel": "sim"
+            }
+          ]
+        },
+        "status": "confirmado",
+        "fonte": "ts-acesso",
+        "obs": "Também atende S; passagem para Port Authority tem rampas fora do padrão ADA."
+      },
+      "curiosidades": [
+        {
+          "texto": "Uma obra sonora de Max Neuhaus emerge de uma ilha de pedestres entre as ruas 45 e 46.",
+          "fonte": "ts-arte"
+        }
+      ],
+      "dicas_foto": [
+        "Fotografar os painéis a partir das áreas de pedestres."
+      ]
+    },
+    "NYC-01-02": {
+      "verificado_em": "2026-12-10",
+      "categoria": "arquitetura",
+      "descricao": "Complexo de edifícios art déco, praças e jardins no coração de Midtown. O passeio permite descobrir esculturas monumentais como Atlas e Prometheus, observar a arquitetura e explorar lojas próximas. O interesse vai além das celebrações natalinas: a arte pública e os espaços de convivência fazem do conjunto uma parada agradável em qualquer estação. Combine com a catedral, lojas de brinquedos e o observatório.",
+      "destaques": [
+        "Atlas",
+        "Prometheus",
+        "Channel Gardens",
+        "Praça central"
+      ],
+      "duracao_min": {
+        "valor": {
+          "minima": 20,
+          "recomendada": 45,
+          "maxima": 75
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "site_oficial": {
+        "valor": "https://www.rockefellercenter.com/plan-your-day/history-and-art/",
+        "status": "confirmado",
+        "fonte": "rock-arte"
+      },
+      "horarios": {
+        "valor": {
+          "resumo": "Praça aberta 24h; lojas e atrações têm horários próprios."
+        },
+        "status": "estimado",
+        "fonte": "rock-praca",
+        "referencia": "2026-12"
+      },
+      "precos": {
+        "valor": {
+          "tipo": "gratuito",
+          "moeda": "USD",
+          "adulto": 0,
+          "crianca": 0,
+          "idoso": 0
+        },
+        "status": "estimado",
+        "fonte": "rock-atlas",
+        "obs": "Arte pública e praça; tours e observatório pagos.",
+        "referencia": "2026-12"
+      },
+      "publico": {
+        "valor": {
+          "crianca": "ok",
+          "adulto": "otimo",
+          "idoso": "otimo"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "clima": {
+        "valor": {
+          "ambiente": "misto",
+          "chuva": "parcial",
+          "calor": "parcial"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "esforco": {
+        "valor": {
+          "caminhada": "baixo"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "transporte": {
+        "valor": {
+          "metro": [
+            {
+              "estacao": "47–50 Sts–Rockefeller Ctr",
+              "linhas": [
+                "B",
+                "D",
+                "F",
+                "M"
+              ],
+              "acessivel": "sim"
+            }
+          ]
+        },
+        "status": "confirmado",
+        "fonte": "mta-estacoes",
+        "obs": "Consultar entradas e elevadores antes da visita."
+      },
+      "curiosidades": [
+        {
+          "texto": "O Atlas é um dos ícones art déco do complexo e pode ser visto na Fifth Avenue.",
+          "fonte": "rock-atlas"
+        }
+      ]
+    },
+    "NYC-01-03": {
+      "verificado_em": "2026-12-10",
+      "categoria": "observatorio",
+      "descricao": "Observatório no alto do Rockefeller Center, com três níveis de visitação e uma vista ampla de Manhattan. É especialmente interessante para fotografar o Empire State Building e observar o contraste entre os arranha-céus e o Central Park. Combina áreas internas e terraços abertos. Experiências adicionais, como The Beam e SKYLIFT, são opcionais; a visita convencional já oferece excelentes panoramas.",
+      "destaques": [
+        "Vista do Central Park",
+        "Empire State Building",
+        "Terraços panorâmicos",
+        "The Weather Room"
+      ],
+      "duracao_min": {
+        "valor": {
+          "minima": 60,
+          "recomendada": 90,
+          "maxima": 120
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "endereco": {
+        "valor": "50 West 50th Street, New York, NY 10112",
+        "status": "confirmado",
+        "fonte": "top-ingressos"
+      },
+      "site_oficial": {
+        "valor": "https://www.rockefellercenter.com/tickets/top-of-the-rock-observation-deck/",
+        "status": "confirmado",
+        "fonte": "top-ingressos"
+      },
+      "ingressos_url": {
+        "valor": "https://www.rockefellercenter.com/tickets/top-of-the-rock-observation-deck/",
+        "status": "confirmado",
+        "fonte": "top-ingressos"
+      },
+      "horarios": {
+        "valor": {
+          "resumo": "Diariamente 8h–0h; última entrada 23h10."
+        },
+        "status": "estimado",
+        "fonte": "top-ingressos",
+        "referencia": "2026-12"
+      },
+      "precos": {
+        "valor": {
+          "tipo": "a_partir_de",
+          "moeda": "USD",
+          "adulto": 42
+        },
+        "status": "estimado",
+        "fonte": "top-ingressos",
+        "obs": "Menor tarifa anunciada para ingresso com horário; extras à parte.",
+        "referencia": "2026-12"
+      },
+      "reserva": {
+        "valor": {
+          "tipo": "recomendada"
+        },
+        "status": "estimado",
+        "fonte": "top-ingressos"
+      },
+      "acessibilidade": {
+        "valor": {
+          "cadeira_rodas": "sim"
+        },
+        "status": "confirmado",
+        "fonte": "rock-acesso"
+      },
+      "publico": {
+        "valor": {
+          "crianca": "otimo",
+          "adulto": "otimo",
+          "idoso": "otimo"
+        },
+        "status": "estimado",
+        "fonte": "curadoria",
+        "obs": "Considerar vento e exposição à altura."
+      },
+      "clima": {
+        "valor": {
+          "ambiente": "misto",
+          "chuva": "parcial",
+          "calor": "parcial"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "esforco": {
+        "valor": {
+          "caminhada": "baixo"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "transporte": {
+        "valor": {
+          "metro": [
+            {
+              "estacao": "47–50 Sts–Rockefeller Ctr",
+              "linhas": [
+                "B",
+                "D",
+                "F",
+                "M"
+              ],
+              "acessivel": "sim"
+            }
+          ]
+        },
+        "status": "confirmado",
+        "fonte": "mta-estacoes",
+        "obs": "Consultar entradas e elevadores antes da visita."
+      },
+      "relacao": {
+        "parte_de": "NYC-01-02",
+        "tipo": "subatracao",
+        "ingresso": "separado",
+        "fonte": "top-ingressos"
+      },
+      "dicas_foto": [
+        "Voltado ao sul, enquadre o Empire State; ao norte, o Central Park."
+      ]
+    },
+    "NYC-01-04": {
+      "verificado_em": "2026-12-10",
+      "categoria": "igreja",
+      "descricao": "Catedral católica de estilo neogótico na Fifth Avenue, em forte contraste com os edifícios modernos de Midtown. As torres, vitrais, arcos elevados e detalhes do interior convidam a observar a arquitetura com calma. Continua sendo um templo ativo, por isso a visita deve respeitar celebrações religiosas. É uma parada cultural e contemplativa que combina naturalmente com o Rockefeller Center.",
+      "destaques": [
+        "Torres da fachada",
+        "Vitrais",
+        "Nave central",
+        "Altar"
+      ],
+      "duracao_min": {
+        "valor": {
+          "minima": 15,
+          "recomendada": 30,
+          "maxima": 60
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "endereco": {
+        "valor": "Fifth Avenue entre 50th e 51st Streets, New York, NY 10022",
+        "status": "confirmado",
+        "fonte": "cat-visita"
+      },
+      "site_oficial": {
+        "valor": "https://www.saintpatrickscathedral.org/",
+        "status": "confirmado",
+        "fonte": "cat-faq"
+      },
+      "ingressos_url": {
+        "valor": "https://saintpatrickscathedral.org/visit",
+        "status": "confirmado",
+        "fonte": "cat-visita",
+        "obs": "Para tours oficiais, não confundir com acesso ao culto."
+      },
+      "horarios": {
+        "valor": {
+          "resumo": "6h45–20h45; visita turística sujeita às celebrações."
+        },
+        "status": "estimado",
+        "fonte": "cat-faq",
+        "referencia": "2026-12"
+      },
+      "reserva": {
+        "valor": {
+          "tipo": "recomendada"
+        },
+        "status": "estimado",
+        "fonte": "cat-visita",
+        "obs": "Para tour oficial; não se refere à entrada para culto."
+      },
+      "clima": {
+        "valor": {
+          "ambiente": "interno",
+          "chuva": "bom",
+          "calor": "bom"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "publico": {
+        "valor": {
+          "crianca": "ok",
+          "adulto": "otimo",
+          "idoso": "otimo"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "esforco": {
+        "valor": {
+          "caminhada": "baixo"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "transporte": {
+        "valor": {
+          "metro": [
+            {
+              "estacao": "47–50 Sts–Rockefeller Ctr",
+              "linhas": [
+                "B",
+                "D",
+                "F",
+                "M"
+              ],
+              "acessivel": "sim"
+            }
+          ]
+        },
+        "status": "confirmado",
+        "fonte": "mta-estacoes",
+        "obs": "Consultar entradas e elevadores antes da visita."
+      },
+      "recomendacoes": [
+        "Respeitar silêncio e áreas reservadas durante celebrações."
+      ]
+    },
+    "NYC-01-05": {
+      "verificado_em": "2026-12-10",
+      "categoria": "compras",
+      "descricao": "Loja de brinquedos que funciona também como passeio familiar, com ambientes temáticos, pelúcias, bonecas e experiências interativas. O famoso piano de chão permite experimentar música com os pés quando disponível. A visita pode despertar lembranças nos adultos e oferecer momentos de brincadeira à criança. Algumas experiências são vendidas separadamente ou exigem reserva, e não é necessário planejar compras para apreciar a loja.",
+      "destaques": [
+        "Piano de chão",
+        "Pelúcias e brinquedos",
+        "Experiências temáticas"
+      ],
+      "duracao_min": {
+        "valor": {
+          "minima": 30,
+          "recomendada": 60,
+          "maxima": 90
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "endereco": {
+        "valor": "30 Rockefeller Plaza, New York, NY 10111",
+        "status": "confirmado",
+        "fonte": "fao-horarios"
+      },
+      "site_oficial": {
+        "valor": "https://faoschwarz.com/pages/in-store-experiences-second-floor",
+        "status": "confirmado",
+        "fonte": "fao-piano"
+      },
+      "horarios": {
+        "valor": {
+          "resumo": "Seg–qui 10h–20h; sex–dom 10h–21h."
+        },
+        "status": "estimado",
+        "fonte": "fao-horarios",
+        "referencia": "2026-12"
+      },
+      "publico": {
+        "valor": {
+          "crianca": "otimo",
+          "adulto": "ok",
+          "idoso": "ok"
+        },
+        "status": "estimado",
+        "fonte": "curadoria",
+        "obs": "Definir orçamento de compras e pausas."
+      },
+      "clima": {
+        "valor": {
+          "ambiente": "interno",
+          "chuva": "bom",
+          "calor": "bom"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "esforco": {
+        "valor": {
+          "caminhada": "baixo",
+          "tempo_em_pe": "moderado",
+          "intensidade_sensorial": "moderado"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "transporte": {
+        "valor": {
+          "metro": [
+            {
+              "estacao": "47–50 Sts–Rockefeller Ctr",
+              "linhas": [
+                "B",
+                "D",
+                "F",
+                "M"
+              ],
+              "acessivel": "sim"
+            }
+          ]
+        },
+        "status": "confirmado",
+        "fonte": "mta-estacoes",
+        "obs": "Consultar entradas e elevadores antes da visita."
+      },
+      "relacao": {
+        "parte_de": "NYC-01-02",
+        "tipo": "subatracao",
+        "ingresso": "desconhecido"
+      },
+      "recomendacoes": [
+        "Verificar disponibilidade do piano e regras das experiências especiais."
+      ]
+    },
+    "NYC-01-06": {
+      "verificado_em": "2026-12-10",
+      "categoria": "compras",
+      "descricao": "Loja temática da LEGO na Fifth Avenue, com modelos montados, espaços de demonstração e oportunidades para criar personagens e explorar peças diferentes. É mais interessante do que uma simples loja de brinquedos para quem gosta de construção e criatividade. A família pode observar as montagens, escolher peças e compartilhar ideias de construção. Algumas atividades e produtos têm custos próprios.",
+      "destaques": [
+        "Modelos LEGO montados",
+        "Minifigure Factory",
+        "Pick & Build Wall",
+        "Mesa de demonstrações"
+      ],
+      "duracao_min": {
+        "valor": {
+          "minima": 20,
+          "recomendada": 45,
+          "maxima": 75
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "endereco": {
+        "valor": "636 Fifth Avenue, New York, NY 10020",
+        "status": "confirmado",
+        "fonte": "lego-loja"
+      },
+      "site_oficial": {
+        "valor": "https://www.lego.com/en-us/stores/store/5th-avenue",
+        "status": "confirmado",
+        "fonte": "lego-loja"
+      },
+      "horarios": {
+        "valor": {
+          "resumo": "Seg–qui e dom 10h–20h; sex–sáb 10h–21h."
+        },
+        "status": "estimado",
+        "fonte": "lego-loja",
+        "referencia": "2026-12"
+      },
+      "publico": {
+        "valor": {
+          "crianca": "otimo",
+          "adulto": "ok",
+          "idoso": "ok"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "clima": {
+        "valor": {
+          "ambiente": "interno",
+          "chuva": "bom",
+          "calor": "bom"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "esforco": {
+        "valor": {
+          "caminhada": "baixo",
+          "tempo_em_pe": "moderado"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "transporte": {
+        "valor": {
+          "metro": [
+            {
+              "estacao": "47–50 Sts–Rockefeller Ctr",
+              "linhas": [
+                "B",
+                "D",
+                "F",
+                "M"
+              ],
+              "acessivel": "sim"
+            }
+          ]
+        },
+        "status": "confirmado",
+        "fonte": "mta-estacoes",
+        "obs": "Consultar entradas e elevadores antes da visita."
+      },
+      "recomendacoes": [
+        "Combinar com FAO Schwarz e estabelecer um limite para compras."
+      ],
+      "curiosidades": [
+        {
+          "texto": "A loja possui uma área interativa voltada à construção e à brincadeira.",
+          "fonte": "lego-rock"
+        }
+      ]
+    }
+  }
+}
