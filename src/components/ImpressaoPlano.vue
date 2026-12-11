@@ -28,7 +28,7 @@ const numeros = computed(() => plan.days.map(d => numerosDoDia(d.stops)))
       <MapaImpressao v-if="op.mapa" :day="d" :index="i" :ruas="op.ruas" @pronto="mapaImpressaoPronto(d.uid)" />
       <ul class="imp-paradas">
         <li v-for="(s, k) in d.stops" :key="s.uid">
-          <div v-if="stats[i].legs[k].mode" class="imp-trecho">{{ modo(stats[i].legs[k].mode) }} · {{ fmtKm(stats[i].legs[k].km) }} · {{ stats[i].legs[k].min }} min</div>
+          <div v-if="stats[i].legs[k].mode" class="imp-trecho">{{ modo(stats[i].legs[k].mode) }} · {{ fmtKm(stats[i].legs[k].km) }} · {{ stats[i].legs[k].min }} min<template v-if="stats[i].legs[k].folga"> · folga {{ stats[i].legs[k].folga }} min</template></div>
           <div class="imp-parada">
             <span class="imp-num"><component :is="ICONE_ATIVIDADE[s.atividade.tipo]" v-if="ehAtividade(s)" class="ic" aria-hidden="true" /><template v-else>{{ numeros[i][k] }}</template></span>
             <span class="imp-hora">{{ hhmm(stats[i].inicios[k]) }}–{{ hhmm(stats[i].fins[k]) }}</span>

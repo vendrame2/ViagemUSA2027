@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { X, Trash2 } from 'lucide-vue-next'
-import { plan, ui, removeDay } from '../store.js'
+import { plan, ui, removeDay, FOLGAS, definirFolga } from '../store.js'
 import { dataISODoDia, rotuloData } from '../lib/datas.js'
 
 // Edição dos dados do dia no celular (no PC eles ficam no cabeçalho da coluna)
@@ -19,6 +19,9 @@ function remover() { const i = ui.editarDia; fechar(); removeDay(i) }
       <label>Tema do dia <input v-model="dia.title" placeholder="Tema do dia"></label>
       <label>Saída do hotel <input type="time" v-model="dia.start"></label>
       <label class="linha"><input type="checkbox" v-model="dia.back"> volta ao hotel no fim do dia</label>
+      <label>Folga entre atividades <select :value="dia.folga || 0" @change="definirFolga(dia, $event.target.value)">
+        <option v-for="m in FOLGAS" :key="m" :value="m">{{ m }} min</option>
+      </select></label>
       <label>Observações <textarea v-model="dia.note" rows="3" placeholder="Refeições, reservas, plano B…"></textarea></label>
       <div class="modal-acts">
         <button type="button" class="perigo" @click="remover"><Trash2 class="ic" aria-hidden="true" />Remover dia</button>

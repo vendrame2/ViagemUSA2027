@@ -8,7 +8,7 @@ import { ICONE_MODO, ICONE_ATIVIDADE } from '../lib/icones.js'
 import { ehAtividade, nomeDaParada, numerosDoDia } from '../lib/atividades.js'
 import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
 import { dataISODoDia, rotuloData } from '../lib/datas.js'
-import { byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada } from '../store.js'
+import { byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada, FOLGAS, definirFolga } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 
 // Um dia como linha do tempo: hotel → paradas (com o trecho entre elas) → volta ao hotel.
@@ -52,6 +52,9 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
       <div v-if="!compacto" class="ctl" @click.stop>
         saída <input type="time" v-model="day.start" aria-label="Saída do hotel">
         <label><input type="checkbox" v-model="day.back"> volta ao hotel</label>
+        <label>folga <select :value="day.folga || 0" aria-label="Folga entre atividades (min)" title="Folga somada a cada troca de lugar" @change="definirFolga(day, $event.target.value)">
+          <option v-for="m in FOLGAS" :key="m" :value="m">{{ m }}</option>
+        </select> min</label>
       </div>
       <div class="stats">
         <span><Clock class="ic" aria-hidden="true" />{{ day.start }}<template v-if="fimDia"> → {{ fimDia }}</template></span>
@@ -73,7 +76,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
         <template #item="{ element, index: k }">
           <div class="tl-item">
             <div v-if="st.legs[k].mode" class="leg" :class="{ long: st.legs[k].mode === 'walk' && st.legs[k].km > 1 }">
-              <component :is="ICONE_MODO[st.legs[k].mode]" class="ic" aria-hidden="true" />{{ fmtKm(st.legs[k].km) }} · {{ st.legs[k].min }} min
+              <component :is="ICONE_MODO[st.legs[k].mode]" class="ic" aria-hidden="true" />{{ fmtKm(st.legs[k].km) }} · {{ st.legs[k].min }} min<template v-if="st.legs[k].folga"> + folga {{ st.legs[k].folga }} min</template>
             </div>
             <div class="stop" :class="{ sel: ui.ficha?.stopUid === element.uid, agora: p?.atual === k, proxima: p?.proxima === k, feita: p?.paradas[k].feita }" @click="abrirFicha(element.id ?? null, element.uid)">
               <div class="num" :class="{ 'num-atividade': ehAtividade(element) }" :style="{ borderColor: c, color: c }">

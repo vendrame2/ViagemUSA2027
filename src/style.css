@@ -576,3 +576,4 @@ button.primary:hover{background:#1d4ed8}
 @media (max-width:768px){
   .prio-btn{min-height:44px;min-width:44px;font-size:13px}
 }
+.dh .ctl select{font:inherit;font-size:12px;border:1px solid var(--cinza-3);border-radius:6px;padding:0 2px}

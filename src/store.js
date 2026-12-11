@@ -263,6 +263,14 @@ export function tirarParada(dayIdx, stopIdx) {
   })
 }
 
+// Folga entre atividades do dia (min), escolhida numa lista; 0 tira o campo (comportamento de antes)
+export const FOLGAS = [0, 5, 10, 15, 20, 30]
+export function definirFolga(dia, valor) {
+  const m = Number(valor)
+  if (m > 0) dia.folga = m
+  else delete dia.folga
+}
+
 export function addDay() {
   const n = plan.days.length
   // dia novo já com a data seguinte à última do plano (padrão "DD/MM ddd"); sem datas, "Dia N"
