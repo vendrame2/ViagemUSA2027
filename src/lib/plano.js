@@ -68,6 +68,6 @@ export function copiaDoDia(day) {
   const c = JSON.parse(JSON.stringify(day))
   c.uid = uid()
   c.stops.forEach(s => { s.uid = uid() })
-  c.title = day.title ? `${day.title} (cópia)` : 'Cópia'
+  c.title = day.title ? `Cópia · ${day.title}` : 'Cópia' // na frente: o fim do tema some no cabeçalho estreito
   return c
 }

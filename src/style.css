@@ -583,7 +583,5 @@ button.primary:hover{background:#1d4ed8}
 
 @media (max-width:768px){
   .editar-dia select{min-height:44px}
-}
-@media (max-width:768px){
   .menu-lista button{min-height:44px} /* itens do menu "⋯" com alvo de toque de 44 px */
 }

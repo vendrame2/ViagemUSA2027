@@ -8,7 +8,7 @@
 
 ## Global Constraints
 
-- **Pure helper:** `copiaDoDia(day) -> day`, in `src/lib/plano.js`. It is a deep copy with new `uid` for the day and every stop (`uid()` from `data/proposta.js`). The title is `'<title> (cópia)'`, or `'Cópia'` when the title is empty.
+- **Pure helper:** `copiaDoDia(day) -> day`, in `src/lib/plano.js`. It is a deep copy with new `uid` for the day and every stop (`uid()` from `data/proposta.js`). The title is `'Cópia · <title>'` (changed after review; was `'<title> (cópia)'`), or `'Cópia'` when the title is empty.
 - **Store:** `duplicarDia(i)` inserts the copy at `i + 1`, sets `ui.active = i + 1`, and calls `notify('Dia duplicado', { rotulo: 'Desfazer', fn })`. `fn` removes the copy by uid.
 - **UI:**
   - PC: header button `aria-label="Duplicar dia"`, lucide `Copy`.

@@ -278,22 +278,42 @@ export function addDay() {
   ui.active = n
 }
 
-// Cenário alternativo: cópia independente do dia logo depois dele, com Desfazer
+// Parada de mesma posição em outro dia (cópia ↔ original); null se não houver
+function paradaCorrespondente(de, para, stopUid) {
+  const k = de.stops.findIndex(s => s.uid === stopUid)
+  return k >= 0 ? para.stops[k]?.uid ?? null : null
+}
+
+// Cenário alternativo: cópia independente do dia logo depois dele, com Desfazer.
+// O app passa a mostrar a cópia; uma ficha aberta numa parada do original passa para a cópia
+// (senão a pessoa editaria o original achando que mexe no cenário).
 export function duplicarDia(i) {
   const original = plan.days[i]
   if (!original) return
   const copia = copiaDoDia(original)
   plan.days.splice(i + 1, 0, copia)
   ui.active = i + 1
-  notify('Dia duplicado', {
-    rotulo: 'Desfazer',
-    fn: () => {
-      const k = plan.days.findIndex(d => d.uid === copia.uid)
-      if (k < 0) return
-      plan.days.splice(k, 1)
-      if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length - 1
-    },
-  })
+  const naCopia = ui.ficha?.stopUid && paradaCorrespondente(original, copia, ui.ficha.stopUid)
+  if (naCopia) ui.ficha = { ...ui.ficha, stopUid: naCopia }
+  notify('Dia duplicado', { rotulo: 'Desfazer', fn: () => desfazerDuplicacao(original.uid, copia.uid) })
+}
+function desfazerDuplicacao(origUid, copiaUid) {
+  const k = plan.days.findIndex(d => d.uid === copiaUid)
+  if (k < 0) return
+  const orig = plan.days.find(d => d.uid === origUid)
+  // ficha numa parada da cópia volta à mesma parada do original (ou fecha)
+  if (ui.ficha?.stopUid && plan.days[k].stops.some(s => s.uid === ui.ficha.stopUid)) {
+    const volta = orig && paradaCorrespondente(plan.days[k], orig, ui.ficha.stopUid)
+    if (volta) ui.ficha = { ...ui.ficha, stopUid: volta }
+    else fecharFicha()
+  }
+  const ativo = ui.active
+  plan.days.splice(k, 1)
+  // volta ao dia em que estava: a cópia aberta → o original; um dia depois dela → um índice antes
+  if (ativo === k) {
+    const j = plan.days.findIndex(d => d.uid === origUid)
+    ui.active = j >= 0 ? j : Math.min(k, plan.days.length - 1)
+  } else if (typeof ativo === 'number' && ativo > k) ui.active = ativo - 1
 }
 
 export function removeDay(i) {

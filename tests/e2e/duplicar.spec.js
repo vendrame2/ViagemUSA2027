@@ -14,7 +14,9 @@ test('duplicar dia no PC', async ({ page, isMobile }) => {
   await expect(page.locator('.day')).toHaveCount(7)
   const nomes = d => page.locator('.day').nth(d).locator('.stop .t').allInnerTexts()
   expect(await nomes(2)).toEqual(await nomes(1))
-  await expect(page.locator('.day').nth(2).getByLabel('Tema do dia')).toHaveValue(`${titulo17} (cópia)`)
+  const tema = page.locator('.day').nth(2).getByLabel('Tema do dia')
+  await expect(tema).toHaveValue(`Cópia · ${titulo17}`)
+  await expect(tema).toHaveAttribute('title', `Cópia · ${titulo17}`) // tema inteiro ao passar o mouse
   await expect(page.locator('.toast')).toContainText('Dia duplicado')
 })
 
@@ -35,6 +37,7 @@ test('Desfazer remove a cópia', async ({ page, isMobile }) => {
   await expect(page.locator('.day')).toHaveCount(7)
   await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
   await expect(page.locator('.day')).toHaveCount(6)
+  await expect(page.locator('.day.on')).toContainText('17/05') // volta ao dia em que estava
   expect((await planoSalvo(page)).days.map(d => d.uid)).toEqual(REFERENCIA.days.map(d => d.uid))
 })
 
@@ -49,5 +52,30 @@ test('duplicar dia no celular', async ({ page, isMobile }) => {
   await item.click()
   const p = await planoSalvo(page)
   expect(p.days).toHaveLength(7)
-  expect(p.days[2].title).toBe(`${titulo17} (cópia)`)
+  expect(p.days[2].title).toBe(`Cópia · ${titulo17}`)
+  await expect(page.locator('.folha-titulo')).toContainText('Cópia ·')
+  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+  await expect(page.locator('.folha-titulo')).toContainText(titulo17)
+  await expect(page.locator('.folha-titulo')).not.toContainText('Cópia')
+})
+
+test('ficha aberta passa para a cópia ao duplicar', async ({ page, isMobile }) => {
+  await abrirApp(page)
+  if (isMobile) {
+    await page.locator('.seletor-dia button').nth(2).click()
+    await page.locator('.folha .stop', { hasText: "St. Patrick's" }).locator('.t').click()
+    await page.locator('.roteiro-topo').getByRole('button', { name: 'Mais ações' }).click()
+    await page.getByRole('button', { name: 'Duplicar dia' }).click()
+  } else {
+    await page.locator('.day').nth(1).locator('.stop', { hasText: "St. Patrick's" }).locator('.t').click()
+    await page.locator('.day').nth(1).getByRole('button', { name: 'Duplicar dia' }).click()
+    await expect(page.locator('.day').nth(2).locator('.stop.sel')).toContainText("St. Patrick's")
+  }
+  await page.locator('.ficha').getByRole('button', { name: '+15 min' }).click()
+  const p = await planoSalvo(page)
+  expect([p.days[1].stops[1].dur, p.days[2].stops[1].dur]).toEqual([30, 45]) // o original não muda
+  // Desfazer devolve a ficha à parada do original
+  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+  await page.locator('.ficha').getByRole('button', { name: '+15 min' }).click()
+  expect((await planoSalvo(page)).days[1].stops[1].dur).toBe(45)
 })

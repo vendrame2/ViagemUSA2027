@@ -166,7 +166,8 @@ test('cópia independente (profunda)', () => {
 })
 
 test('título da cópia', () => {
-  expect(copiaDoDia({ ...diaCheio(), title: 'Rockefeller e Top of the Rock' }).title).toBe('Rockefeller e Top of the Rock (cópia)')
+  // a marca vem na frente: no cabeçalho estreito do PC o fim do tema fica cortado
+  expect(copiaDoDia({ ...diaCheio(), title: 'Rockefeller e Top of the Rock' }).title).toBe('Cópia · Rockefeller e Top of the Rock')
   expect(copiaDoDia({ ...diaCheio(), title: '' }).title).toBe('Cópia')
 })
 

@@ -45,7 +45,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
         <i class="dot" :style="{ background: c }"></i>
         <b>{{ day.date }}</b>
         <input v-if="!compacto" type="date" class="data-dia" :value="dataISODoDia(day.date)" aria-label="Data do dia" title="Escolher a data" @click.stop @change="trocarData($event.target.value)">
-        <input v-if="!compacto" class="title" v-model="day.title" placeholder="Tema do dia" aria-label="Tema do dia" @click.stop>
+        <input v-if="!compacto" class="title" v-model="day.title" :title="day.title" placeholder="Tema do dia" aria-label="Tema do dia" @click.stop>
         <span v-else class="title-txt">{{ day.title }}</span>
         <button v-if="!compacto" type="button" class="x" aria-label="Duplicar dia" title="Duplicar dia (cenário alternativo)" @click.stop="duplicarDia(index)"><Copy class="ic" /></button>
         <button v-if="!compacto" type="button" class="x" aria-label="Remover dia" title="Remover dia" @click.stop="removeDay(index)"><Trash2 class="ic" /></button>
