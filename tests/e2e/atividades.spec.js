@@ -431,3 +431,36 @@ test.describe('posição no mapa', () => {
     expect(b.width >= 43.5 && b.height >= 43.5, `${b.width}x${b.height}`).toBe(true)
   })
 })
+
+// ---------- posição: impressão e modo Agora (#6) ----------
+test.describe('posição na impressão e no Agora', () => {
+  const noLocal = extra => ({ atividade: { tipo: 'almoco', titulo: 'Almoço', onde: 'local', pos: { lat: 40.7536, lng: -73.9832 }, ...extra } })
+
+  test('impressão mostra o endereço', async ({ page }) => {
+    await abrirApp(page, { plano: comAlmoco(2, noLocal({ endereco: '205 E Houston St, New York' })) })
+    await page.emulateMedia({ media: 'print' })
+    await expect(page.locator('.impressao .imp-dia').nth(1)).toContainText('205 E Houston St, New York')
+  })
+
+  test('mapa impresso com pino da atividade', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'impressão coberta no PC')
+    await page.addInitScript(() => { window.print = () => {} })
+    await abrirApp(page, { plano: comAlmoco(2, noLocal()) })
+    await page.getByRole('button', { name: 'Imprimir' }).click()
+    await page.locator('.imprimir-box').getByLabel('Um dia', { exact: true }).check()
+    await page.locator('.imprimir-box').getByLabel('Qual dia').selectOption({ index: 1 })
+    await page.locator('.imprimir-box').getByLabel('Mapa do trajeto').check()
+    await page.locator('.imprimir-box').getByRole('button', { name: 'Imprimir' }).click()
+    await page.emulateMedia({ media: 'print' })
+    const mapa = page.locator('.impressao .imp-mapa')
+    await expect(mapa.locator('.pin-atividade')).toHaveCount(1)
+    await expect(mapa.locator('.pin')).toHaveText(['1', '2', '3', '4'])
+    await expect(mapa.locator('.leaflet-overlay-pane path')).toHaveCount(6)
+  })
+
+  test('Agora: Como chegar até a atividade com posição', async ({ page }) => {
+    await abrirApp(page, { url: '?hoje=2027-05-17&hora=10:30', plano: comAlmoco(2, noLocal()) })
+    await expect(page.locator('.cartao-agora')).toContainText('Almoço')
+    await expect(page.locator('.cartao-agora').getByRole('link', { name: 'Como chegar' })).toHaveAttribute('href', /destination=40\.7536,-73\.9832/)
+  })
+})

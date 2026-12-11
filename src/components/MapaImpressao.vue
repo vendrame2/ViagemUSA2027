@@ -4,7 +4,8 @@ import L from 'leaflet'
 import { HOTEL, OSM_TILES, OSM_ATTRIBUTION } from '../lib/constantes.js'
 import { rotaAPe } from '../lib/rotas.js'
 import { trechosReais } from '../lib/calculos.js'
-import { ehAtividade, numerosDoDia } from '../lib/atividades.js'
+import { ehAtividade, numerosDoDia, temPosicao } from '../lib/atividades.js'
+import { iconeAtividade } from '../lib/pinoAtividade.js'
 import { byId, stats, color } from '../store.js'
 
 // Mapa estático de um dia para impressão; emite "pronto" quando os tiles terminam de carregar
@@ -34,6 +35,12 @@ onMounted(async () => {
   const numeros = numerosDoDia(props.day.stops)
   const pts = [HOTEL]
   props.day.stops.forEach((s, k) => {
+    // atividade num endereço: pino com o ícone do tipo, sem número
+    if (temPosicao(s)) {
+      pts.push(s.atividade.pos)
+      L.marker([s.atividade.pos.lat, s.atividade.pos.lng], { icon: iconeAtividade(s.atividade.tipo, c, 24) }).addTo(map)
+      return
+    }
     if (ehAtividade(s)) return
     const p = byId[s.id]
     pts.push(p)

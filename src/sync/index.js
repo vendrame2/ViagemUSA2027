@@ -17,7 +17,10 @@
  *
  * Plano (mesmo formato do JSON exportado):
  *   { version: 1, days: [{ uid, date, title, start, back, note,
- *       stops: [{ uid, id, dur, note, mode }] }] }
+ *       stops: [{ uid, id?, atividade?: { tipo, titulo, onde, pos?: { lat, lng }, endereco? },
+ *                 dur, note, mode, fixo? }] }],
+ *     covers, curadoria }
+ *   Parada do catálogo tem id; atividade própria não tem id e tem atividade. fixo = "HH:MM".
  */
 import { localAdapter } from './local.js'
 

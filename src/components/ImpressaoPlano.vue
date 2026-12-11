@@ -34,6 +34,7 @@ const numeros = computed(() => plan.days.map(d => numerosDoDia(d.stops)))
             <span class="imp-hora">{{ hhmm(stats[i].inicios[k]) }}–{{ hhmm(stats[i].fins[k]) }}</span>
             <b>{{ nomeDaParada(s, byId) }}</b> <span class="imp-dur">({{ s.dur || 0 }} min)</span>
             <span v-if="s.atividade?.onde === 'hotel'"> · no hotel</span>
+            <span v-if="s.atividade?.endereco" class="imp-endereco"> · {{ s.atividade.endereco }}</span>
             <span v-if="s.fixo"> · horário fixo {{ s.fixo }}</span>
             <span v-if="stats[i].esperas[k] > 0"> · espera {{ stats[i].esperas[k] }} min</span>
             <span v-if="stats[i].atrasos[k] > 0" class="imp-atraso"> · atraso {{ stats[i].atrasos[k] }} min</span>
