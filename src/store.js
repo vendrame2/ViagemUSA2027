@@ -16,7 +16,7 @@ import { nomeDaParada, criarAtividade, ehAtividade, ENDERECO_MAX } from './lib/a
 import { destinoDoDia, dentroDaArea } from './lib/destinos.js'
 import { usarPlanoB, normalizarDurPlanoB } from './lib/planoB.js'
 import { alertasDaViagem } from './lib/alertas.js'
-import { carregarDetalhes } from './lib/detalhes.js'
+import { carregarDetalhes, detalhesDados, detalhesEstado } from './lib/detalhes.js'
 import { custoDaViagem, custoDaParada } from './lib/custos.js'
 
 // ---------- catálogo ----------
@@ -179,8 +179,10 @@ export const stats = computed(() => plan.days.map(d => dayStats(d, byId, plan.li
 // ---------- alertas do roteiro ----------
 // detalhes turísticos baixados em segundo plano logo depois da abertura (dados, fora do JS inicial),
 // para as regras que dependem deles; sem eles, valem só as regras do roteiro
-export const detalhesLocais = ref(null)
-setTimeout(() => carregarDetalhes().then(d => { if (d) detalhesLocais.value = d.locais }), 1500)
+// (estado compartilhado: qualquer carga bem-sucedida — ficha, painel — atualiza custos e alertas)
+export const detalhesLocais = detalhesDados
+export const estadoDetalhes = detalhesEstado
+setTimeout(() => carregarDetalhes(), 1500)
 export const alertas = computed(() => alertasDaViagem(plan.days, stats.value, byId, detalhesLocais.value, relogio.data, plan.grupo))
 // custos estimados dos ingressos (detalhes × perfil do grupo)
 export const custos = computed(() => custoDaViagem(plan.days, byId, detalhesLocais.value, plan.grupo))

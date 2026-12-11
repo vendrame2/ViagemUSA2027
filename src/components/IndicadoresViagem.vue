@@ -5,7 +5,7 @@ import DistribuicaoTempo from './DistribuicaoTempo.vue'
 import { indicadoresDaViagem } from '../lib/indicadores.js'
 import { resumoGrupo } from '../lib/grupo.js'
 import { fmtKm, fmtMin, LIMITES_PADRAO, normalizarLimites } from '../lib/calculos.js'
-import { plan, byId, stats, ui, alertasDoDia, custos } from '../store.js'
+import { plan, byId, stats, ui, alertasDoDia, custos, estadoDetalhes } from '../store.js'
 import { blocoCusto } from '../lib/custosTexto.js'
 import { fmtUSD, normalizarCambio } from '../lib/custos.js'
 
@@ -26,7 +26,7 @@ const tiles = computed(() => [
   { rotulo: 'Dias pesados', valor: String(v.value.diasPesados), fonte: `acima de ${limites.value.moderado} pontos` },
   { rotulo: 'Alertas', valor: String(totalAlertas.value), fonte: `${conflitos.value} ${conflitos.value === 1 ? 'conflito' : 'conflitos'} · veja em cada dia` },
   { rotulo: 'Grupo', ...grupoTile.value },
-  { rotulo: 'Custo familiar', ...blocoCusto(custos.value, plan.cambio) },
+  { rotulo: 'Custo familiar', ...blocoCusto(custos.value, plan.cambio, estadoDetalhes.value) },
 ])
 // perfil do grupo (dado pessoal, só no aparelho e no plano exportado)
 const grupoTile = computed(() => {
@@ -38,13 +38,18 @@ const totalAlertas = computed(() => alertasPorDia.value.reduce((a, l) => a + l.l
 const conflitos = computed(() => alertasPorDia.value.reduce((a, l) => a + l.filter(x => x.nivel === 'conflito').length, 0))
 
 // ---------- câmbio US$→R$ (manual, com data) ----------
-const brl = ref(plan.cambio?.brlPorUsd ?? '')
-const dataCambio = ref(plan.cambio?.data ?? new Date().toISOString().slice(0, 10))
+const hojeLocal = () => new Date().toLocaleDateString('sv') // AAAA-MM-DD no fuso do aparelho
+const brl = ref('')
+const dataCambio = ref(hojeLocal())
 const erroCambio = ref('')
-watch(() => plan.cambio, c => { brl.value = c?.brlPorUsd ?? ''; if (c?.data) dataCambio.value = c.data })
-// grava ao confirmar o campo e só se válido
+// os campos acompanham o plano: ao abrir a janela e quando o câmbio muda por fora (Desfazer, importar)
+const sincronizarCambio = () => { brl.value = plan.cambio?.brlPorUsd ?? ''; dataCambio.value = plan.cambio?.data ?? hojeLocal(); erroCambio.value = '' }
+sincronizarCambio()
+watch(() => ui.indicadoresViagem, aberto => { if (aberto) sincronizarCambio() })
+watch(() => plan.cambio, sincronizarCambio)
+// grava ao confirmar o campo e só se válido; valor vazio tira o câmbio (volta a só US$)
 function aplicarCambio() {
-  if (brl.value === '' || brl.value === null) { erroCambio.value = ''; return }
+  if (brl.value === '' || brl.value === null) { delete plan.cambio; erroCambio.value = ''; return }
   const c = normalizarCambio({ brlPorUsd: Number(brl.value), data: dataCambio.value })
   if (c) { plan.cambio = c; erroCambio.value = '' }
   else erroCambio.value = 'Câmbio de 0,50 a 20 reais por dólar, com a data'
@@ -102,8 +107,10 @@ function restaurar() {
 
       <section class="ind-secao">
         <h4>Dia a dia</h4>
+        <!-- a tabela rola dentro da janela no celular (não a janela inteira) -->
+        <div class="ind-rolagem">
         <table class="ind-tabela ind-dias">
-          <thead><tr><th>Dia</th><th>Caminhada</th><th>Tempo</th><th>Fim</th><th class="ind-col-esf">Esforço</th><th>Alertas</th><th>Custo</th></tr></thead>
+          <thead><tr><th>Dia</th><th>Caminhada</th><th>Tempo</th><th>Fim</th><th class="ind-col-esf">Esforço</th><th class="ind-num">Alertas</th><th class="ind-num">Custo (est.)</th></tr></thead>
           <tbody>
             <tr v-for="d in v.porDia" :key="d.i">
               <td><b>{{ d.date }}</b> <span class="ind-dia-tema">{{ d.title }}</span></td>
@@ -112,10 +119,11 @@ function restaurar() {
               <td class="ind-min">{{ d.fim || '—' }}</td>
               <td class="ind-col-esf"><span v-if="d.level.label" class="esf" :class="NIVEL[d.level.cls]">{{ d.level.label }}</span></td>
               <td class="ind-min">{{ alertasPorDia[d.i].length || '—' }}</td>
-              <td class="ind-min">{{ custos.porDia[d.i]?.estimadas ? fmtUSD(custos.porDia[d.i].usd) : '—' }}</td>
+              <td class="ind-min">{{ custos.porDia[d.i] ? blocoCusto(custos.porDia[d.i], undefined, estadoDetalhes).valor : '—' }}</td>
             </tr>
           </tbody>
         </table>
+        </div>
       </section>
 
       <section class="ind-secao ind-cambio">

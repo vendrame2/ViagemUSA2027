@@ -39,8 +39,12 @@ export function custoDaParada(day, k, byId, detalhes, grupo) {
   if (rel?.parte_de && day.stops.some(x => !ehAtividade(x) && x.id === rel.parte_de)) {
     const pai = byId[rel.parte_de]?.name || rel.parte_de
     if (rel.ingresso === 'incluido') return { ...base, estado: 'incluido', notas: [`incluído no ingresso de ${pai}`], incluidoEm: pai }
-    if (rel.ingresso === 'parcial' || rel.ingresso === 'desconhecido') notas.push(`pode estar incluído no ingresso de ${pai}`)
+    // só faz sentido avisar se o principal cobra ingresso
+    const vp = detalhes?.[rel.parte_de]?.precos?.valor
+    const paiPago = vp && vp.tipo !== 'gratuito' && ['adulto', 'crianca', 'idoso'].some(f => valorOuNada(vp[f]) > 0)
+    if (paiPago && (rel.ingresso === 'parcial' || rel.ingresso === 'desconhecido')) notas.push(`pode estar incluído no ingresso de ${pai}`)
   }
+  if (r?.precos?.status === 'nao_se_aplica') return { ...base, estado: 'sem_ingresso', notas: [] } // ex.: restaurante
   const v = r?.precos?.valor
   if (!v) return { ...base, estado: 'nao_estimado', usd: null, notas, status: null }
   if (NOTA_TIPO[v.tipo]) notas.push(NOTA_TIPO[v.tipo])
@@ -67,7 +71,7 @@ export function custoDoDia(day, byId, detalhes, grupo) {
   day.stops.forEach((_, k) => {
     const c = custoDaParada(day, k, byId, detalhes, grupo)
     if (!c) return
-    if (c.estado === 'estimado' || c.estado === 'parcial') { r.usd += c.usd; r.estimadas++; if (c.estado === 'parcial') r.parcial = true }
+    if (c.estado === 'estimado' || c.estado === 'parcial' || c.estado === 'sem_ingresso') { r.usd += c.usd; r.estimadas++; if (c.estado === 'parcial') r.parcial = true }
     else if (c.estado === 'nao_estimado') r.semPreco++
     else if (c.estado === 'sem_grupo') r.semGrupo = true
   })

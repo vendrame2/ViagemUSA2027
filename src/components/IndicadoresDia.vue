@@ -6,7 +6,7 @@ import AlertasDia from './AlertasDia.vue'
 import { indicadoresDoDia } from '../lib/indicadores.js'
 import { carregarDetalhes } from '../lib/detalhes.js'
 import { fmtKm, fmtMin } from '../lib/calculos.js'
-import { plan, byId, stats, ui, custos } from '../store.js'
+import { plan, byId, stats, ui, custos, estadoDetalhes } from '../store.js'
 import { blocoCusto } from '../lib/custosTexto.js'
 
 // Painel "Indicadores" de um dia: números com a origem, distribuição do tempo, ambiente e esforço
@@ -58,7 +58,7 @@ const tiles = computed(() => {
     { rotulo: 'Deslocamentos', valor: tempoOuTraco(i.deslocamentoMin), fonte: 'estimado por trecho' },
     { rotulo: 'Descanso', valor: tempoOuTraco(i.descansoMin), fonte: 'atividades de descanso' },
     { rotulo: 'Reservas', ...reservas },
-    { rotulo: 'Custo familiar', ...blocoCusto(custos.value.porDia[ui.indicadoresDia] || { usd: 0, estimadas: 0, semPreco: 0 }, plan.cambio) },
+    { rotulo: 'Custo familiar', ...blocoCusto(custos.value.porDia[ui.indicadoresDia] || { usd: 0, estimadas: 0, semPreco: 0 }, plan.cambio, estadoDetalhes.value) },
   ]
 })
 

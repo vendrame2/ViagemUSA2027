@@ -8,7 +8,7 @@ import { PRIORIDADES } from '../lib/prioridade.js'
 import PlanoB from './PlanoB.vue'
 import { textoIngresso, detalheIngresso } from '../lib/custosTexto.js'
 import { fmtKm } from '../lib/calculos.js'
-import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe, custoParada } from '../store.js'
+import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe, custoParada, estadoDetalhes } from '../store.js'
 
 // Seção "Neste dia" da ficha (e do painel da atividade): horário, horário fixo, prioridade no dia,
 // duração, como chegar, nota, mover e tirar
@@ -103,7 +103,7 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
     </div>
     <div v-if="ingresso" class="row ingresso">
       <span>Ingresso</span>
-      <span class="v">{{ textoIngresso(ingresso, plan.cambio) }}</span>
+      <span class="v">{{ textoIngresso(ingresso, plan.cambio, estadoDetalhes) }}</span>
     </div>
     <p v-if="detalheIngresso(ingresso)" class="ingresso-detalhe">{{ detalheIngresso(ingresso) }}</p>
     <PlanoB v-if="!atividade" :stop-uid="stopUid" />

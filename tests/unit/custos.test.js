@@ -90,3 +90,16 @@ test('formatação', () => {
   expect(fmtUSD(120)).toMatch(/US\$\s?120,00/)
   expect(fmtBRL(642)).toMatch(/R\$\s?642,00/)
 })
+
+// ---------- correções da revisão ----------
+test('restaurante sem ingresso (nao_se_aplica) não é "sem preço"', () => {
+  const det = { 'NYC-01-02': { precos: { status: 'nao_se_aplica', obs: 'Restaurante sem ingresso' } } }
+  expect(custoDaParada(dia([loc('NYC-01-02')]), 0, byId, det, G)).toMatchObject({ estado: 'sem_ingresso', usd: 0 })
+  expect(custoDoDia(dia([loc('NYC-01-02')]), byId, det, G)).toMatchObject({ estimadas: 1, semPreco: 0 })
+})
+
+test('"pode estar incluído" só quando o principal tem ingresso pago', () => {
+  const rel = { relacao: { parte_de: 'NYC-01-02', tipo: 'subatracao', ingresso: 'desconhecido' } }
+  const semPai = { 'NYC-01-02': preco({ tipo: 'gratuito' }), 'NYC-01-03': { ...preco({ adulto: 40, crianca: 40 }), ...rel } }
+  expect(custoDaParada(dia([loc('NYC-01-02'), loc('NYC-01-03')]), 1, byId, semPai, G).notas.join()).not.toContain('pode estar incluído')
+})

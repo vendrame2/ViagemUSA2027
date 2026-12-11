@@ -720,4 +720,8 @@ button.primary:hover{background:#1d4ed8}
 
 /* ---------- custos (#11) ---------- */
 .neste-dia .ingresso .v{font-weight:600;text-align:right}
+.ind-cambio input[type=date]{width:auto;min-width:9.5em}
+.ind-rolagem{overflow-x:auto}
+.ind-dias th.ind-num{text-align:right;padding-left:8px}
+.ind-dias td.ind-min{padding-left:8px}
 .ingresso-detalhe{margin:0 0 4px;font-size:12px;color:var(--cinza-1)}
