@@ -1,0 +1,490 @@
+{
+  "schema": "nyc2027-locais-detalhes",
+  "versao": 1,
+  "gerado_em": "2026-12-15",
+  "rodada": "2026-12-15-r0",
+  "exemplo": true,
+  "fontes": {
+    "ex-amnh-visita": {
+      "titulo": "[EXEMPLO] Página oficial de visita do museu",
+      "url": "https://www.example.org/amnh/visita",
+      "consultado_em": "2026-12-15"
+    },
+    "ex-amnh-ingressos": {
+      "titulo": "[EXEMPLO] Página oficial de ingressos do museu",
+      "url": "https://www.example.org/amnh/ingressos",
+      "consultado_em": "2026-12-15"
+    },
+    "ex-amnh-acessibilidade": {
+      "titulo": "[EXEMPLO] Página oficial de acessibilidade do museu",
+      "url": "https://www.example.org/amnh/acessibilidade",
+      "consultado_em": "2026-12-15"
+    },
+    "ex-mta-estacoes": {
+      "titulo": "[EXEMPLO] Lista de estações acessíveis do metrô",
+      "url": "https://www.example.org/mta/estacoes-acessiveis",
+      "consultado_em": "2026-12-15"
+    },
+    "ex-topofrock": {
+      "titulo": "[EXEMPLO] Site oficial do observatório",
+      "url": "https://www.example.org/top-of-the-rock",
+      "consultado_em": "2026-12-15"
+    },
+    "ex-littleisland": {
+      "titulo": "[EXEMPLO] Site oficial do parque",
+      "url": "https://www.example.org/little-island",
+      "consultado_em": "2026-12-15"
+    },
+    "ex-moic": {
+      "titulo": "[EXEMPLO] Site oficial da experiência interativa",
+      "url": "https://www.example.org/museum-of-ice-cream",
+      "consultado_em": "2026-12-15"
+    },
+    "ex-rioc-tram": {
+      "titulo": "[EXEMPLO] Página oficial do bondinho",
+      "url": "https://www.example.org/roosevelt-island-tram",
+      "consultado_em": "2026-12-15"
+    }
+  },
+  "locais": {
+    "NYC-06-16": {
+      "verificado_em": "2026-12-15",
+      "categoria": "museu",
+      "descricao": "[EXEMPLO] Museu de história natural com salões de dinossauros, oceanos e minerais. Dá para fazer visitas curtas por tema, com bancos e cafés no caminho.",
+      "destaques": [
+        "Salão dos dinossauros",
+        "Baleia-azul suspensa"
+      ],
+      "curiosidades": [
+        {
+          "texto": "Curiosidade histórica sobre o museu, sempre com fonte publicada.",
+          "fonte": "ex-amnh-visita"
+        }
+      ],
+      "dicas_foto": [
+        "Esqueleto principal visto do mezanino"
+      ],
+      "endereco": {
+        "valor": "200 Central Park West, New York, NY 10024",
+        "status": "confirmado",
+        "fonte": "ex-amnh-visita"
+      },
+      "site_oficial": {
+        "valor": "https://www.example.org/amnh",
+        "status": "confirmado",
+        "fonte": "ex-amnh-visita"
+      },
+      "ingressos_url": {
+        "valor": "https://www.example.org/amnh/ingressos",
+        "status": "confirmado",
+        "fonte": "ex-amnh-ingressos"
+      },
+      "duracao_min": {
+        "valor": {
+          "minima": 90,
+          "recomendada": 150,
+          "maxima": 300
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "horarios": {
+        "valor": {
+          "resumo": "Diariamente 10h–17h30",
+          "fechado": "Ação de Graças e 25/12"
+        },
+        "status": "estimado",
+        "fonte": "ex-amnh-visita",
+        "referencia": "2026-12"
+      },
+      "reserva": {
+        "valor": {
+          "tipo": "recomendada"
+        },
+        "status": "estimado",
+        "fonte": "ex-amnh-ingressos",
+        "referencia": "2026-12"
+      },
+      "restricoes": {
+        "status": "nao_se_aplica"
+      },
+      "precos": {
+        "valor": {
+          "tipo": "fixo",
+          "moeda": "USD",
+          "adulto": 30,
+          "crianca": 17,
+          "idoso": 24,
+          "faixa_crianca": "3–12 anos",
+          "faixa_idoso": "60+ anos",
+          "gratis": "até 2 anos"
+        },
+        "status": "estimado",
+        "fonte": "ex-amnh-ingressos",
+        "referencia": "2026-12"
+      },
+      "esforco": {
+        "valor": {
+          "caminhada": "moderado",
+          "tempo_em_pe": "alto",
+          "escadas": "evitaveis",
+          "inclinacao": "plana",
+          "intensidade_sensorial": "moderado"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "acessibilidade": {
+        "valor": {
+          "cadeira_rodas": "sim",
+          "elevador": "sim",
+          "banheiros": "sim",
+          "assentos": "parcial"
+        },
+        "status": "confirmado",
+        "fonte": "ex-amnh-acessibilidade",
+        "obs": "Áreas de descanso não informadas (desconhecido)."
+      },
+      "publico": {
+        "valor": {
+          "crianca": "otimo",
+          "adulto": "otimo",
+          "idoso": "ok"
+        },
+        "status": "estimado",
+        "fonte": "curadoria",
+        "obs": "Muito tempo em pé; planejar pausas sentadas."
+      },
+      "clima": {
+        "valor": {
+          "ambiente": "interno",
+          "chuva": "bom",
+          "calor": "bom",
+          "sol": "baixa",
+          "area_coberta": "sim"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "transporte": {
+        "valor": {
+          "metro": [
+            {
+              "estacao": "81 St–Museum of Natural History",
+              "linhas": [
+                "B",
+                "C"
+              ],
+              "distancia_m": 50,
+              "acessivel": "parcial"
+            }
+          ]
+        },
+        "status": "confirmado",
+        "fonte": "ex-mta-estacoes",
+        "obs": "Acessibilidade conforme lista da MTA; não vale para todas as entradas."
+      }
+    },
+    "NYC-06-18": {
+      "verificado_em": "2026-12-15",
+      "categoria": "museu",
+      "descricao": "[EXEMPLO] Ala do museu de história natural com arquitetura orgânica, insetário e borboletário. É visitada a partir do museu principal, sem deslocamento externo.",
+      "destaques": [
+        "Átrio central",
+        "Borboletário"
+      ],
+      "duracao_min": {
+        "valor": {
+          "minima": 30,
+          "recomendada": 60
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "horarios": {
+        "status": "desconhecido",
+        "obs": "Segue o museu principal; horário próprio do borboletário não encontrado."
+      },
+      "precos": {
+        "valor": {
+          "tipo": "a_partir_de",
+          "moeda": "USD",
+          "adulto": 5
+        },
+        "status": "variavel",
+        "fonte": "ex-amnh-ingressos",
+        "referencia": "2026-12",
+        "obs": "Algumas exibições internas cobram à parte."
+      },
+      "clima": {
+        "valor": {
+          "ambiente": "interno",
+          "chuva": "bom",
+          "calor": "bom"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "relacao": {
+        "parte_de": "NYC-06-16",
+        "tipo": "subatracao",
+        "ingresso": "parcial",
+        "fonte": "ex-amnh-ingressos",
+        "obs": "Entrada geral inclui a ala; algumas exibições são pagas à parte."
+      },
+      "relacionados": [
+        "NYC-06-17"
+      ]
+    },
+    "NYC-01-03": {
+      "verificado_em": "2026-12-15",
+      "categoria": "observatorio",
+      "descricao": "[EXEMPLO] Observatório com terraços em três níveis e vista ampla do Central Park e do Empire State. Elevador rápido até o topo; parte da visita é ao ar livre.",
+      "dicas_foto": [
+        "Empire State ao fundo, do terraço sul"
+      ],
+      "site_oficial": {
+        "valor": "https://www.example.org/top-of-the-rock",
+        "status": "confirmado",
+        "fonte": "ex-topofrock"
+      },
+      "duracao_min": {
+        "valor": {
+          "minima": 45,
+          "recomendada": 75,
+          "maxima": 120
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "reserva": {
+        "valor": {
+          "tipo": "recomendada",
+          "antecedencia": "1 a 2 semanas para o pôr do sol"
+        },
+        "status": "estimado",
+        "fonte": "ex-topofrock",
+        "referencia": "2026-12"
+      },
+      "precos": {
+        "valor": {
+          "tipo": "dinamico",
+          "moeda": "USD",
+          "adulto": 40,
+          "crianca": 34,
+          "faixa_crianca": "6–12 anos"
+        },
+        "status": "variavel",
+        "fonte": "ex-topofrock",
+        "referencia": "2026-12",
+        "obs": "Preço varia por horário; idoso sem preço próprio informado (não presumir desconto)."
+      },
+      "clima": {
+        "valor": {
+          "ambiente": "misto",
+          "chuva": "parcial",
+          "calor": "parcial",
+          "sol": "alta",
+          "area_coberta": "parcial"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      }
+    },
+    "NYC-03-06": {
+      "verificado_em": "2026-12-15",
+      "categoria": "parque",
+      "descricao": "[EXEMPLO] Parque suspenso sobre pilares no rio Hudson, com jardins, mirantes e anfiteatro. Bom para um passeio curto ao ar livre com vista do rio.",
+      "endereco": {
+        "valor": "Pier 55, Hudson River Park, New York, NY",
+        "status": "confirmado",
+        "fonte": "ex-littleisland"
+      },
+      "precos": {
+        "valor": {
+          "tipo": "gratuito",
+          "moeda": "USD",
+          "adulto": 0,
+          "crianca": 0,
+          "idoso": 0
+        },
+        "status": "confirmado",
+        "fonte": "ex-littleisland",
+        "referencia": "2026-12",
+        "obs": "Preço zero informado pela fonte (diferente de desconhecido)."
+      },
+      "ingressos_url": {
+        "status": "nao_se_aplica"
+      },
+      "reserva": {
+        "valor": {
+          "tipo": "recomendada",
+          "antecedencia": "só em horários de pico"
+        },
+        "status": "variavel",
+        "fonte": "ex-littleisland",
+        "referencia": "2026-12"
+      },
+      "esforco": {
+        "valor": {
+          "caminhada": "moderado",
+          "inclinacao": "ingreme"
+        },
+        "status": "estimado",
+        "fonte": "curadoria",
+        "obs": "Caminhos inclinados até os mirantes; há trechos planos."
+      },
+      "acessibilidade": {
+        "status": "desconhecido",
+        "obs": "Fonte não detalha rampas e elevadores (não significa ausência)."
+      },
+      "publico": {
+        "valor": {
+          "crianca": "otimo",
+          "adulto": "otimo",
+          "idoso": "atencao"
+        },
+        "status": "estimado",
+        "fonte": "curadoria",
+        "obs": "Atenção pelas subidas; priorizar trechos planos."
+      },
+      "clima": {
+        "valor": {
+          "ambiente": "externo",
+          "chuva": "ruim",
+          "calor": "parcial",
+          "sol": "alta",
+          "area_coberta": "nao"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "recomendacoes": [
+        "Entrar pelo lado mais plano e subir só a um mirante."
+      ]
+    },
+    "NYC-04-07": {
+      "verificado_em": "2026-12-15",
+      "categoria": "experiencia_interativa",
+      "descricao": "[EXEMPLO] Experiência interativa com salas temáticas coloridas, degustações e um escorregador. Visita guiada por percurso fixo, com bastante estímulo visual e sonoro.",
+      "duracao_min": {
+        "valor": {
+          "minima": 60,
+          "recomendada": 75,
+          "maxima": 90
+        },
+        "status": "estimado",
+        "fonte": "ex-moic"
+      },
+      "reserva": {
+        "valor": {
+          "tipo": "obrigatoria",
+          "antecedencia": "alguns dias"
+        },
+        "status": "confirmado",
+        "fonte": "ex-moic"
+      },
+      "restricoes": {
+        "valor": {
+          "texto": "Menores acompanhados por adulto"
+        },
+        "status": "confirmado",
+        "fonte": "ex-moic"
+      },
+      "esforco": {
+        "valor": {
+          "tempo_em_pe": "moderado",
+          "intensidade_sensorial": "alto"
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "publico": {
+        "valor": {
+          "crianca": "otimo",
+          "adulto": "ok",
+          "idoso": "ok"
+        },
+        "status": "estimado",
+        "fonte": "curadoria",
+        "obs": "Estímulo sensorial intenso."
+      }
+    },
+    "NYC-08-01": {
+      "verificado_em": "2026-12-15",
+      "categoria": "transporte_panoramico",
+      "descricao": "[EXEMPLO] Bondinho aéreo sobre o East River entre Manhattan e Roosevelt Island, com vista do skyline e das pontes. Viagem curta, sentado ou em pé, pelo preço de uma passagem de metrô.",
+      "dicas_foto": [
+        "Lado da cabine voltado para o sul"
+      ],
+      "duracao_min": {
+        "valor": {
+          "minima": 15,
+          "recomendada": 30
+        },
+        "status": "estimado",
+        "fonte": "curadoria"
+      },
+      "ingressos_url": {
+        "status": "nao_se_aplica"
+      },
+      "reserva": {
+        "valor": {
+          "tipo": "nao_necessaria"
+        },
+        "status": "confirmado",
+        "fonte": "ex-rioc-tram"
+      },
+      "precos": {
+        "valor": {
+          "tipo": "fixo",
+          "moeda": "USD",
+          "adulto": 3,
+          "faixa_idoso": "65+ (tarifa reduzida com cartão)"
+        },
+        "status": "estimado",
+        "fonte": "ex-rioc-tram",
+        "referencia": "2026-12",
+        "obs": "Tarifa de metrô; crianças pequenas não pagam."
+      },
+      "acessibilidade": {
+        "valor": {
+          "cadeira_rodas": "sim",
+          "elevador": "sim"
+        },
+        "status": "confirmado",
+        "fonte": "ex-rioc-tram"
+      },
+      "transporte": {
+        "valor": {
+          "metro": [
+            {
+              "estacao": "Lexington Av/59 St",
+              "linhas": [
+                "N",
+                "R",
+                "W",
+                "4",
+                "5",
+                "6"
+              ],
+              "distancia_m": 150
+            }
+          ]
+        },
+        "status": "confirmado",
+        "fonte": "ex-mta-estacoes"
+      }
+    }
+  },
+  "correcoes_sugeridas": [
+    {
+      "id": "NYC-06-15",
+      "tipo": "relacao",
+      "campo": "outro",
+      "atual": null,
+      "sugerido": "parte de NYC-06-01",
+      "motivo": "[EXEMPLO] Atividade que acontece dentro de outra atração do catálogo."
+    }
+  ]
+}
