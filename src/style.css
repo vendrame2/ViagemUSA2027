@@ -410,3 +410,36 @@ button.primary:hover{background:#1d4ed8}
 }
 .imprimir-box label.linha.sub{padding-left:24px}
 .imprimir-box label.linha.off{color:var(--cinza-2)}
+
+/* detalhes turísticos na ficha */
+.sem-detalhes{font-size:12.5px;color:var(--cinza-1);margin:0;font-style:italic}
+.ficha-detalhes{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--cinza-3);padding-top:8px}
+.ficha-detalhes .secao{border:1px solid var(--cinza-3);border-radius:10px;padding:0 10px}
+.ficha-detalhes summary{cursor:pointer;font-weight:650;padding:9px 0;list-style-position:inside}
+.ficha-detalhes .secao[open] summary{border-bottom:1px solid var(--cinza-4);margin-bottom:6px}
+.secao-corpo{padding-bottom:8px;display:flex;flex-direction:column;gap:5px}
+.secao-corpo p{margin:0;line-height:1.45}
+.secao-corpo ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.secao-corpo .obs{color:var(--cinza-1);font-size:12.5px}
+.selo{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:0 7px;margin-left:4px;vertical-align:1px}
+.selo-estimado{background:var(--mod-bg);color:var(--mod-tx)}
+.selo-curadoria{background:#ede9fe;color:#5b21b6}
+.selo-neutro{background:var(--cinza-4);color:var(--cinza-1)}
+.semana{border-collapse:collapse;font-size:12.5px}
+.semana th{text-align:left;font-weight:600;padding:1px 10px 1px 0;color:var(--cinza-1)}
+.semana td{padding:1px 0}
+.secao-corpo .links{display:flex;gap:12px;flex-wrap:wrap}
+.secao-corpo .links a{display:inline-flex;gap:3px;align-items:center;color:var(--destaque)}
+.secao-corpo .links .ic{width:13px;height:13px}
+.link-local{border:none;background:none;padding:0 2px;color:var(--destaque);font:inherit;text-decoration:underline;cursor:pointer}
+.link-local:hover{background:none}
+.nao-verificado{font-size:12.5px;color:var(--cinza-1);margin:2px 0}
+@media (max-width:768px){
+  .ficha-detalhes summary{min-height:44px;display:flex;align-items:center}
+  .link-local{min-height:44px;padding:0 6px}
+  .selo{font-size:12px}
+}
+.ficha-detalhes summary{list-style:none;display:flex;align-items:center;gap:6px}
+.ficha-detalhes summary::-webkit-details-marker{display:none}
+.ficha-detalhes summary::after{content:"+";margin-left:auto;color:var(--cinza-1);font-weight:700;font-size:16px}
+.ficha-detalhes .secao[open] summary::after{content:"–"}

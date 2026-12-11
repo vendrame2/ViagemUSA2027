@@ -8,7 +8,17 @@ const imagem = r => r.fulfill({ status: 200, contentType: 'image/png', body: PNG
 // (política de uso dos tiles e limite 429 da Wikimedia). As requisições continuam
 // visíveis em page.on('request'), então dá para conferir os hosts usados.
 // wiki: 'vazio' (sem fotos) ou 'fixture' (respostas gravadas de Times Square)
-export async function redeLocal(page, { wiki = 'vazio' } = {}) {
+// detalhes: objeto (servido como consolidado), '404', 'malformado' ou 'real' (o arquivo publicado, sem interceptar).
+// Padrão: consolidado vazio, para os testes não dependerem das rodadas reais.
+const DETALHES_VAZIO = { schema: 'nyc2027-locais-detalhes', versao: 1, gerado_em: '2026-12-15', fontes: {}, locais: {} }
+export async function redeLocal(page, { wiki = 'vazio', detalhes = DETALHES_VAZIO } = {}) {
+  if (detalhes !== 'real') {
+    await page.route(/\/dados\/locais-detalhes\.json$/, r => {
+      if (detalhes === '404') return r.fulfill({ status: 404, body: 'not found' })
+      if (detalhes === 'malformado') return r.fulfill({ contentType: 'application/json', body: '{"schema": "nyc2027-locais-det' })
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(detalhes) })
+    })
+  }
   await page.route(/^https:\/\/[abc]\.tile\.openstreetmap\.org\//, imagem)
   await page.route(/^https:\/\/(upload|thumb)\.wikimedia\.org\//, imagem)
   await page.route(/^https:\/\/(commons\.wikimedia|en\.wikipedia)\.org\/w\/api\.php/, r => r.fulfill({
@@ -30,8 +40,8 @@ export async function redeLocal(page, { wiki = 'vazio' } = {}) {
 }
 
 // Abre o app com o localStorage limpo (e, opcionalmente, um plano já salvo)
-export async function abrirApp(page, { url = './', plano = null, wiki = 'vazio' } = {}) {
-  await redeLocal(page, { wiki })
+export async function abrirApp(page, { url = './', plano = null, wiki = 'vazio', detalhes } = {}) {
+  await redeLocal(page, { wiki, ...(detalhes !== undefined && { detalhes }) })
   await page.goto(url)
   await page.evaluate(pl => {
     localStorage.clear()

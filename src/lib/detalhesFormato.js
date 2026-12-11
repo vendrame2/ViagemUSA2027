@@ -1,0 +1,77 @@
+// Formatação dos detalhes turísticos (contrato locais-detalhes) para a ficha. Funções puras.
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const DIAS = [['seg', 'Seg'], ['ter', 'Ter'], ['qua', 'Qua'], ['qui', 'Qui'], ['sex', 'Sex'], ['sab', 'Sáb'], ['dom', 'Dom']]
+
+export const ROTULOS = {
+  categoria: {
+    museu: 'Museu', parque: 'Parque', jardim: 'Jardim', observatorio: 'Observatório', monumento: 'Monumento', igreja: 'Igreja',
+    arquitetura: 'Arquitetura', experiencia_interativa: 'Experiência interativa', gastronomia: 'Gastronomia', compras: 'Compras',
+    teatro: 'Teatro', esporte: 'Esporte', transporte_panoramico: 'Transporte panorâmico', bairro: 'Bairro', mercado: 'Mercado',
+    atracao_infantil: 'Atração infantil', zoologico_aquario: 'Zoológico / aquário', curiosidade_turistica: 'Curiosidade turística', logistica: 'Logística',
+  },
+  nivel3: { baixo: 'baixo', moderado: 'moderado', alto: 'alto' },
+  simParcialNao: { sim: 'sim', parcial: 'parcial', nao: 'não' },
+  bomParcialRuim: { bom: 'bom', parcial: 'parcial', ruim: 'ruim' },
+  adequacao: { otimo: 'ótimo', ok: 'ok', atencao: 'atenção' },
+  escadas: { nao: 'não há', evitaveis: 'evitáveis', sim: 'sim' },
+  inclinacao: { plana: 'plana', leve: 'leve', ingreme: 'íngreme' },
+  sol: { baixa: 'baixa', media: 'média', alta: 'alta' },
+  ambiente: { interno: 'interno', externo: 'externo', misto: 'misto' },
+  reserva: { nao_necessaria: 'não necessária', recomendada: 'recomendada', obrigatoria: 'obrigatória' },
+  relacaoTipo: { subatracao: 'parte de', experiencia_interna: 'experiência dentro de' },
+  ingresso: { incluido: 'incluído no ingresso principal', separado: 'ingresso separado', parcial: 'parte incluída, parte paga à parte', desconhecido: 'ingresso: não verificado' },
+}
+
+// Só links https (o validador já exige; aqui é a segunda barreira)
+export function linkSeguro(url) {
+  return typeof url === 'string' && /^https:\/\/[^\s]+$/.test(url) ? url : null
+}
+
+// Selo do status de um campo; null quando confirmado (sem selo)
+export function seloStatus(envelope) {
+  if (!envelope || typeof envelope !== 'object') return null
+  if (envelope.fonte === 'curadoria') return { texto: 'sugestão', classe: 'selo-curadoria' }
+  switch (envelope.status) {
+    case 'estimado': {
+      const m = /^(\d{4})-(\d{2})$/.exec(envelope.referencia || '')
+      return { texto: m ? `estimado · ${MESES[Number(m[2]) - 1]}/${m[1]}` : 'estimado', classe: 'selo-estimado' }
+    }
+    case 'variavel': return { texto: 'varia', classe: 'selo-estimado' }
+    case 'nao_se_aplica': return { texto: 'não se aplica', classe: 'selo-neutro' }
+    case 'desconhecido': return { texto: 'não verificado', classe: 'selo-neutro' }
+    default: return null
+  }
+}
+
+// Horários por dia, na ordem da semana
+export function textoSemana(semana) {
+  if (!semana || typeof semana !== 'object') return []
+  return DIAS.filter(([k]) => Array.isArray(semana[k])).map(([k, dia]) => ({
+    dia,
+    texto: semana[k].length ? semana[k].map(iv => String(iv).replace('-', '–')).join(', ') : 'fechado',
+  }))
+}
+
+// IDs que se declaram parte de `id`
+export function subatracoesDe(id, locais) {
+  return Object.entries(locais || {}).filter(([, r]) => r?.relacao?.parte_de === id).map(([k]) => k).sort()
+}
+
+const dolar = n => 'US$ ' + (Number.isInteger(n) ? n : n.toFixed(2).replace('.', ','))
+
+// Linha de preço por faixa; idoso sem preço publicado = sem desconto informado (não presumir)
+export function precoTexto(valor) {
+  if (!valor || typeof valor !== 'object') return ''
+  if (valor.tipo === 'gratuito') return 'Gratuito'
+  const prefixo = { a_partir_de: 'a partir de ', doacao_sugerida: 'doação sugerida: ' }[valor.tipo] || ''
+  const faixa = (rotulo, preco, f) => {
+    if (typeof preco !== 'number') return null
+    if (preco === 0) return `${rotulo} grátis${f ? ` (${f})` : ''}`
+    return `${rotulo} ${prefixo}${dolar(preco)}${f ? ` (${f})` : ''}`
+  }
+  const partes = [faixa('Adulto', valor.adulto), faixa('Criança', valor.crianca, valor.faixa_crianca), faixa('Idoso', valor.idoso, valor.faixa_idoso)].filter(Boolean)
+  if (typeof valor.idoso !== 'number' && typeof valor.adulto === 'number') partes.push('Idoso: sem desconto informado')
+  if (valor.tipo === 'dinamico') partes.unshift('preço dinâmico (varia por data e horário)')
+  return partes.join(' · ')
+}
