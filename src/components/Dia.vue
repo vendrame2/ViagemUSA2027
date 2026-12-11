@@ -85,6 +85,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
                 <div class="t">
                   {{ nomeDaParada(element, byId) }}
                   <span v-if="element.atividade?.onde === 'hotel'" class="selo selo-hotel">no hotel</span>
+                  <span v-if="element.prioridade" class="selo selo-prio" :class="'prio-' + element.prioridade">{{ element.prioridade }}</span>
                   <span v-if="p?.atual === k" class="selo selo-agora">agora</span>
                   <span v-else-if="p?.proxima === k" class="selo selo-proxima">próxima</span>
                 </div>

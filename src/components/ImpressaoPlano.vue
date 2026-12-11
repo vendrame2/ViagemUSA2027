@@ -22,7 +22,7 @@ const numeros = computed(() => plan.days.map(d => numerosDoDia(d.stops)))
     <section v-for="{ d, i } in dias" :key="d.uid" class="imp-dia">
       <h2>{{ d.date }} · {{ d.title || 'sem tema' }}</h2>
       <p class="imp-resumo">
-        Saída do hotel {{ d.start }}<template v-if="stats[i].end"> · volta ~{{ stats[i].end }}</template>
+        Saída do hotel {{ d.start }}<template v-if="stats[i].end"> · {{ d.back ? 'volta' : 'fim' }} ~{{ stats[i].end }}</template>
         · {{ fmtKm(stats[i].walkKm) }} a pé · {{ fmtMin(stats[i].totalMin) }}<template v-if="stats[i].level.label"> · {{ stats[i].level.label }}</template>
       </p>
       <MapaImpressao v-if="op.mapa" :day="d" :index="i" :ruas="op.ruas" @pronto="mapaImpressaoPronto(d.uid)" />
@@ -33,6 +33,7 @@ const numeros = computed(() => plan.days.map(d => numerosDoDia(d.stops)))
             <span class="imp-num"><component :is="ICONE_ATIVIDADE[s.atividade.tipo]" v-if="ehAtividade(s)" class="ic" aria-hidden="true" /><template v-else>{{ numeros[i][k] }}</template></span>
             <span class="imp-hora">{{ hhmm(stats[i].inicios[k]) }}–{{ hhmm(stats[i].fins[k]) }}</span>
             <b>{{ nomeDaParada(s, byId) }}</b> <span class="imp-dur">({{ s.dur || 0 }} min)</span>
+            <span v-if="s.prioridade" class="imp-prio"> · {{ s.prioridade }}</span>
             <span v-if="s.atividade?.onde === 'hotel'"> · no hotel</span>
             <span v-if="temPosicao(s) && s.atividade.endereco" class="imp-endereco"> · {{ s.atividade.endereco }}</span>
             <span v-if="s.fixo"> · horário fixo {{ s.fixo }}</span>

@@ -4,6 +4,7 @@ import { Trash2, Check, Undo2, X } from 'lucide-vue-next'
 import { hhmm } from '../lib/calculos.js'
 import { MODES } from '../lib/constantes.js'
 import { ehAtividade, fixoValido, temPosicao } from '../lib/atividades.js'
+import { PRIORIDADES } from '../lib/prioridade.js'
 import { fmtKm } from '../lib/calculos.js'
 import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe } from '../store.js'
 
@@ -27,6 +28,11 @@ const esperaAtraso = computed(() => {
   const { espera, atraso } = prog.value ? prog.value.paradas[k] : { espera: st.value.esperas[k], atraso: st.value.atrasos[k] }
   return espera > 0 ? `espera ${espera} min` : atraso > 0 ? `atraso ${atraso} min` : ''
 })
+// prioridade: tocar na marcada desmarca (parada não classificada)
+function marcarPrioridade(k) {
+  if (stop.value.prioridade === k) delete stop.value.prioridade
+  else stop.value.prioridade = k
+}
 // horário fixo: vazio tira; só guarda HH:MM válido
 function definirFixo(v) {
   if (!v) delete stop.value.fixo
@@ -65,6 +71,13 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
       <span class="v">
         <input type="time" class="fixo" :value="stop.fixo || ''" aria-label="Horário fixo" @change="definirFixo($event.target.value)">
         <button v-if="stop.fixo" type="button" class="tirar-fixo" aria-label="Tirar horário fixo" title="Tirar horário fixo" @click="definirFixo('')"><X class="ic" /></button>
+      </span>
+    </div>
+    <div class="row">
+      <span>Prioridade</span>
+      <span class="v prio-botoes">
+        <button v-for="p in PRIORIDADES" :key="p.k" type="button" class="prio-btn" :class="'prio-' + p.k"
+          :aria-pressed="stop.prioridade === p.k" @click="marcarPrioridade(p.k)">{{ p.rotulo }}</button>
       </span>
     </div>
     <!-- local ou atividade num endereço: o modo do trecho pode ser escolhido -->
