@@ -71,6 +71,21 @@ Para editar um local, altere a linha dele em `src/data/locais.json`. O `id` (`NY
   (a política do OpenStreetMap proíbe baixar o mapa com antecedência), e as fotos precisam de conexão.
 - **Antes de viajar:** com wi-fi, abra cada dia no Roteiro e dê uma olhada no mapa dele, para deixá-lo guardado.
 
+## Detalhes turísticos: como receber uma rodada de pesquisa
+
+A pesquisa das atrações é feita fora do repositório, por uma IA de pesquisa que usa o prompt `docs/prompts/prompt-enriquecimento-locais.md`, em rodadas de até 20 locais. O formato está no contrato `docs/contrato-dados/LOCAIS_DETALHES_SCHEMA.md`, com JSON Schema e exemplos na mesma pasta. O catálogo `src/data/locais.json` **não muda**.
+
+1. Salve a resposta da IA (só o JSON) em um arquivo, por exemplo `rodada.json`, fora de `src/`.
+2. Valide: `npm run detalhes:validar -- rodada.json`. Se houver erros, peça correção à IA.
+3. Mescle: `npm run detalhes:mesclar -- rodada.json`. O comando:
+   - grava o consolidado `public/dados/locais-detalhes.json`;
+   - guarda a rodada em `dados/rodadas/`;
+   - lista avisos, como campos que um registro novo removeu ou um registro mais antigo que o já mesclado.
+4. Revise os avisos e o diff (`git diff public/dados`).
+5. Rode `npm test`, que valida o consolidado, e faça o commit.
+
+O app baixa os detalhes só quando a primeira ficha abre e os guarda para uso offline. Sem o arquivo, ou para um local ainda não pesquisado, a ficha continua com os dados do catálogo.
+
 ## Compartilhar o plano (OneDrive)
 
 1. Quem editou clica em **⬇ Exportar** e salva o `.json` na pasta compartilhada do OneDrive.

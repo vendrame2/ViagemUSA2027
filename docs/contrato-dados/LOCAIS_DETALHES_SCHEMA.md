@@ -236,7 +236,7 @@ Medidos em JSON **sem espaços** (`separators=(',', ':')`, `ensure_ascii=False`)
 - 186 × 3.000 = 558 KB não deixaria espaço para o dicionário de fontes. Por isso a média por rodada é 2.750.
 - Um local com todos os campos no máximo pode passar de 3 KB. A ordem de prioridade (§7) define o que preencher primeiro.
 
-## 10. Comportamento do app (implementação futura)
+## 10. Comportamento do app
 
 | Situação | Comportamento |
 |---|---|
@@ -248,7 +248,13 @@ Medidos em JSON **sem espaços** (`separators=(',', ':')`, `ensure_ascii=False`)
 | Fontes | Seção "Fontes e atualização" com títulos, links e `verificado_em` |
 | Relação de ingresso `incluido` | O custo da subatração não soma no dia |
 
-O arquivo consolidado fica em `public/dados/locais-detalhes.json`. Ele é baixado sob demanda e guardado para uso offline.
+O arquivo consolidado fica em `public/dados/locais-detalhes.json`. O app o baixa quando a primeira ficha abre (`src/lib/detalhes.js`), e as seções ficam em `src/components/FichaDetalhes.vue`. O service worker o mantém no pré-cache para uso offline, e a revisão muda a cada nova mesclagem. O consolidado **não** entra no JavaScript inicial.
+
+| Situação adicional | Comportamento |
+|---|---|
+| Link que não é `https://` | Não é exibido |
+| `relacao.parte_de` ou `relacionados` com ID fora do catálogo | Ignorado |
+| Seção sem nenhum dado | Não aparece; a lista "Ainda não verificado" mostra os campos principais ausentes |
 
 ## 11. Consolidação das rodadas
 
