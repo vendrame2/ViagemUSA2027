@@ -12,16 +12,19 @@ import Galeria from './components/Galeria.vue'
 import EscolherDia from './components/EscolherDia.vue'
 import EscolherAtividade from './components/EscolherAtividade.vue'
 import IndicadoresDia from './components/IndicadoresDia.vue'
-import IndicadoresViagem from './components/IndicadoresViagem.vue'
-import GrupoViagem from './components/GrupoViagem.vue'
-import CustosViagem from './components/CustosViagem.vue'
-import ImportarModal from './components/ImportarModal.vue'
-import VersoesModal from './components/VersoesModal.vue'
+import { defineAsyncComponent } from 'vue'
 import ImprimirModal from './components/ImprimirModal.vue'
 import ImpressaoPlano from './components/ImpressaoPlano.vue'
 import { items, plannedCount, ui, exportJson, resetPlan, clearPlan, fecharFicha, executarAcaoToast, mostrarAvisoImportar, dispensarAvisoImportar } from './store.js'
 import { isMobile } from './lib/useMobile.js'
 import { useOnline } from './lib/useOnline.js'
+
+// janelas carregadas sob demanda (fora do JS inicial; o service worker guarda os chunks para o uso offline)
+const IndicadoresViagem = defineAsyncComponent(() => import('./components/IndicadoresViagem.vue'))
+const GrupoViagem = defineAsyncComponent(() => import('./components/GrupoViagem.vue'))
+const CustosViagem = defineAsyncComponent(() => import('./components/CustosViagem.vue'))
+const ImportarModal = defineAsyncComponent(() => import('./components/ImportarModal.vue'))
+const VersoesModal = defineAsyncComponent(() => import('./components/VersoesModal.vue'))
 
 const online = useOnline()
 
@@ -97,11 +100,11 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
     <EscolherDia />
     <EscolherAtividade />
     <IndicadoresDia />
-    <IndicadoresViagem />
-    <GrupoViagem />
-    <CustosViagem />
-    <ImportarModal />
-    <VersoesModal />
+    <IndicadoresViagem v-if="ui.indicadoresViagem" />
+    <GrupoViagem v-if="ui.grupo" />
+    <CustosViagem v-if="ui.custos" />
+    <ImportarModal v-if="ui.showImport" />
+    <VersoesModal v-if="ui.showVersoes" />
     <EditarDia />
     <ImprimirModal />
     <Teleport to="body"><ImpressaoPlano /></Teleport>

@@ -45,7 +45,7 @@ const erroCambio = ref('')
 // os campos acompanham o plano: ao abrir a janela e quando o câmbio muda por fora (Desfazer, importar)
 const sincronizarCambio = () => { brl.value = plan.cambio?.brlPorUsd ?? ''; dataCambio.value = plan.cambio?.data ?? hojeLocal(); erroCambio.value = '' }
 sincronizarCambio()
-watch(() => ui.indicadoresViagem, aberto => { if (aberto) sincronizarCambio() })
+watch(() => ui.indicadoresViagem, aberto => { if (aberto) sincronizarCambio() }, { immediate: true })
 watch(() => plan.cambio, sincronizarCambio)
 // grava ao confirmar o campo e só se válido; valor vazio tira o câmbio (volta a só US$)
 function aplicarCambio() {
@@ -62,7 +62,7 @@ const moderado = ref(limites.value.moderado)
 const erro = ref('')
 // campos acompanham o plano: ao abrir e quando ele muda por fora (Desfazer, importar…)
 const sincronizar = () => { leve.value = limites.value.leve; moderado.value = limites.value.moderado; erro.value = '' }
-watch(() => ui.indicadoresViagem, aberto => { if (aberto) sincronizar() })
+watch(() => ui.indicadoresViagem, aberto => { if (aberto) sincronizar() }, { immediate: true })
 watch(limites, sincronizar)
 // ao digitar só avisa; grava ao confirmar o campo (sair dele ou Enter) e só se válido —
 // assim um valor intermediário ("6" a caminho de "60") nunca vai para o plano da família
