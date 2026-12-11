@@ -41,7 +41,7 @@ export function criarAtividade(tipo) {
 // pos e endereço ficam guardados mesmo com outro "onde" (a pessoa pode voltar atrás).
 export function normalizarAtividade(a, area = DESTINOS.nyc.area) {
   if (!a || typeof a !== 'object') return null
-  const t = TIPO[a.tipo]
+  const t = typeof a.tipo === 'string' && Object.hasOwn(TIPO, a.tipo) ? TIPO[a.tipo] : null
   if (!t) return null
   const titulo = typeof a.titulo === 'string' ? a.titulo.trim() : ''
   const pos = dentroDaArea(a.pos, area) ? { lat: a.pos.lat, lng: a.pos.lng } : null

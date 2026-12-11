@@ -18,7 +18,7 @@ export function normalizarCuradoria(c, byId) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return {}
   const res = {}
   for (const [id, e] of Object.entries(c)) {
-    if (!byId[id] || !e || typeof e !== 'object' || Array.isArray(e)) continue
+    if (!Object.hasOwn(byId, id) || !e || typeof e !== 'object' || Array.isArray(e)) continue
     const item = {}
     if (CHAVES.has(e.c)) item.c = e.c
     if (typeof e.nota === 'string' && e.nota.trim()) item.nota = e.nota.slice(0, NOTA_MAX)

@@ -12,6 +12,15 @@ import { normalizarGrupo } from './grupo.js'
 import { normalizarLancamentos, refsDoPlano } from './lancamentos.js'
 import { normalizarReserva, reservaAtiva, reservaDaParada } from './reservas.js'
 import { normalizarEventos } from './eventos.js'
+import { migrarPlano } from './versao.js'
+import { MODES } from './constantes.js'
+
+const tem = (o, k) => typeof k === 'string' && Object.hasOwn(o, k) // "constructor" não é um local
+const MODOS = new Set(['auto', ...MODES.map(m => m.k)])
+const ehObj = o => Boolean(o) && typeof o === 'object' && !Array.isArray(o)
+const presenteV = v => v !== undefined && v !== null && v !== ''
+// campos que existiam (com valor) na entrada e sumiram na saída: "campos ignorados" dentro de uma entrada
+const perdeuCampos = (bruto, normal, ignorar = []) => ehObj(bruto) && Object.entries(bruto).some(([k, v]) => !ignorar.includes(k) && presenteV(v) && !(k in normal))
 import { normalizarCambio } from './custos.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
@@ -21,9 +30,9 @@ import { normalizarCambio } from './custos.js'
 // A: coletor opcional de avisos (o que foi ignorado — ver validacao.js)
 function normalizarParada(s, byId, uidUnico, area, pessoas, eventos = new Set(), A = null) {
   const campo = k => { if (A) A.campos[k] = (A.campos[k] || 0) + 1 }
-  if (!s || typeof s !== 'object') { if (A) A.paradas++; return null }
+  if (!s || typeof s !== 'object' || Array.isArray(s)) { if (A) A.paradas++; return null }
   let base
-  if (byId[s.id]) {
+  if (tem(byId, s.id)) {
     const { atividade, ...resto } = s
     base = { mode: 'auto', note: '', ...resto, dur: s.dur ?? makeStop(s.id).dur }
     const pb = normalizarPlanoB(base.planoB, base.id, byId)
@@ -43,17 +52,25 @@ function normalizarParada(s, byId, uidUnico, area, pessoas, eventos = new Set(),
       return null
     }
     if (A && s.atividade?.pos && !atividade.pos) A.posicoes++
+    // título longo demais (vira o rótulo do tipo) ou endereço inválido: campos ignorados na atividade
+    if (A && (perdeuCampos(s.atividade, atividade, ['pos']) || (typeof s.atividade.titulo === 'string' && s.atividade.titulo.trim() && s.atividade.titulo.trim() !== atividade.titulo))) A.internos.atividade++
     const { id, ...resto } = s
     base = { mode: 'auto', note: '', ...resto, atividade, dur: s.dur ?? TIPO[atividade.tipo].dur }
     delete base.planoB // plano B só em local do catálogo
     delete base.durPlanoB
   }
-  const presente = v => v !== undefined && v !== null && v !== ''
+  const presente = presenteV
+  // tipos básicos: duração (número ≥ 0), modo de chegada conhecido, nota em texto
+  const durPadrao = base.atividade ? TIPO[base.atividade.tipo].dur : makeStop(base.id).dur
+  if (!(typeof base.dur === 'number' && Number.isFinite(base.dur) && base.dur >= 0)) { if (presente(s.dur)) campo('dur'); base.dur = durPadrao }
+  if (!MODOS.has(base.mode)) { if (s.mode !== undefined) campo('mode'); base.mode = 'auto' }
+  if (typeof base.note !== 'string') { if (presente(s.note)) campo('note'); base.note = '' }
   if (A) {
     if (presente(s.fixo) && !fixoValido(s.fixo)) campo('fixo')
     if (presente(s.prioridade) && !prioridadeValida(s.prioridade)) campo('prioridade')
-    const chavesPB = o => (o && typeof o === 'object' ? Object.keys(o).length : 0)
-    if (chavesPB(s.planoB) > chavesPB(base.planoB)) campo('planoB')
+    const chavesPB = o => (ehObj(o) ? Object.keys(o).length : 0)
+    const pbPerdido = presente(s.planoB) && (!ehObj(s.planoB) || chavesPB(s.planoB) > chavesPB(base.planoB))
+    if (pbPerdido || chavesPB(s.durPlanoB) > chavesPB(base.durPlanoB)) campo('planoB')
     if (presente(s.evento) && (!base.atividade || !eventos.has(s.evento))) campo('evento')
   }
   if (!fixoValido(base.fixo)) delete base.fixo
@@ -62,10 +79,11 @@ function normalizarParada(s, byId, uidUnico, area, pessoas, eventos = new Set(),
   // reserva: o horário de uma reserva ativa é o horário fixo da parada
   const reserva = normalizarReserva(base.reserva, pessoas)
   if (A && presente(s.reserva) && !reserva) campo('reserva')
+  if (A && reserva && perdeuCampos(s.reserva, reserva)) A.internos.reserva++
   if (reserva) {
     // local da reserva: o do catálogo em que foi feita (reserva antiga ou local desconhecido: o da parada)
     if (base.atividade) delete reserva.local
-    else if (!byId[reserva.local]) reserva.local = base.id
+    else if (!tem(byId, reserva.local)) reserva.local = base.id
     base.reserva = reserva
     const valendo = reservaDaParada(base)
     if (reservaAtiva(valendo) && valendo.horario) base.fixo = valendo.horario
@@ -77,13 +95,26 @@ function normalizarParada(s, byId, uidUnico, area, pessoas, eventos = new Set(),
 export function normalizarPlano(p, byId, A = null) {
   const vistos = new Set()
   const uidUnico = u => {
-    if (A && u && vistos.has(u)) A.uids++
-    const ok = u && !vistos.has(u) ? u : uid()
+    const valido = typeof u === 'string' && u !== ''
+    if (A && !valido && u !== undefined && u !== null) A.uidsInvalidos++
+    if (A && valido && vistos.has(u)) A.uids++
+    const ok = valido && !vistos.has(u) ? u : uid()
     vistos.add(ok)
     return ok
   }
-  const ehObjeto = o => Boolean(o) && typeof o === 'object' && !Array.isArray(o)
+  const ehObjeto = ehObj
   const qtd = o => (ehObjeto(o) ? Object.keys(o).length : 0)
+  const campoDia = k => { if (A) A.campos[k] = (A.campos[k] || 0) + 1 }
+  // texto do dia: não-texto vira vazio (avisado)
+  const texto = (v, k) => { if (typeof v === 'string') return v; if (v !== undefined && v !== null) campoDia(k); return '' }
+  // blocos no formato errado (ex.: eventos como objeto): ignorados inteiros, com aviso
+  const bloco = (v, ok, nome) => { if (A && v !== undefined && v !== null && !ok) A.blocos.push(nome) }
+  bloco(p.covers, ehObjeto(p.covers), 'capas')
+  bloco(p.curadoria, ehObjeto(p.curadoria), 'curadoria')
+  bloco(p.grupo, ehObjeto(p.grupo) && Array.isArray(p.grupo.pessoas), 'grupo')
+  bloco(p.eventos, Array.isArray(p.eventos), 'eventos')
+  bloco(p.lancamentos, Array.isArray(p.lancamentos), 'lançamentos')
+  bloco(p.alertasDispensados, Array.isArray(p.alertasDispensados), 'alertas dispensados')
 
   const grupo = normalizarGrupo(p.grupo)
   const pessoas = new Set((grupo?.pessoas || []).map(x => x.uid))
@@ -93,25 +124,27 @@ export function normalizarPlano(p, byId, A = null) {
   if (A) A.dias += (p.days || []).length - diasValidos.length
   const days = diasValidos.map(d => ({
     uid: uidUnico(d.uid),
-    date: d.date || '',
-    title: d.title || '',
-    start: d.start || '09:00',
-    back: d.back ?? true,
-    note: d.note || '',
+    date: texto(d.date, 'data'),
+    title: texto(d.title, 'tema'),
+    start: fixoValido(d.start) ? d.start : (presenteV(d.start) && campoDia('inicio'), '09:00'),
+    back: typeof d.back === 'boolean' ? d.back : (presenteV(d.back) && campoDia('volta'), true),
+    note: texto(d.note, 'notaDia'),
     // folga entre atividades (min): inteiro de 0 a 120; sem o campo = 0
     ...(Number.isInteger(d.folga) && d.folga >= 0 && d.folga <= 120 && { folga: d.folga }),
-    stops: (Array.isArray(d.stops) ? d.stops : []).map(s => normalizarParada(s, byId, uidUnico, destinoDoDia(d).area, pessoas, eventosUids, A)).filter(Boolean),
+    stops: (Array.isArray(d.stops) ? d.stops : (presenteV(d.stops) && campoDia('paradasLista'), [])).map(s => normalizarParada(s, byId, uidUnico, destinoDoDia(d).area, pessoas, eventosUids, A)).filter(Boolean),
   }))
   if (A) for (const d of diasValidos) if (d.folga !== undefined && d.folga !== null && !(Number.isInteger(d.folga) && d.folga >= 0 && d.folga <= 120)) A.campos.folga = (A.campos.folga || 0) + 1
 
   const covers = Object.fromEntries(
-    Object.entries(p.covers || {}).filter(([id, c]) => byId[id] && c && c.thumb && c.big),
+    Object.entries(ehObjeto(p.covers) ? p.covers : {}).filter(([id, c]) => tem(byId, id) && c && typeof c.thumb === 'string' && c.thumb && typeof c.big === 'string' && c.big),
   )
 
   const plano = { ...p, version: p.version || 1, days, covers, curadoria: normalizarCuradoria(p.curadoria, byId) }
+  if (plano.exported !== undefined && typeof plano.exported !== 'string') delete plano.exported
   if (A) {
     A.capas += qtd(p.covers) - Object.keys(covers).length
     A.curadoria += qtd(p.curadoria) - Object.keys(plano.curadoria).length
+    for (const [id, e] of Object.entries(plano.curadoria)) if (perdeuCampos(p.curadoria[id], e)) A.internos.avaliacao++
   }
   // limites do esforço da família: só válidos (senão valem os padrões)
   const limites = normalizarLimites(p.limitesEsforco)
@@ -119,7 +152,10 @@ export function normalizarPlano(p, byId, A = null) {
   if (limites) plano.limitesEsforco = limites
   else delete plano.limitesEsforco
   // perfil do grupo (dado pessoal: só no aparelho e no plano exportado)
-  if (A && Array.isArray(p.grupo?.pessoas)) A.grupo += p.grupo.pessoas.length - (grupo?.pessoas.length || 0)
+  if (A && Array.isArray(p.grupo?.pessoas)) {
+    A.grupo += p.grupo.pessoas.length - (grupo?.pessoas.length || 0)
+    A.internos.pessoa += contarPerdas(p.grupo.pessoas, grupo?.pessoas)
+  }
   if (grupo) plano.grupo = grupo
   else delete plano.grupo
   // câmbio US$→R$ informado pela família (com a data)
@@ -128,18 +164,43 @@ export function normalizarPlano(p, byId, A = null) {
   if (cambio) plano.cambio = cambio
   else delete plano.cambio
   // eventos do período (datas confirmadas ou previstas)
-  if (A && Array.isArray(p.eventos)) A.eventos += p.eventos.length - (eventos?.length || 0)
+  if (A && Array.isArray(p.eventos)) {
+    A.eventos += p.eventos.length - (eventos?.length || 0)
+    A.internos.evento += contarPerdas(p.eventos, eventos)
+  }
   if (eventos) plano.eventos = eventos
   else delete plano.eventos
   // lançamentos de custos: referências a dia, parada e pessoa conferidas com o próprio plano
   const lancamentos = normalizarLancamentos(p.lancamentos, refsDoPlano(days, grupo))
-  if (A && Array.isArray(p.lancamentos)) A.lancamentos += p.lancamentos.length - (lancamentos?.length || 0)
+  if (A && Array.isArray(p.lancamentos)) {
+    A.lancamentos += p.lancamentos.length - (lancamentos?.length || 0)
+    A.internos.lancamento += contarPerdas(p.lancamentos, lancamentos)
+  }
   if (lancamentos) plano.lancamentos = lancamentos
   else delete plano.lancamentos
   // alertas dispensados pela família: chaves de texto, sem repetidas, no máximo 500
   if (Array.isArray(p.alertasDispensados)) plano.alertasDispensados = [...new Set(p.alertasDispensados.filter(k => typeof k === 'string' && k))].slice(0, 500)
   else delete plano.alertasDispensados
   return plano
+}
+
+// entradas (com uid) que ficaram mas perderam campos na normalização
+function contarPerdas(brutos, normais) {
+  const porUid = new Map((normais || []).map(x => [x.uid, x]))
+  let n = 0
+  for (const b of brutos) {
+    const x = ehObj(b) && typeof b.uid === 'string' ? porUid.get(b.uid) : null
+    if (x && perdeuCampos(b, x)) { n++; porUid.delete(b.uid) }
+  }
+  return n
+}
+
+// Plano vindo de fora do app (arquivo, cópia, outro aparelho): migra (recusa versão mais nova com
+// ErroPlano) e normaliza. A: coletor de avisos; opcoes: { migracoes, atual } (testes)
+export function prepararPlano(p, byId, A = null, opcoes) {
+  const m = migrarPlano(p, opcoes)
+  if (A) A.versao = m.versaoInvalida
+  return normalizarPlano(m.plano, byId, A)
 }
 
 // true se o plano ainda é a proposta inicial, sem nenhuma edição (uids e datas de exportação não contam)

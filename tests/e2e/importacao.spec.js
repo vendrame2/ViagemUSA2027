@@ -40,11 +40,31 @@ test('local desconhecido: avisa o que será ignorado e importa o resto', async (
   await abrirApp(page)
   await abrirImportar(page)
   await modal(page).locator('textarea').fill(JSON.stringify(p))
-  await expect(modal(page).locator('.import-avisos')).toContainText('Ao importar, será ignorado')
+  await expect(modal(page).locator('.import-avisos')).toContainText('Ao importar:')
   await expect(modal(page).locator('.import-avisos')).toContainText('1 parada ignorada: local desconhecido no catálogo (NYC-99-99)')
   await modal(page).getByRole('button', { name: 'Importar' }).click()
   await expect(modal(page)).toHaveCount(0)
   const salvo = await page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))
   expect(salvo.days[0].stops.map(s => s.id)).not.toContain('NYC-99-99')
   expect(salvo.days[0].stops).toHaveLength(REFERENCIA.days[0].stops.length)
+})
+
+// ---------- correções da revisão ----------
+test('aparelho com plano de versão mais nova: avisa e não sobrescreve nada', async ({ page, isMobile }) => {
+  const novo = { version: 2, days: [{ uid: 'd1', date: '17/05 seg', paradas: [] }] }
+  await abrirApp(page, { plano: novo })
+  await expect(page.locator('.aviso-bloqueio')).toContainText('versão mais nova do app (v2)')
+  await page.waitForTimeout(400)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))).toEqual(novo)
+})
+
+test('erro de "vazio" some ao escolher o arquivo', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page)
+  await abrirImportar(page)
+  await modal(page).getByRole('button', { name: 'Importar' }).click()
+  await expect(modal(page).locator('.import-erro')).toContainText('Escolha um arquivo')
+  await modal(page).locator('input[type=file]').setInputFiles({ name: 'plano.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(REFERENCIA)) })
+  await expect(modal(page).locator('.comparacao')).toBeVisible()
+  await expect(modal(page).locator('.import-erro')).toHaveCount(0)
 })

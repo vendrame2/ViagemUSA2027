@@ -2,7 +2,8 @@
 import { reactive, computed, watch, ref } from 'vue'
 import catalog from './data/locais.json'
 import { proposal, makeStop, makeDay } from './data/proposta.js'
-import { normalizarPlano, ehProposta, copiaDoDia } from './lib/plano.js'
+import { normalizarPlano, prepararPlano, ehProposta, copiaDoDia } from './lib/plano.js'
+import { ErroPlano } from './lib/versao.js'
 import { COLORS, MODES } from './lib/constantes.js'
 import { dayStats, hhmm } from './lib/calculos.js'
 import { progressoDoDia } from './lib/progresso.js'
@@ -34,10 +35,21 @@ export const cloneStop = item => makeStop(item.id)
 
 // ---------- plano ----------
 const saved = storage.load()
-export const plan = reactive(normalizarPlano(saved && Array.isArray(saved.days) ? saved : proposal(), byId))
+// plano guardado por uma versão mais nova do app (ex.: este aparelho abriu uma versão antiga em cache):
+// não é aberto nem sobrescrito — o app avisa e não salva até a página ser atualizada
+let bloqueioInicial = ''
+function planoInicial() {
+  if (!saved || !Array.isArray(saved.days)) return normalizarPlano(proposal(), byId)
+  try { return prepararPlano(saved, byId) } catch (e) {
+    if (!(e instanceof ErroPlano)) throw e
+    bloqueioInicial = `Este aparelho guarda um plano de uma versão mais nova do app (v${e.versao}). Atualize a página para abri-lo; até lá, nada é salvo.`
+    return normalizarPlano(proposal(), byId)
+  }
+}
+export const plan = reactive(planoInicial())
 // immediate: grava já na abertura — senão a proposta inicial ganharia uids novos a cada
 // carga até a 1ª edição, e as marcações de "Feito" (por uid) se perderiam
-watch(plan, v => storage.save(v), { deep: true, immediate: true })
+watch(plan, v => { if (!bloqueioInicial) storage.save(v) }, { deep: true, immediate: true })
 
 // Última alteração local do plano (para avisar quando um arquivo importado é mais antigo).
 // A gravação da abertura não conta; ao importar vale o "exported" do arquivo.
@@ -63,7 +75,7 @@ export function prepararTroca(motivo) {
   return copia
 }
 // Volta um plano guardado (cópia ou versão), curadoria inclusive
-export function restaurarPlano(p) { replacePlan(normalizarPlano(p, byId), { keepActive: true }) }
+export function restaurarPlano(p) { replacePlan(prepararPlano(p, byId), { keepActive: true }) }
 const avisoComDesfazer = (msg, copia) => notify(msg, { rotulo: 'Desfazer', fn: () => restaurarPlano(copia) })
 export const dataHora = iso => {
   const d = new Date(iso)
@@ -76,8 +88,8 @@ export function restaurarVersao(i) {
   const v = versoes.value[i]
   if (!v) return
   let escolhido
-  try { escolhido = normalizarPlano(JSON.parse(JSON.stringify(v.plano)), byId) } catch {
-    notify('Esta cópia está danificada e não pode ser restaurada')
+  try { escolhido = prepararPlano(JSON.parse(JSON.stringify(v.plano)), byId) } catch (e) {
+    notify(e instanceof ErroPlano ? e.message : 'Esta cópia está danificada e não pode ser restaurada')
     return
   }
   if (!confirm(`Restaurar a versão de ${dataHora(v.em)}? O plano atual vira uma cópia.`)) return
@@ -95,6 +107,7 @@ function carregarPrefs() {
   try { return { ...padrao, ...JSON.parse(localStorage.getItem(PREFS_KEY)) } } catch { return padrao }
 }
 export const ui = reactive({
+  planoBloqueado: bloqueioInicial, // plano salvo é de uma versão mais nova do app (mensagem)
   active: 0,            // índice do dia em foco, ou 'all'
   ficha: null,          // { localId, stopUid, foco } da ficha aberta, ou null
   focusSeq: 0,          // incrementa a cada seleção, para o mapa centralizar
@@ -635,7 +648,7 @@ export function irParaProximoNaoAvaliado(atualId) {
   else notify('Nenhum outro local não avaliado na lista')
 }
 
-// Lança erro se o texto não for um plano válido
+// Importa o plano lido (lerPlano); false se ele não serve ou se a pessoa cancelou
 // Devolve false se a pessoa cancelou (sem espaço para a cópia)
 // lido: resultado de lerPlano (src/lib/validacao.js, carregado com a janela de importação)
 export function importPlan(lido) {
@@ -665,9 +678,12 @@ export function comparacaoImportacao(lido) {
 
 // ---------- sync futuro (no-op com o adaptador local) ----------
 if (storage.pull) {
-  storage.pull().then(p => { if (p && Array.isArray(p.days)) replacePlan(normalizarPlano(p, byId), { keepActive: true }) })
+  storage.pull().then(p => { if (p && Array.isArray(p.days)) replacePlan(prepararPlano(p, byId), { keepActive: true }) })
     .catch(e => console.warn('Falha ao buscar o plano remoto.', e))
 }
 if (storage.subscribe) {
-  storage.subscribe(p => { if (p && Array.isArray(p.days)) replacePlan(normalizarPlano(p, byId), { keepActive: true }) })
+  storage.subscribe(p => {
+    if (!p || !Array.isArray(p.days)) return
+    try { replacePlan(prepararPlano(p, byId), { keepActive: true }) } catch (e) { console.warn('Plano remoto ignorado:', e.message) }
+  })
 }

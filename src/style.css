@@ -190,6 +190,8 @@ button.primary:hover{background:#1d4ed8}
 .modal .box{background:#fff;border-radius:12px;padding:16px 18px;max-width:560px;width:92%;max-height:85vh;overflow:auto}
 .modal textarea{width:100%;height:240px;font-family:ui-monospace,monospace;font-size:11.5px}
 .modal-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.aviso-bloqueio{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:#fee2e2;color:#7f1d1d;font-size:13px;font-weight:600}
+.aviso-bloqueio button{min-height:36px}
 .import-erro{display:flex;gap:6px;align-items:flex-start;margin:6px 0;color:var(--bad);font-weight:600;font-size:13px}
 .import-erro .ic{width:15px;height:15px;flex:none;margin-top:1px}
 .import-avisos{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fef3c7;color:#78350f;font-size:13px}
@@ -812,6 +814,7 @@ button.primary:hover{background:#1d4ed8}
 @media (max-width:760px){
   .modal .box.reserva-parada,.modal .box.reservas-viagem{width:100%;max-width:none}
   .reserva-form>label{flex-basis:100%} /* no celular, um campo por linha (o status cabe inteiro) */
+  .aviso-bloqueio button{min-height:44px}
   .modal .box.eventos-viagem{width:100%;max-width:none}
   .eventos-form>label{flex-basis:100%}
   .eventos-form textarea{font-size:16px;min-height:44px}

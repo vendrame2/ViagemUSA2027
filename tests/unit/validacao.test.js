@@ -71,8 +71,8 @@ test('avisos do que foi ignorado (nada some em silêncio)', () => {
     '1 atividade ignorada (tipo desconhecido)',
     '1 parada ignorada (inválida)',
     'Campos inválidos ignorados: folga do dia (1), horário fixo (1), prioridade (1), plano B (1), reserva (1), ligação com evento (1)',
-    '1 posição fora da área do destino ignorada',
-    '1 identificador repetido refeito (a marcação de "Feito" dessa parada pode se perder)',
+    '1 posição inválida ou fora da área do destino ignorada',
+    '1 identificador repetido refeito (marcações de "Feito" podem se perder)',
     '2 capas ignoradas',
     '2 avaliações da curadoria ignoradas (local desconhecido ou valor inválido)',
     'Limites do esforço inválidos ignorados (valem os padrões)',
@@ -117,4 +117,76 @@ test('esquema recusa o que o app não aceita', () => {
   const semStatus = structuredClone(EXEMPLO)
   delete semStatus.eventos[0].status
   expect(validar(semStatus)).toBe(false)
+})
+
+// ---------- correções da revisão ----------
+import { prepararPlano } from '../../src/lib/plano.js'
+import { ErroPlano } from '../../src/lib/versao.js'
+
+test('campos do tipo errado são corrigidos e avisados (o app não quebra)', () => {
+  const bruto = { days: [
+    { uid: 7, date: 5, title: 7, start: 9, back: 'no', note: 3, stops: [
+      { uid: 's1', id: 'NYC-01-02', dur: '60', mode: 'teleport', note: 5 },
+      { uid: 's2', id: 'NYC-01-04', dur: 'abc', mode: null },
+    ] },
+    { uid: 'd2', start: 'abc', stops: 'x' },
+  ], covers: { 'NYC-01-02': { thumb: 1, big: 2 } }, exported: 5 }
+  const r = lerPlano(texto(bruto), byId)
+  const [d1, d2] = r.plano.days
+  expect(d1).toMatchObject({ date: '', title: '', start: '09:00', back: true, note: '' })
+  expect(typeof d1.uid).toBe('string')
+  expect(d1.stops.map(s => [s.dur, s.mode, s.note])).toEqual([[byId['NYC-01-02'] && d1.stops[0].dur, 'auto', ''], [d1.stops[1].dur, 'auto', '']])
+  expect(d1.stops.every(s => Number.isFinite(s.dur) && s.dur >= 0)).toBe(true)
+  expect(d2).toMatchObject({ start: '09:00', stops: [] })
+  expect(validar(r.plano), JSON.stringify(validar.errors)).toBe(true)
+  const campos = r.avisos.find(m => m.startsWith('Campos inválidos ignorados'))
+  for (const s of ['data do dia (1)', 'tema do dia (1)', 'início do dia (2)', 'volta ao hotel (1)', 'nota do dia (1)', 'lista de paradas (1)', 'duração (2)', 'modo de chegada (2)', 'nota da parada (1)'])
+    expect(campos).toContain(s)
+  expect(r.avisos.join('\n')).toContain('1 identificador inválido refeito')
+  expect(r.avisos.join('\n')).toContain('1 capa ignorada')
+})
+
+test('campos ignorados dentro de reservas, atividades, eventos, lançamentos, pessoas e avaliações são avisados', () => {
+  const bruto = {
+    days: [{ uid: 'd1', date: '17/05 seg', stops: [
+      { uid: 's1', id: 'NYC-01-02', dur: 30, reserva: { status: 'paga', codigo: 'ABC', link: 'http://x.com', valor: 'caro' } },
+      { uid: 's2', atividade: { tipo: 'jantar', titulo: 'y'.repeat(61), endereco: 'z'.repeat(201) }, dur: 30 },
+      { uid: 's3', id: 'NYC-01-04', dur: 30, planoB: 'NYC-07-01' },
+    ] }],
+    grupo: { pessoas: [{ uid: 'p1', faixa: 'adulto', idade: 200 }] },
+    curadoria: { 'NYC-01-02': { c: 'muito', nota: 'ok' } },
+    eventos: [{ uid: 'e1', nome: 'Evento', inicio: '2027-05-17', status: 'previsao', local: 'w'.repeat(121), link: 'http://x' }],
+    lancamentos: [{ uid: 'l1', categoria: 'outros', descricao: 'x', valor: 10, moeda: 'USD', situacao: 'pago', desconto: 20 }],
+  }
+  const avisos = lerPlano(texto(bruto), byId).avisos.join('\n')
+  expect(avisos).toContain('Campos ignorados em: 1 reserva, 1 atividade, 1 evento, 1 lançamento, 1 pessoa do grupo, 1 avaliação da curadoria')
+  expect(avisos).toContain('plano B (1)')
+})
+
+test('blocos no formato errado são avisados', () => {
+  const avisos = lerPlano(texto({ days: [], eventos: {}, lancamentos: 'x', grupo: {}, curadoria: [], covers: 3, cambio: 'y' }), byId).avisos.join('\n')
+  expect(avisos).toContain('Blocos no formato errado ignorados: capas, curadoria, grupo, eventos, lançamentos')
+  expect(avisos).toContain('Câmbio inválido ignorado')
+})
+
+test('nomes que coincidem com propriedades do JavaScript não quebram a leitura', () => {
+  const bruto = { days: [{ uid: 'd1', stops: [
+    { uid: 's1', atividade: { tipo: 'constructor' }, dur: 30 },
+    { uid: 's2', id: 'constructor', dur: 30 },
+    { uid: 's3', id: 'toString', dur: 30 },
+  ] }], grupo: { pessoas: [{ uid: 'p', faixa: 'toString' }] }, curadoria: { constructor: { c: 'quero' } } }
+  const r = lerPlano(texto(bruto), byId)
+  expect(r.erro).toBeUndefined()
+  expect(r.plano.days[0].stops).toEqual([])
+  expect(r.avisos.join('\n')).toContain('local desconhecido no catálogo (constructor, toString)')
+  expect(lerPlano('{"days":[{"stops":[{"__proto__":{"x":1}}]}]}', byId).erro).toBeUndefined()
+})
+
+test('prepararPlano: migra e recusa versão mais nova em todos os caminhos', () => {
+  expect(() => prepararPlano({ version: 2, days: [] }, byId)).toThrow(ErroPlano)
+  expect(prepararPlano({ days: [] }, byId).version).toBe(1)
+  const migracoes = { 1: p => ({ ...p, days: p.days.map(d => ({ ...d, note: 'migrado' })) }) }
+  const r = lerPlano(texto({ version: 1, days: [{ uid: 'd1', stops: [] }] }), byId, { migracoes, atual: 2 })
+  expect(r.migrado).toBe(true)
+  expect(r.plano.days[0].note).toBe('migrado')
 })

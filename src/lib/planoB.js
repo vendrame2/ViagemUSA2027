@@ -13,7 +13,7 @@ const CHAVES = MOTIVOS.map(m => m.k)
 export function normalizarPlanoB(pb, stopId, byId) {
   if (!pb || typeof pb !== 'object' || Array.isArray(pb)) return undefined
   const r = {}
-  for (const k of CHAVES) if (typeof pb[k] === 'string' && byId[pb[k]] && pb[k] !== stopId) r[k] = pb[k]
+  for (const k of CHAVES) if (typeof pb[k] === 'string' && Object.hasOwn(byId, pb[k]) && pb[k] !== stopId) r[k] = pb[k]
   return Object.keys(r).length ? r : undefined
 }
 
@@ -23,7 +23,7 @@ export function normalizarDurPlanoB(dp, planoB, byId) {
   if (!dp || typeof dp !== 'object' || !planoB) return undefined
   const ids = Object.values(planoB)
   const r = {}
-  for (const [id, m] of Object.entries(dp)) if (ids.includes(id) && byId[id] && Number.isInteger(m) && m >= 0) r[id] = m
+  for (const [id, m] of Object.entries(dp)) if (ids.includes(id) && Object.hasOwn(byId, id) && Number.isInteger(m) && m >= 0) r[id] = m
   return Object.keys(r).length ? r : undefined
 }
 

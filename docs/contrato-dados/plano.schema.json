@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://vendrame2.github.io/ViagemUSA2027/schemas/plano.schema.json",
   "title": "Plano da viagem NYC 2027 (JSON exportado e guardado no aparelho)",
-  "description": "Plano normalizado (versão 1). Campos opcionais ausentes valem o padrão; campos extras são aceitos (compatibilidade com versões futuras). Regras que o JSON Schema não expressa — ids existentes no catálogo, uids únicos, posição dentro da área do destino, referências (dia/parada/pessoa/evento) existentes, fim > início e horário fixo igual ao da reserva ativa — são garantidas pelo normalizador do app (src/lib/plano.js). Ver PLANO.md.",
+  "description": "Plano normalizado (versão 1). Campos opcionais ausentes valem o padrão; campos extras são aceitos (compatibilidade com versões futuras). Regras que o JSON Schema não expressa — ids existentes no catálogo, uids únicos, posição dentro da área do destino, referências (dia/parada/pessoa/evento) existentes, fim > início e horário fixo igual ao da reserva ativa — são garantidas pelo normalizador do app (src/lib/plano.js). Exemplo válido: plano.exemplo.json.",
   "type": "object",
   "required": ["version", "days"],
   "properties": {
@@ -71,7 +71,7 @@
         "uid": { "$ref": "#/$defs/uid" },
         "date": { "type": "string", "description": "Rótulo \"DD/MM ddd\" (ano da viagem implícito) ou vazio." },
         "title": { "type": "string" },
-        "start": { "type": "string" },
+        "start": { "$ref": "#/$defs/hhmm", "description": "Hora de saída do hotel (HH:MM)." },
         "back": { "type": "boolean", "description": "Volta ao hotel no fim do dia." },
         "note": { "type": "string" },
         "folga": { "type": "integer", "minimum": 0, "maximum": 120, "description": "Minutos de folga entre as atividades." },

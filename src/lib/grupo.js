@@ -20,7 +20,7 @@ export function normalizarGrupo(g) {
   const vistos = new Set()
   const uidUnico = u => { const ok = typeof u === 'string' && u && !vistos.has(u) ? u : uid(); vistos.add(ok); return ok }
   const pessoas = g.pessoas
-    .filter(p => p && typeof p === 'object' && FAIXA[p.faixa])
+    .filter(p => p && typeof p === 'object' && typeof p.faixa === 'string' && Object.hasOwn(FAIXA, p.faixa))
     .slice(0, PESSOAS_MAX)
     .map(p => ({
       uid: uidUnico(p.uid),

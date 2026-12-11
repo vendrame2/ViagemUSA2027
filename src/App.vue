@@ -39,12 +39,15 @@ reabrirDepoisDaRecarga(ui)
 const online = useOnline()
 
 const printPlan = () => { ui.imprimir = true }
+const recarregar = () => location.reload()
 // ir para Locais fecha a ficha (senão ela cobriria a lista); "Ver no mapa" leva a ficha para o Roteiro
 function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
 </script>
 
 <template>
   <div class="app">
+    <div v-if="ui.planoBloqueado" class="aviso-bloqueio" role="alert">{{ ui.planoBloqueado }}
+      <button type="button" @click="recarregar">Atualizar</button></div>
     <div v-if="!online" class="faixa-offline" role="status">Sem internet — mapa só das áreas já vistas; fotos indisponíveis</div>
     <div v-if="mostrarAvisoImportar" class="aviso-importar" role="status">
       <span>Importe o plano da família: o app instalado não vê o que foi feito no navegador.</span>
