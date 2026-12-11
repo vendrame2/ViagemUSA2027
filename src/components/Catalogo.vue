@@ -7,7 +7,8 @@ import ItemLocal from './ItemLocal.vue'
 import Marcas from './Marcas.vue'
 import { PRIOS, EFFORTS } from '../lib/constantes.js'
 import { ICONE_MARCA, ORDEM_MARCAS } from '../lib/icones.js'
-import { items, regions, filters, filtered, groupedCatalog, activeFilterCount, ui, selId, abrirFicha, toggle, cloneStop } from '../store.js'
+import { items, regions, filters, filtered, groupedCatalog, activeFilterCount, ui, selId, abrirFicha, toggle, cloneStop, contagemCuradoria, foraDoRoteiroCount } from '../store.js'
+import { CLASSES, NAO_AVALIADO } from '../lib/curadoria.js'
 import { isMobile } from '../lib/useMobile.js'
 
 // Filtros rápidos sempre à vista; o resto fica no painel "Filtros"
@@ -18,6 +19,7 @@ const RAPIDOS = [
   { k: '🌧️', label: 'Chuva' },
 ]
 const painel = ref(false)
+const CHIPS_CURADORIA = [...CLASSES.map(c => ({ k: c.k, label: c.rotulo })), { k: NAO_AVALIADO, label: 'Não avaliado' }]
 // grupos recolhidos; durante a busca todos aparecem abertos, para nenhum resultado ficar escondido
 const recolhido = r => !filters.q.trim() && ui.regioesRecolhidas.includes(r)
 const alternarGrupo = r => toggle(ui.regioesRecolhidas, r)
@@ -41,6 +43,17 @@ const alternarGrupo = r => toggle(ui.regioesRecolhidas, r)
       </div>
 
       <div v-if="painel" class="painel-filtros">
+        <div class="filtro-curadoria">
+          <div class="fc-titulo">Sua avaliação <span class="avaliados">Avaliados {{ items.length - contagemCuradoria[NAO_AVALIADO] }} de {{ items.length }}</span></div>
+          <div class="chips">
+            <button v-for="c in CHIPS_CURADORIA" :key="c.k" type="button" class="chip" :class="{ on: filters.curadoria.includes(c.k) }"
+              :aria-pressed="filters.curadoria.includes(c.k)" @click="toggle(filters.curadoria, c.k)">{{ c.label }} {{ contagemCuradoria[c.k] }}</button>
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" :class="{ on: filters.foraDoRoteiro }" :aria-pressed="filters.foraDoRoteiro"
+              @click="filters.foraDoRoteiro = !filters.foraDoRoteiro">Quero e fora do roteiro ({{ foraDoRoteiroCount }})</button>
+          </div>
+        </div>
         <SelecaoRegioes />
         <div class="chips">
           <button v-for="p in PRIOS" :key="p" type="button" class="chip" :class="{ on: filters.prio.includes(p) }" @click="toggle(filters.prio, p)">{{ p }}</button>

@@ -9,7 +9,7 @@ import { progressoDoDia } from './lib/progresso.js'
 import { proximaData } from './lib/datas.js'
 import { lerSimulacao, agoraNY, indiceDoDia } from './lib/hoje.js'
 import { storage } from './sync/index.js'
-import { NOTA_MAX, proximoNaoAvaliado } from './lib/curadoria.js'
+import { NOTA_MAX, proximoNaoAvaliado, classeDe, contarClasses } from './lib/curadoria.js'
 import { isMobile } from './lib/useMobile.js'
 
 // ---------- catálogo ----------
@@ -71,7 +71,8 @@ export function executarAcaoToast() {
 }
 
 // ---------- filtros ----------
-export const filters = reactive({ q: '', regioes: [], prio: [], flags: [], effort: [], hideUsed: false })
+// curadoria: classes escolhidas (OU entre elas); foraDoRoteiro: Imperdível/Quero ainda sem dia
+export const filters = reactive({ q: '', regioes: [], prio: [], flags: [], effort: [], hideUsed: false, curadoria: [], foraDoRoteiro: false })
 export const toggle = (arr, v) => { const k = arr.indexOf(v); k < 0 ? arr.push(v) : arr.splice(k, 1) }
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -91,10 +92,17 @@ export const filtered = computed(() => {
     && (!filters.prio.length || filters.prio.includes(i.prio))
     && (!filters.effort.length || filters.effort.includes(i.effort))
     && filters.flags.every(f => i.flags.includes(f))
-    && (!filters.hideUsed || !usage.value[i.id]))
+    && (!filters.hideUsed || !usage.value[i.id])
+    && (!filters.curadoria.length || filters.curadoria.includes(classeDe(plan.curadoria, i.id)))
+    && (!filters.foraDoRoteiro || desejadoForaDoRoteiro(i.id)))
 })
+const desejadoForaDoRoteiro = id => ['imperdivel', 'quero'].includes(classeDe(plan.curadoria, id)) && !usage.value[id]
+// contagens sobre o catálogo inteiro (não mudam com os outros filtros)
+export const contagemCuradoria = computed(() => contarClasses(plan.curadoria, items.map(i => i.id)))
+export const foraDoRoteiroCount = computed(() => items.filter(i => desejadoForaDoRoteiro(i.id)).length)
 export const activeFilterCount = computed(() =>
-  filters.regioes.length + filters.prio.length + filters.flags.length + filters.effort.length + (filters.hideUsed ? 1 : 0))
+  filters.regioes.length + filters.prio.length + filters.flags.length + filters.effort.length + (filters.hideUsed ? 1 : 0)
+  + filters.curadoria.length + (filters.foraDoRoteiro ? 1 : 0))
 
 export const groupedCatalog = computed(() => {
   const g = {}

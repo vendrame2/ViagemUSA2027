@@ -8,6 +8,7 @@ import { useGeolocalizacao } from '../lib/useGeolocalizacao.js'
 import { rotaAPe } from '../lib/rotas.js'
 import { plan, byId, stats, usage, filtered, ui, color, sel, abrirFicha, notify } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
+import { classeDe } from '../lib/curadoria.js'
 
 // paddingInferior: altura (px) coberta pela folha no celular, descontada ao enquadrar
 const props = defineProps({ visible: { type: Boolean, default: true }, paddingInferior: { type: Number, default: 0 } })
@@ -49,7 +50,11 @@ async function draw(fit) {
 
   if (ui.mapa.mostrarCatalogo) filtered.value.forEach(i => {
     if (planned[i.id] && all) return
-    L.circleMarker([i.lat, i.lng], { className: 'cat-dot', radius: i.id === fichaLocal ? 8 : 5, color: '#fff', weight: 1, fillColor: planned[i.id] ? '#9ca3af' : '#374151', fillOpacity: 0.8 })
+    // curadoria: Imperdível maior e com contorno escuro; Descartado quase transparente (sem cores de dia)
+    const cur = classeDe(plan.curadoria, i.id)
+    const estilo = cur === 'imperdivel' ? { className: 'cat-dot cur-imperdivel', radius: 7, color: '#111827', weight: 2.5 }
+      : cur === 'descartado' ? { className: 'cat-dot cur-descartado', fillOpacity: 0.15, opacity: 0.3 } : {}
+    L.circleMarker([i.lat, i.lng], { className: 'cat-dot', radius: i.id === fichaLocal ? 8 : 5, color: '#fff', weight: 1, fillColor: planned[i.id] ? '#9ca3af' : '#374151', fillOpacity: 0.8, ...estilo, ...(i.id === fichaLocal && { radius: 8 }) })
       .bindTooltip(i.name)
       .on('click', () => abrirFicha(i.id))
       .addTo(layerCat)

@@ -4,6 +4,7 @@ Planejador da viagem a Nova York (16 a 21/05/2027), feito com Vite + Vue 3.
 
 - Catálogo de 186 locais em 12 regiões, com foto de capa, busca e filtros (prioridade, criança, descanso, chuva, esforço, região).
 - **Ficha do local**: capa, marcas, descrição, galeria de fotos (Wikimedia Commons/Wikipédia), "Como chegar" (Google Maps) e, vinda de uma parada, a seção **Neste dia** (horário, duração, transporte, nota, mover, tirar).
+- **Sua avaliação** (curadoria pessoal): na ficha, classifique cada local como Imperdível, Quero conhecer, Talvez, Alternativa ou Descartado e escreva uma nota. Use "Próximo não avaliado" para percorrer a lista. Em Filtros, cada classe aparece com sua contagem, e o atalho "Quero e fora do roteiro" ajuda a montar os dias. No mapa, Imperdível fica destacado e Descartado aparece apagado. A curadoria vai no JSON exportado.
 - Dias como linha do tempo: hotel → paradas → volta, com trechos a pé/metrô/táxi/barco, km a pé e o alerta "pesado p/ os avós". Arrastar, reordenar e mover entre dias.
 - Mapa Leaflet com tiles do **OpenStreetMap** (só OSM) em fundo neutro, pins na cor do dia, "minha localização" e camadas.
 - **Modo Agora** durante a viagem: abre no dia de hoje, destaca a parada atual e a próxima, "Feito" e horários que se ajustam aos atrasos.

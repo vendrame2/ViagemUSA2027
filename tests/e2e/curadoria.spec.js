@@ -86,3 +86,65 @@ test('próximo não avaliado abre o local seguinte da lista', async ({ page, isM
   await ficha.locator('.avaliacao').getByRole('button', { name: 'Próximo não avaliado' }).click()
   await expect(page.locator('.ficha:visible .ficha-nome')).toHaveText(nome('NYC-01-02'))
 })
+
+// grava a curadoria direto no plano salvo (mantendo os dias da proposta) e recarrega
+async function comCuradoria(page, curadoria) {
+  await page.evaluate(c => {
+    const p = JSON.parse(localStorage.getItem('nyc2027-plan-v1'))
+    localStorage.setItem('nyc2027-plan-v1', JSON.stringify({ ...p, curadoria: c }))
+  }, curadoria)
+  await page.reload()
+  await page.waitForSelector('.app')
+}
+async function abrirFiltros(page, isMobile) {
+  if (isMobile) await page.locator('.tabbar button', { hasText: 'Locais' }).click()
+  await page.locator('.catalogo').getByRole('button', { name: /^Filtros/ }).click()
+  return page.locator('.painel-filtros')
+}
+
+test('filtro por classe com contagem e progresso', async ({ page, isMobile }) => {
+  await abrirApp(page)
+  await comCuradoria(page, { 'NYC-01-01': { c: 'imperdivel' }, 'NYC-01-02': { c: 'talvez' } })
+  const painel = await abrirFiltros(page, isMobile)
+  await expect(painel.locator('.avaliados')).toHaveText('Avaliados 2 de 186')
+  await painel.getByRole('button', { name: 'Imperdível 1', exact: true }).click()
+  await expect(page.locator('.item-local')).toHaveCount(1)
+  await expect(page.locator('.item-local .il-nome')).toHaveText(nome('NYC-01-01'))
+})
+
+test('quero e fora do roteiro: só desejados ainda não agendados', async ({ page, isMobile }) => {
+  await abrirApp(page)
+  await comCuradoria(page, { 'NYC-01-03': { c: 'quero' }, 'NYC-01-01': { c: 'imperdivel' } })
+  // Times Square está no 1º dia da proposta; Top of the Rock fica fora se tirarmos do plano
+  await page.evaluate(() => {
+    const p = JSON.parse(localStorage.getItem('nyc2027-plan-v1'))
+    p.days.forEach(d => { d.stops = d.stops.filter(s => s.id !== 'NYC-01-03') })
+    localStorage.setItem('nyc2027-plan-v1', JSON.stringify(p))
+  })
+  await page.reload()
+  const painel = await abrirFiltros(page, isMobile)
+  await painel.getByRole('button', { name: 'Quero e fora do roteiro (1)' }).click()
+  await expect(page.locator('.item-local')).toHaveCount(1)
+  await expect(page.locator('.item-local .il-nome')).toHaveText(nome('NYC-01-03'))
+})
+
+test('classificar com filtro Não avaliado mantém a ficha e o próximo funciona', async ({ page, isMobile }) => {
+  await abrirApp(page)
+  const painel = await abrirFiltros(page, isMobile)
+  await painel.getByRole('button', { name: /^Não avaliado \d+$/ }).click()
+  const ficha = await abrirFicha(page, isMobile, 'NYC-01-01')
+  await botaoClasse(ficha, 'Quero conhecer').click()
+  await expect(itemDe(page, 'NYC-01-01')).toHaveCount(0)
+  await expect(page.locator('.ficha:visible .ficha-nome')).toHaveText(nome('NYC-01-01'))
+  await page.locator('.ficha:visible .avaliacao').getByRole('button', { name: 'Próximo não avaliado' }).click()
+  await expect(page.locator('.ficha:visible .ficha-nome')).toHaveText(nome('NYC-01-02'))
+})
+
+test('mapa destaca imperdível e apaga descartado', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'camada de outros locais coberta no PC')
+  await abrirApp(page)
+  await comCuradoria(page, { 'NYC-01-03': { c: 'imperdivel' }, 'NYC-01-07': { c: 'descartado' } })
+  await page.getByRole('button', { name: 'Mostrar outros locais' }).click()
+  await expect(page.locator('.leaflet-interactive.cat-dot.cur-imperdivel')).toHaveCount(1)
+  await expect(page.locator('.leaflet-interactive.cat-dot.cur-descartado')).toHaveCount(1)
+})
