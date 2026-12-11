@@ -28,6 +28,29 @@ function porcentagens(valores) {
 
 const valor = (reg, campo) => reg?.[campo]?.valor
 
+// Viagem inteira: somas dos dias (sem detalhes), distribuição do tempo total e uma linha por dia
+export function indicadoresDaViagem(days, stats, byId) {
+  const dias = days.map((d, i) => indicadoresDoDia(d, stats[i], byId, null))
+  const soma = f => dias.reduce((a, x) => a + f(x), 0)
+  const min = Object.fromEntries(CATEGORIAS_TEMPO.map(c => [c.k, 0]))
+  dias.forEach(x => x.tempo.forEach(t => { min[t.k] += t.min }))
+  const partes = CATEGORIAS_TEMPO.filter(c => min[c.k] > 0)
+  const pcts = porcentagens(partes.map(c => min[c.k]))
+  const diasComParadas = days.filter(d => d.stops.length).length
+  const caminhadaKm = soma(x => x.caminhadaKm)
+  return {
+    dias: days.length, diasComParadas,
+    paradasLocais: soma(x => x.atracoes),
+    locaisDiferentes: new Set(days.flatMap(d => d.stops.filter(s => !ehAtividade(s)).map(s => s.id))).size,
+    atividades: soma(x => x.atividades),
+    caminhadaKm, mediaKm: diasComParadas ? caminhadaKm / diasComParadas : 0,
+    totalMin: soma(x => x.totalMin), deslocamentoMin: soma(x => x.deslocamentoMin),
+    tempo: partes.map((c, i) => ({ ...c, min: min[c.k], pct: pcts[i] })),
+    porDia: days.map((d, i) => ({ i, date: d.date, title: d.title, km: stats[i].walkKm, totalMin: stats[i].totalMin, fim: stats[i].end, level: stats[i].level })),
+    diasPesados: stats.filter(s => s.level.cls === 'bad').length,
+  }
+}
+
 export function indicadoresDoDia(day, st, byId, detalhes) {
   const min = Object.fromEntries(CATEGORIAS_TEMPO.map(c => [c.k, 0]))
   let atracoes = 0, atividades = 0

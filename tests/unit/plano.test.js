@@ -190,3 +190,8 @@ test('planoB normalizado no plano e só em local', () => {
   outro.days[1].stops[0].planoB = { chuva: 'NYC-07-01' }
   expect(ehProposta(outro, base)).toBe(false)
 })
+
+test('limites do esforço no plano: válido fica, inválido some', () => {
+  expect(normalizarPlano({ days: [], limitesEsforco: { leve: 4, moderado: 8 } }, byId).limitesEsforco).toEqual({ leve: 4, moderado: 8 })
+  expect('limitesEsforco' in normalizarPlano({ days: [], limitesEsforco: { leve: 9, moderado: 3 } }, byId)).toBe(false)
+})

@@ -269,3 +269,23 @@ test('esforço explicado: atrações + caminhada + tempo = pontos', () => {
   }
   expect(dayStats(dia([TS(510)]), byId).esforco).toMatchObject({ atracoes: 1, tempo: 2 })
 })
+
+// ---------- limites do esforço configuráveis (#8) ----------
+import { LIMITES_PADRAO, normalizarLimites } from '../../src/lib/calculos.js'
+
+test('dayStats com limites', () => {
+  const d17 = referencia.days[1] // 5,04 pontos
+  expect(LIMITES_PADRAO).toEqual({ leve: 5, moderado: 9 })
+  expect(dayStats(d17, byId).level.label).toBe('moderado')
+  expect(dayStats(d17, byId, { leve: 6, moderado: 9 }).level.label).toBe('leve')
+  expect(dayStats(d17, byId, { leve: 2, moderado: 5 }).level.label).toBe('pesado')
+  expect(dayStats(d17, byId, { leve: 2, moderado: 5 }).esforco.limites).toEqual({ leve: 2, moderado: 5 })
+  expect(dayStats(d17, byId).esforco.limites).toEqual(LIMITES_PADRAO)
+})
+
+test('normalização dos limites', () => {
+  expect(normalizarLimites({ leve: 4, moderado: 8 })).toEqual({ leve: 4, moderado: 8 })
+  for (const l of [{ leve: 9, moderado: 9 }, { leve: 0, moderado: 5 }, { leve: 4.5, moderado: 8 }, { leve: 4, moderado: 99 }, 'x', null, undefined]) {
+    expect(normalizarLimites(l), JSON.stringify(l)).toBeUndefined()
+  }
+})

@@ -7,6 +7,7 @@ import { TIPO, normalizarAtividade, fixoValido } from './atividades.js'
 import { destinoDoDia } from './destinos.js'
 import { prioridadeValida } from './prioridade.js'
 import { normalizarPlanoB, normalizarDurPlanoB } from './planoB.js'
+import { normalizarLimites } from './calculos.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
 // O id do catálogo vence: uma parada com id válido é local e perde o campo atividade.
@@ -60,7 +61,12 @@ export function normalizarPlano(p, byId) {
     Object.entries(p.covers || {}).filter(([id, c]) => byId[id] && c && c.thumb && c.big),
   )
 
-  return { ...p, version: p.version || 1, days, covers, curadoria: normalizarCuradoria(p.curadoria, byId) }
+  const plano = { ...p, version: p.version || 1, days, covers, curadoria: normalizarCuradoria(p.curadoria, byId) }
+  // limites do esforço da família: só válidos (senão valem os padrões)
+  const limites = normalizarLimites(p.limitesEsforco)
+  if (limites) plano.limitesEsforco = limites
+  else delete plano.limitesEsforco
+  return plano
 }
 
 // true se o plano ainda é a proposta inicial, sem nenhuma edição (uids e datas de exportação não contam)

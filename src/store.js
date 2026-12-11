@@ -169,7 +169,7 @@ export const groupedCatalog = computed(() => {
   return Object.keys(g).sort().map(r => ({ region: r, items: g[r] }))
 })
 
-export const stats = computed(() => plan.days.map(d => dayStats(d, byId)))
+export const stats = computed(() => plan.days.map(d => dayStats(d, byId, plan.limitesEsforco)))
 export const selId = computed(() => ui.ficha?.localId ?? null)
 export const sel = computed(() => selId.value && byId[selId.value])
 
@@ -368,7 +368,12 @@ export function removeDay(i) {
 function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
   plan.days.splice(0, plan.days.length, ...p.days)
   plan.covers = p.covers || {}
-  if (!manterCuradoria) plan.curadoria = p.curadoria || {}
+  if (!manterCuradoria) {
+    plan.curadoria = p.curadoria || {}
+    // limites do esforço seguem o arquivo/cópia (a "Proposta inicial" mantém os atuais, como a curadoria)
+    if (p.limitesEsforco) plan.limitesEsforco = p.limitesEsforco
+    else delete plan.limitesEsforco
+  }
   if (!keepActive) ui.active = 0
   else if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length ? plan.days.length - 1 : 'all'
 }

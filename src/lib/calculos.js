@@ -70,7 +70,17 @@ function percorrer(d, byId, fn) {
 // Conta trechos reais, não posições: um café "aqui" ou um check-out no início não saem do hotel.
 export const folgaDoDia = d => (Number.isInteger(d.folga) && d.folga > 0 && d.folga <= 120 ? d.folga : 0)
 
-export function dayStats(d, byId) {
+// Limites do esforço (pontos): até "leve" é leve, até "moderado" é moderado, acima é pesado.
+// Ajustáveis pela família (plan.limitesEsforco); inválidos → os padrões.
+export const LIMITES_PADRAO = { leve: 5, moderado: 9 }
+export function normalizarLimites(l) {
+  if (!l || typeof l !== 'object') return undefined
+  const ok = v => Number.isInteger(v) && v >= 1 && v <= 50
+  return ok(l.leve) && ok(l.moderado) && l.leve < l.moderado ? { leve: l.leve, moderado: l.moderado } : undefined
+}
+
+export function dayStats(d, byId, limites = LIMITES_PADRAO) {
+  const lim = normalizarLimites(limites) || LIMITES_PADRAO
   let t = toMin(d.start), walkKm = 0, eff = 0, pausaMin = 0
   const legs = [], times = [], inicios = [], fins = [], esperas = [], atrasos = []
   const folga = folgaDoDia(d)
@@ -102,11 +112,11 @@ export function dayStats(d, byId) {
   const ativoMin = totalMin - pausaMin
   const score = eff + walkKm * 1.5 + (ativoMin > 540 ? 2 : 0)
   const level = !d.stops.length ? { label: '', cls: '' }
-    : score <= 5 ? { label: 'leve', cls: '' }
-      : score <= 9 ? { label: 'moderado', cls: 'warn' }
+    : score <= lim.leve ? { label: 'leve', cls: '' }
+      : score <= lim.moderado ? { label: 'moderado', cls: 'warn' }
         : { label: 'pesado', cls: 'bad' }
   // de onde vêm os pontos (painel de indicadores): atrações + caminhada + tempo ativo longo
-  const esforco = { atracoes: eff, caminhada: walkKm * 1.5, tempo: ativoMin > 540 ? 2 : 0, total: score }
+  const esforco = { atracoes: eff, caminhada: walkKm * 1.5, tempo: ativoMin > 540 ? 2 : 0, total: score, limites: lim }
   return { legs, times, inicios, fins, esperas, atrasos, walkKm, totalMin, ativoMin, backLeg, end: d.stops.length ? hhmm(t) : '', level, esforco }
 }
 
