@@ -66,15 +66,17 @@ function percorrer(d, byId, fn) {
 
 // Resumo do dia: trechos, horários (com espera/atraso de horário fixo), km a pé, volta ao hotel,
 // tempo total (real, com atividades e esperas), tempo ativo e nível de esforço
-// Folga do dia (minutos): somada a cada trecho real a partir do 2º (não na saída do hotel nem na volta)
+// Folga do dia (minutos): somada a cada trecho real a partir do 2º (não na saída do hotel nem na volta).
+// Conta trechos reais, não posições: um café "aqui" ou um check-out no início não saem do hotel.
 export const folgaDoDia = d => (Number.isInteger(d.folga) && d.folga > 0 && d.folga <= 120 ? d.folga : 0)
 
 export function dayStats(d, byId) {
   let t = toMin(d.start), walkKm = 0, eff = 0, pausaMin = 0
   const legs = [], times = [], inicios = [], fins = [], esperas = [], atrasos = []
   const folga = folgaDoDia(d)
+  let reais = 0
   const fim = percorrer(d, byId, (s, k, l) => {
-    l.folga = k >= 1 && l.mode ? folga : 0
+    l.folga = l.mode && reais++ > 0 ? folga : 0
     legs.push(l)
     if (l.mode === 'walk') walkKm += l.km
     const { ini, espera, atraso } = aplicarFixo(t + l.min + l.folga, s.fixo)

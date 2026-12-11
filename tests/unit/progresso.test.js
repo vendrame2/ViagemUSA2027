@@ -95,3 +95,13 @@ test('Feito com folga: a próxima chega com a folga', () => {
   const r = progressoDoDia(d2, dayStats(d2, byId), { g0: '09:40' }, 580)
   expect(r.paradas[1].ini).toBe(603)
 })
+
+test('Feito com folga: as paradas seguintes também somam a folga', () => {
+  const d3 = { date: '17/05 seg', start: '09:00', back: true, folga: 10, stops: [
+    { uid: 'h0', id: 'NYC-01-01', dur: 30, note: '', mode: 'auto' },
+    { uid: 'h1', id: 'NYC-01-02', dur: 30, note: '', mode: 'auto' },
+    { uid: 'h2', id: 'NYC-01-04', dur: 30, note: '', mode: 'auto' },
+  ] }
+  const r = progressoDoDia(d3, dayStats(d3, byId), { h0: '09:40' }, 580)
+  expect(r.paradas.map(p => p.ini)).toEqual([560, 603, 648])
+})

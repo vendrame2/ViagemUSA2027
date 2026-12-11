@@ -25,8 +25,27 @@ test('folga no Editar dia', async ({ page, isMobile }) => {
   await page.locator('.seletor-dia button').nth(2).click()
   await page.locator('.roteiro-topo').getByRole('button', { name: 'Mais ações' }).click()
   await page.getByRole('button', { name: 'Editar dia' }).click()
-  await page.locator('.editar-dia').getByLabel('Folga entre atividades').selectOption('15')
+  const campo = page.locator('.editar-dia').getByLabel('Folga entre atividades')
+  await campo.selectOption('15')
   expect((await planoSalvo(page)).days[1].folga).toBe(15)
+  const b = await campo.boundingBox()
+  expect(b.height, 'altura do campo').toBeGreaterThanOrEqual(43.5)
+  await campo.selectOption('0') // zero tira o campo (dia como antes)
+  expect('folga' in (await planoSalvo(page)).days[1]).toBe(false)
+})
+
+test('cabeçalho do dia com a folga continua em até duas linhas', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'cabeçalho do PC')
+  await abrirApp(page)
+  const ctl = page.locator('.day').nth(1).locator('.dh .ctl')
+  expect((await ctl.boundingBox()).height, 'no máximo duas linhas').toBeLessThan(50)
+  // cada controle numa linha só (antes: "folga / 0 / min" empilhados e "volta ao hotel" quebrado)
+  for (const rotulo of ['volta ao hotel', 'folga']) {
+    const h = (await ctl.locator('label', { hasText: rotulo }).boundingBox()).height
+    expect(h, rotulo).toBeLessThan(26)
+  }
+  const sel = await page.locator('.day').nth(1).getByLabel('Folga entre atividades (min)').boundingBox()
+  expect(sel.width, 'lista estreita').toBeLessThan(70)
 })
 
 test('impressão mostra a folga', async ({ page }) => {

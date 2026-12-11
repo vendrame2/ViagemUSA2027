@@ -259,7 +259,7 @@ button.primary:hover{background:#1d4ed8}
 .editar-dia{display:flex;flex-direction:column;gap:10px}
 .editar-dia label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--cinza-1)}
 .editar-dia label.linha{flex-direction:row;align-items:center;gap:8px;color:var(--tinta)}
-.editar-dia input,.editar-dia textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--cinza-3);border-radius:10px;color:var(--tinta)}
+.editar-dia input,.editar-dia textarea,.editar-dia select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--cinza-3);border-radius:10px;color:var(--tinta)}
 .tabbar{display:flex;flex:0 0 auto;border-top:1px solid var(--cinza-3);background:#fff;padding-bottom:env(safe-area-inset-bottom);z-index:1600}
 .tabbar button{flex:1;height:var(--tabh);border:none;border-radius:0;flex-direction:column;justify-content:center;gap:2px;font-size:12px;color:var(--cinza-2);background:#fff;-webkit-tap-highlight-color:transparent}
 .tabbar button.on{color:var(--tinta);font-weight:600}
@@ -576,4 +576,11 @@ button.primary:hover{background:#1d4ed8}
 @media (max-width:768px){
   .prio-btn{min-height:44px;min-width:44px;font-size:13px}
 }
-.dh .ctl select{font:inherit;font-size:12px;border:1px solid var(--cinza-3);border-radius:6px;padding:0 2px}
+/* folga no cabeçalho do PC: lista estreita; a linha quebra em duas sem empilhar "folga / 0 / min" */
+.dh .ctl{flex-wrap:wrap;row-gap:4px}
+.dh .ctl label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.dh .ctl select{width:auto;font:inherit;font-size:12px;border:1px solid var(--cinza-3);border-radius:6px;padding:0 2px}
+
+@media (max-width:768px){
+  .editar-dia select{min-height:44px}
+}

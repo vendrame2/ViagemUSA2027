@@ -242,3 +242,13 @@ test('folga com horário fixo encurta a espera', () => {
 test('sem folga todos os trechos têm folga 0', () => {
   for (const d of referencia.days) expect(dayStats(d, byId).legs.every(l => l.folga === 0)).toBe(true)
 })
+
+test('folga não entra na saída do hotel quando o dia começa sem deslocamento', () => {
+  // café "aqui" e check-out "no hotel" não saem do hotel: o 1º trecho real ainda é a saída
+  const cafe = dayStats(comFolga([at('cafe', 45), TS(), RO()], 10), byId)
+  expect(cafe.legs.map(l => l.folga)).toEqual([0, 0, 10])
+  expect(cafe.inicios).toEqual([540, 605, 658])
+  const checkout = dayStats(comFolga([at('checkout', 30), TS()], 10), byId)
+  expect(checkout.legs.map(l => l.folga)).toEqual([0, 0])
+  expect(checkout.inicios).toEqual([540, 590])
+})
