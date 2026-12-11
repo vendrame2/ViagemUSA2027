@@ -18,9 +18,10 @@ function diaCheio() {
 const ind = (d, det = null) => indicadoresDoDia(d, dayStats(d, byId), byId, det)
 
 test('categorias na ordem e com as cores fixas', () => {
-  expect(CATEGORIAS_TEMPO.map(c => [c.k, c.rotulo, c.cor])).toEqual([
-    ['visitas', 'Visitas', '#257de0'], ['deslocamento', 'Deslocamento', '#f47230'], ['refeicoes', 'Refeições', '#00b894'],
-    ['descanso', 'Descanso', '#f2a600'], ['livre', 'Livre', '#ee7fac'], ['outras', 'Outras atividades', '#008a17'], ['margem', 'Margem', '#6a4ce2'],
+  // tinta do texto dentro da parte: a de maior contraste (AA) em cada cor
+  expect(CATEGORIAS_TEMPO.map(c => [c.k, c.rotulo, c.cor, c.tinta])).toEqual([
+    ['visitas', 'Visitas', '#257de0', '#0b0b0b'], ['deslocamento', 'Deslocamento', '#f47230', '#0b0b0b'], ['refeicoes', 'Refeições', '#00b894', '#0b0b0b'],
+    ['descanso', 'Descanso', '#f2a600', '#0b0b0b'], ['livre', 'Livre', '#ee7fac', '#0b0b0b'], ['outras', 'Outras atividades', '#008a17', '#ffffff'], ['margem', 'Margem', '#6a4ce2', '#ffffff'],
   ])
 })
 
@@ -54,7 +55,8 @@ test('ambiente, reservas e fatores dos detalhes', () => {
   const r = ind(diaCheio(), detalhes)
   expect(r.ambiente).toEqual({ interno: 1, externo: 2, misto: 0, semInfo: 1 })
   expect(r.reservas).toEqual({ obrigatoria: 1, recomendada: 1, semInfo: 2 })
-  expect(r.fatores).toEqual({ escadas: 1, ingreme: 1, emPeAlto: 1 })
+  // fator sem a chave é desconhecido, não "não" (contrato dos detalhes)
+  expect(r.fatores).toEqual({ locais: 4, escadas: { sim: 1, semInfo: 3 }, ingreme: { sim: 1, semInfo: 3 }, emPeAlto: { sim: 1, semInfo: 3 } })
 })
 
 test('sem detalhes: nulos', () => {
@@ -66,4 +68,10 @@ test('dia vazio', () => {
   const r = ind({ date: '21/05 sex', start: '09:00', back: false, stops: [] }, {})
   expect([r.atracoes, r.atividades, r.totalMin, r.deslocamentoMin, r.tempo]).toEqual([0, 0, 0, 0, []])
   expect(r.ambiente).toEqual({ interno: 0, externo: 0, misto: 0, semInfo: 0 })
+})
+
+test('reserva "não se aplica" conta como informada', () => {
+  const env = v => ({ valor: v, status: 'estimado', fonte: 'curadoria' })
+  const r = ind(diaCheio(), { 'NYC-01-02': { reserva: env({ tipo: 'nao_se_aplica' }) }, 'NYC-01-04': { reserva: env({ tipo: 'nao_necessaria' }) } })
+  expect(r.reservas).toEqual({ obrigatoria: 0, recomendada: 0, semInfo: 2 })
 })

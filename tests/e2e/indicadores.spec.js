@@ -65,3 +65,33 @@ test('celular: abre pelo topo da folha e pelo menu', async ({ page, isMobile }) 
   await page.locator('.menu-lista').getByRole('button', { name: 'Indicadores do dia' }).click()
   await expect(page.locator('.indicadores')).toBeVisible()
 })
+
+test('barra proporcional ao tempo e total coerente com o nível', async ({ page, isMobile }) => {
+  await abrirApp(page, { detalhes: 'real' })
+  if (isMobile) { await page.locator('.seletor-dia button').nth(2).click(); await page.locator('.folha-cab').getByRole('button', { name: 'Indicadores do dia' }).click() }
+  else await page.locator('.day').nth(1).getByRole('button', { name: 'Indicadores do dia' }).click()
+  const partes = await page.locator('.ind-barra .ind-parte').evaluateAll(ps => ps.map(p => p.getBoundingClientRect().width))
+  const barra = (await page.locator('.ind-barra').boundingBox()).width - 2 * (partes.length - 1)
+  const pcts = (await page.locator('.ind-tabela .ind-pct').allInnerTexts()).map(t => parseInt(t, 10))
+  partes.forEach((w, i) => expect(Math.abs((w / barra) * 100 - pcts[i]), `parte ${i}`).toBeLessThan(1.6))
+  // o total impresso não pode contradizer o nível (17/05: 5,04 pontos → moderado)
+  const esforco = page.locator('.indicadores section', { hasText: 'Esforço físico' })
+  const nivel = (await esforco.locator('.esf').innerText()).trim().toLowerCase()
+  const total = Number((await esforco.innerText()).match(/Total: ([\d,]+) ponto/)[1].replace(',', '.'))
+  expect(nivel === 'leve' ? total <= 5 : nivel === 'moderado' ? total > 5 && total <= 9 : total > 9, `${total} ${nivel}`).toBe(true)
+  await expect(esforco).not.toContainText(/\b1 pontos|\b1 locais/)
+  await expect(page.locator('.indicadores section', { hasText: 'Ambiente' })).not.toContainText(/\b1 (internos|externos|mistos)/)
+  await expect(esforco).not.toContainText('em 0')
+})
+
+test('botões de abrir sem atrapalhar o cabeçalho', async ({ page, isMobile }) => {
+  await abrirApp(page)
+  if (isMobile) {
+    await page.locator('.seletor-dia button').nth(2).click()
+    const resumo = await page.locator('.folha-resumo').boundingBox()
+    expect(resumo.height, 'linha de resumo da folha').toBeLessThan(32)
+  } else {
+    const b = await page.locator('.day').nth(1).getByRole('button', { name: 'Indicadores do dia' }).boundingBox()
+    expect(b.width >= 24 && b.height >= 24, `${b.width}x${b.height}`).toBe(true)
+  }
+})

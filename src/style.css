@@ -610,7 +610,7 @@ button.primary:hover{background:#1d4ed8}
 }
 
 /* ---------- indicadores do dia (#8) ---------- */
-.ind-abrir{border:none;background:transparent;padding:2px;color:var(--cinza-1);display:inline-flex;align-items:center;justify-content:center;border-radius:6px;margin-left:auto}
+.ind-abrir{border:none;background:transparent;padding:2px;color:var(--cinza-1);display:inline-flex;align-items:center;justify-content:center;border-radius:6px;margin-left:auto;min-width:24px;min-height:24px}
 .ind-abrir:hover{color:var(--tinta);background:var(--cinza-4)}
 .ind-abrir .ic{width:15px;height:15px}
 .indicadores{max-width:560px;max-height:calc(100dvh - 40px);overflow:auto}
@@ -625,7 +625,9 @@ button.primary:hover{background:#1d4ed8}
 .ind-secao h4{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px;color:var(--tinta)}
 .ind-secao p{margin:0;font-size:13px;color:#374151}
 .ind-barra{display:flex;gap:2px;height:28px}
-.ind-parte{display:flex;align-items:center;padding-left:6px;border-radius:4px;font-size:12px;font-weight:600;min-width:2px;white-space:nowrap;overflow:visible}
+.ind-parte{display:flex;align-items:center;border-radius:4px;font-size:12px;font-weight:600;min-width:0;white-space:nowrap;container-type:inline-size}
+.ind-parte-txt{padding-left:6px}
+@container (max-width:40px){.ind-parte-txt{display:none}} /* o % só aparece se couber na parte */
 .ind-tabela{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;color:var(--tinta)}
 .ind-tabela td{padding:3px 0;border-bottom:1px solid var(--cinza-4)}
 .ind-tabela .ind-min,.ind-tabela .ind-pct{text-align:right;font-variant-numeric:tabular-nums;width:72px}
@@ -638,6 +640,9 @@ button.primary:hover{background:#1d4ed8}
 @media (max-width:768px){
   .ind-tiles{grid-template-columns:repeat(2,1fr)}
   .ind-abrir{min-width:44px;min-height:44px}
+  /* no topo da folha, o alvo de 44 px não aumenta a linha de resumo */
+  .folha-resumo .ind-abrir{margin:-12px 0 -12px auto}
+  .folha-resumo>span{white-space:nowrap}
   .ind-abrir .ic{width:18px;height:18px}
   .ind-fonte,.ind-rot,.ind-parte{font-size:12px}
   .modal .box.indicadores{width:100%;max-width:none}

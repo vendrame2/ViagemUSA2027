@@ -53,7 +53,7 @@ Ver num só lugar se o dia está bem planejado: quanto se anda, quanto tempo vai
 
 ## Restrições
 
-- **Visual:** paleta categórica do guia de visualização, na ordem fixa e validada pelo script. Como as cores claras ficam abaixo de 3:1 de contraste, a tabela sempre aparece. O texto dentro das partes é branco, ou quase preto na parte amarela. Textos usam as cores de texto, nunca a cor da série.
+- **Visual:** paleta categórica do guia de visualização, na ordem fixa e validada pelo script. Como as cores claras ficam abaixo de 3:1 de contraste, a tabela sempre aparece. O texto dentro das partes usa, em cada cor, a tinta de maior contraste (AA, pelo menos 4,5:1): quase preto nas cinco primeiras, branco em "Outras atividades" e "Margem" (revisão). As larguras são proporcionais ao tempo, e o % só aparece quando cabe. Textos usam as cores de texto, nunca a cor da série.
 - **Celular:** alvos de pelo menos 44 px e textos de pelo menos 12 px.
 - **Repositório público:** sem dados da família.
 - **Tamanho:** o JS inicial fica em no máximo 200 KB gzip.

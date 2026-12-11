@@ -3,14 +3,15 @@
 // ficam null ("indisponível" na tela). Cores: paleta categórica validada, em ordem fixa.
 import { ehAtividade } from './atividades.js'
 
+// tinta: cor do texto dentro da parte, a de maior contraste com a cor (todas ≥ 4,5:1, AA)
 export const CATEGORIAS_TEMPO = [
-  { k: 'visitas', rotulo: 'Visitas', cor: '#257de0' },
-  { k: 'deslocamento', rotulo: 'Deslocamento', cor: '#f47230' },
-  { k: 'refeicoes', rotulo: 'Refeições', cor: '#00b894' },
-  { k: 'descanso', rotulo: 'Descanso', cor: '#f2a600' },
-  { k: 'livre', rotulo: 'Livre', cor: '#ee7fac' },
-  { k: 'outras', rotulo: 'Outras atividades', cor: '#008a17' },
-  { k: 'margem', rotulo: 'Margem', cor: '#6a4ce2' },
+  { k: 'visitas', rotulo: 'Visitas', cor: '#257de0', tinta: '#0b0b0b' },
+  { k: 'deslocamento', rotulo: 'Deslocamento', cor: '#f47230', tinta: '#0b0b0b' },
+  { k: 'refeicoes', rotulo: 'Refeições', cor: '#00b894', tinta: '#0b0b0b' },
+  { k: 'descanso', rotulo: 'Descanso', cor: '#f2a600', tinta: '#0b0b0b' },
+  { k: 'livre', rotulo: 'Livre', cor: '#ee7fac', tinta: '#0b0b0b' },
+  { k: 'outras', rotulo: 'Outras atividades', cor: '#008a17', tinta: '#ffffff' },
+  { k: 'margem', rotulo: 'Margem', cor: '#6a4ce2', tinta: '#ffffff' },
 ]
 const CATEGORIA_DA_ATIVIDADE = { cafe: 'refeicoes', almoco: 'refeicoes', jantar: 'refeicoes', lanche: 'refeicoes', descanso: 'descanso', hotel: 'descanso', livre: 'livre' }
 
@@ -48,8 +49,12 @@ export function indicadoresDoDia(day, st, byId, detalhes) {
   if (detalhes) {
     ambiente = { interno: 0, externo: 0, misto: 0, semInfo: 0 }
     reservas = { obrigatoria: 0, recomendada: 0, semInfo: 0 }
-    fatores = { escadas: 0, ingreme: 0, emPeAlto: 0 }
-    for (const id of new Set(day.stops.filter(s => !ehAtividade(s)).map(s => s.id))) {
+    // fator sem a chave nos detalhes é desconhecido, nunca "não" (contrato dos detalhes)
+    const ids = new Set(day.stops.filter(s => !ehAtividade(s)).map(s => s.id))
+    const fator = () => ({ sim: 0, semInfo: 0 })
+    fatores = { locais: ids.size, escadas: fator(), ingreme: fator(), emPeAlto: fator() }
+    const contar = (f, v, positivo) => { if (v === undefined) f.semInfo++; else if (v === positivo) f.sim++ }
+    for (const id of ids) {
       const r = detalhes[id]
       const amb = valor(r, 'clima')?.ambiente
       if (amb in ambiente && amb !== 'semInfo') ambiente[amb]++
@@ -58,9 +63,9 @@ export function indicadoresDoDia(day, st, byId, detalhes) {
       if (res === 'obrigatoria' || res === 'recomendada') reservas[res]++
       else if (!res) reservas.semInfo++
       const esf = valor(r, 'esforco') || {}
-      if (esf.escadas === 'sim') fatores.escadas++
-      if (esf.inclinacao === 'ingreme') fatores.ingreme++
-      if (esf.tempo_em_pe === 'alto') fatores.emPeAlto++
+      contar(fatores.escadas, esf.escadas, 'sim')
+      contar(fatores.ingreme, esf.inclinacao, 'ingreme')
+      contar(fatores.emPeAlto, esf.tempo_em_pe, 'alto')
     }
   }
 
