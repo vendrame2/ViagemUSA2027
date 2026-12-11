@@ -222,7 +222,7 @@ export function copiaDoDia(day) {
   c.uid = uid()
   c.stops.forEach(s => { s.uid = uid(); delete s.reserva }) // a reserva é da parada original (não duplica valor nem alertas)
   // na frente: o fim do tema some no cabeçalho estreito; a cópia de uma cópia não repete o prefixo
-  const tema = (day.title || '').replace(/^Cópia( · )?/, '')
+  const tema = (day.title || '').replace(/^(?:Cópia(?: · |$))+/, '')
   c.title = tema ? `Cópia · ${tema}` : 'Cópia'
   return c
 }

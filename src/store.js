@@ -258,6 +258,9 @@ export function abrirFicha(localId, stopUid = null, foco = null) {
   ui.focusSeq++
 }
 export function fecharFicha() { ui.ficha = null }
+// ficha de uma atividade cuja parada sumiu (dia removido, limpar, importar, Desfazer…): fecha, em vez
+// de deixar a folha/painel em branco (a ficha de um local segue mostrando o local)
+watch(() => Boolean(ui.ficha && !ui.ficha.localId && ui.ficha.stopUid && !localizarParada(ui.ficha.stopUid)), sumiu => { if (sumiu) fecharFicha() })
 // grava (ou tira, com nova = null) a reserva de uma parada, mantendo o horário fixo em acordo:
 // o fixo que vinha da reserva antiga sai; uma reserva ativa com horário define o fixo
 export function definirReserva(stopUid, nova) {
@@ -325,9 +328,11 @@ export function incluirEvento(eventoUid, dayIdx) {
   const s = atividadeDoEvento(ev)
   dia.stops.splice(k, 0, s)
   ui.active = dayIdx
+  const ativoAntes = ui.active
   notify(`${ev.nome} → ${dia.date}${ev.horario ? ` (${ev.horario}, na ordem do dia)` : ' (no fim do dia)'}`, { rotulo: 'Desfazer', fn: () => {
     const p = localizarParada(s.uid)
     if (p) plan.days[p.dayIdx].stops.splice(p.stopIdx, 1)
+    ui.active = ativoAntes
   } })
 }
 // evento editado: as atividades ligadas a ele acompanham (no que não foi mudado à mão)
@@ -496,11 +501,11 @@ function desfazerDuplicacao(origUid, copiaUid) {
 
 export function removeDay(i) {
   const d = plan.days[i]
-  const nome = [d.date, d.title].filter(Boolean).join(' · ') || `Dia ${i + 1}`
-  if (d.stops.length && !confirm(`Remover ${nome} e suas paradas?`)) return
+  const nome = d.date || `Dia ${i + 1}`
+  if (d.stops.length && !confirm(`Remover o dia ${nome}${d.title ? ` («${d.title}»)` : ''} e as paradas dele?`)) return
   const [tirado] = plan.days.splice(i, 1)
   ui.active = plan.days.length ? Math.min(i, plan.days.length - 1) : 'all'
-  notify('Dia removido', { rotulo: 'Desfazer', fn: () => { plan.days.splice(Math.min(i, plan.days.length), 0, tirado); ui.active = Math.min(i, plan.days.length - 1) } })
+  notify(`Dia ${nome} removido`, { rotulo: 'Desfazer', fn: () => { plan.days.splice(Math.min(i, plan.days.length), 0, tirado); ui.active = Math.min(i, plan.days.length - 1) } })
 }
 
 // manterCuradoria: "Proposta inicial" troca só os dias; importar substitui tudo

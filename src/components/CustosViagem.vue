@@ -13,7 +13,8 @@ import { ehAtividade } from '../lib/atividades.js'
 // Real sem câmbio fica à parte; valores com estimativa incompleta aparecem como "pelo menos" (≥).
 // fechar com um lançamento em edição pergunta antes de descartar o que foi digitado
 const fechar = () => {
-  if (editando.value !== null && !confirm('Descartar o lançamento em edição?')) return
+  const mudou = editando.value !== null && JSON.stringify(rascunho) !== rascunhoAberto
+  if (mudou && !confirm('Descartar o lançamento em edição?')) return
   ui.custos = false
   cancelar()
 }
@@ -72,6 +73,7 @@ let gatilho = null // botão que abriu o formulário: o foco volta para ele ao f
 const previa = computed(() => { const v = lerDinheiro(rascunho.valor); return Number.isFinite(v) ? fmtMoeda(v, rascunho.moeda) : '' })
 const paradasDoDia = computed(() => plan.days.find(d => d.uid === rascunho.dia)?.stops || [])
 
+let rascunhoAberto = '' // o rascunho como abriu: fechar sem mudar nada não pergunta
 async function abrirForm(l, ev) {
   gatilho = ev?.currentTarget || null
   const base = l ? JSON.parse(JSON.stringify(l)) : novoLancamento()
@@ -86,6 +88,7 @@ async function abrirForm(l, ev) {
   const vs = l ? validos(l) : []
   rascunho.participantes = vs.length ? vs : pessoas.value.map(p => p.uid)
   editando.value = l ? l.uid : 'novo'
+  rascunhoAberto = JSON.stringify(rascunho)
   erro.value = ''
   // o formulário fica no topo da janela: rola até ele e põe o foco na descrição
   await nextTick()

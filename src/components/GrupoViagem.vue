@@ -16,13 +16,11 @@ function adicionar() {
   if (plan.grupo.pessoas.length < PESSOAS_MAX) plan.grupo.pessoas.push(novaPessoa('adulto'))
 }
 function tirar(i) {
-  const [tirada] = plan.grupo.pessoas.splice(i, 1)
+  const antes = JSON.parse(JSON.stringify(plan.grupo)) // o grupo inteiro (inclusive "contexto para IA")
+  plan.grupo.pessoas.splice(i, 1)
   if (!plan.grupo.pessoas.length) delete plan.grupo
   erro.value = null
-  notify(`Pessoa ${i + 1} tirada`, { rotulo: 'Desfazer', fn: () => {
-    if (!plan.grupo) plan.grupo = { pessoas: [] }
-    plan.grupo.pessoas.splice(Math.min(i, plan.grupo.pessoas.length), 0, tirada)
-  } })
+  notify(`Pessoa ${i + 1} tirada`, { rotulo: 'Desfazer', fn: () => { plan.grupo = antes } })
 }
 const LIMITES = { idade: [0, 120, 'idade de 0 a 120 anos (número inteiro)'], alturaCm: [40, 250, 'altura de 40 a 250 cm (número inteiro)'] }
 // grava ao confirmar o campo; inválido (inclusive texto que o campo numérico não aceita, como "-")

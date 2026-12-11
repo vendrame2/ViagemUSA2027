@@ -9,5 +9,12 @@ export function lerDinheiro(texto) {
   if (/^\d+\.\d{1,2}$/.test(s)) return Number(s) // 10.5: ponto com 1–2 casas é decimal
   return NaN
 }
+// taxa de câmbio (R$ por US$): sem milhar, até 4 casas decimais com vírgula ou ponto (cotação do
+// banco ou PTAX: 5,4321); NaN se não dá para ler
+export function lerTaxa(texto) {
+  const s = String(texto ?? '').trim()
+  return /^\d+([.,]\d{1,4})?$/.test(s) ? Number(s.replace(',', '.')) : NaN
+}
+
 // valor para o campo de edição: vírgula decimal, sem milhar
 export const escreverDinheiro = v => (typeof v === 'number' && Number.isFinite(v) ? String(v).replace('.', ',') : '')

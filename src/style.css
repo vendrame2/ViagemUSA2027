@@ -134,6 +134,8 @@ button.primary:hover{background:#1d4ed8}
 .ind-tabela th{font-size:12px;font-weight:600;color:var(--cinza-1);text-align:left;padding-bottom:2px}
 .ind-tabela th.ind-num{text-align:right}
 .selo-previsao{background:#fef3c7;color:#78350f}
+.selo-cancelado{background:#fee2e2;color:#7f1d1d}
+.pb-ja{font-weight:400;color:var(--cinza-1);font-size:12px}
 .ghost{opacity:.4;background:#dbeafe}
 
 /* mapa */

@@ -35,3 +35,20 @@ test('duplicar uma cópia não repete "Cópia ·" no tema', () => {
   expect(copiaDoDia(c1).title).toBe('Cópia · Midtown')
   expect(copiaDoDia(copiaDoDia({ ...dia, title: '' })).title).toBe('Cópia')
 })
+
+// ---------- revisão da rodada 1 ----------
+import { lerTaxa } from '../../src/lib/dinheiro.js'
+test('câmbio aceita até 4 casas decimais (cotação do banco/PTAX), com vírgula ou ponto', () => {
+  expect(lerTaxa('5,4321')).toBe(5.4321)
+  expect(lerTaxa('5.4321')).toBe(5.4321)
+  expect(lerTaxa('5,40')).toBe(5.4)
+  expect(lerTaxa(' 6 ')).toBe(6)
+  for (const t of ['abc', '5,12345', '', '5,4,3', '-5']) expect(lerTaxa(t), t).toBeNaN()
+})
+
+test('título da cópia: só o prefixo "Cópia ·" é tratado', () => {
+  const dia = t => ({ uid: 'd', date: '', title: t, start: '09:00', back: true, note: '', stops: [] })
+  expect(copiaDoDia(dia('Cópias do museu')).title).toBe('Cópia · Cópias do museu')
+  expect(copiaDoDia(dia('Cópia · Cópia · Midtown')).title).toBe('Cópia · Midtown')
+  expect(copiaDoDia(dia('Cópia')).title).toBe('Cópia')
+})

@@ -8,7 +8,7 @@ import { fmtKm, fmtMin, LIMITES_PADRAO, normalizarLimites } from '../lib/calculo
 import { plan, byId, stats, ui, alertasDoDia, custos, estadoDetalhes, lancamentosDoDia, lancamentosDaViagem } from '../store.js'
 import { blocoCusto } from '../lib/custosTexto.js'
 import { fmtUSD, normalizarCambio } from '../lib/custos.js'
-import { lerDinheiro, escreverDinheiro } from '../lib/dinheiro.js'
+import { lerTaxa, escreverDinheiro } from '../lib/dinheiro.js'
 
 // Painel "Indicadores da viagem": somas de todos os dias, uma linha por dia e os limites do
 // esforço da família (gravados no plano, valem para o rótulo de todos os dias)
@@ -52,7 +52,9 @@ watch(() => plan.cambio, sincronizarCambio)
 function aplicarCambio() {
   if (String(brl.value ?? '').trim() === '') { delete plan.cambio; erroCambio.value = ''; return }
   if (dataCambio.value > hojeLocal()) { erroCambio.value = 'A data do câmbio não pode ser futura'; return }
-  const c = normalizarCambio({ brlPorUsd: lerDinheiro(brl.value), data: dataCambio.value })
+  const taxa = lerTaxa(brl.value)
+  if (Number.isNaN(taxa)) { erroCambio.value = 'Use vírgula para os decimais (ex.: 5,4321)'; return }
+  const c = normalizarCambio({ brlPorUsd: taxa, data: dataCambio.value })
   if (c) { plan.cambio = c; erroCambio.value = '' }
   else erroCambio.value = 'Câmbio de 0,50 a 20 reais por dólar, com a data'
 }

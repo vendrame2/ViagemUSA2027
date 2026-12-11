@@ -41,7 +41,7 @@ function escolher(id) { definirPlanoB(props.stopUid, aberto.value, id); aberto.v
             <button type="button" :aria-label="`Tirar o plano B (${m.rotulo.toLowerCase()}): ${byId[stop.planoB[m.k]]?.name}`" @click="definirPlanoB(stopUid, m.k, null)">Tirar</button>
           </span>
         </template>
-        <button v-else type="button" :aria-expanded="aberto === m.k" @click="abrir(m.k)">Escolher</button>
+        <button v-else type="button" :aria-label="`Escolher o plano B (${m.rotulo.toLowerCase()})`" :aria-expanded="aberto === m.k" @click="abrir(m.k)">Escolher</button>
       </div>
       <div v-if="aberto === m.k" class="pb-escolha">
         <input v-model="busca" aria-label="Buscar local" placeholder="Buscar local (ou escolha uma sugestão)">

@@ -10,9 +10,9 @@ import { ehAtividade, nomeDaParada, numerosDoDia } from '../lib/atividades.js'
 import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
 import { dataISODoDia, rotuloData } from '../lib/datas.js'
 import { plan, byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada, opcoesFolga, definirFolga, duplicarDia } from '../store.js'
-// atividade de um evento ainda em previsão: marcada na linha (a previsão nunca parece fato)
-const eventoEmPrevisao = s => Boolean(s.evento) && (plan.eventos || []).some(e => e.uid === s.evento && e.status === 'previsao')
 import { isMobile } from '../lib/useMobile.js'
+// atividade de um evento ainda em previsão (ou cancelado): marcada na linha (a previsão nunca parece fato)
+const statusEvento = s => (s.evento && (plan.eventos || []).find(e => e.uid === s.evento)?.status) || ''
 
 // Um dia como linha do tempo: hotel → paradas (com o trecho entre elas) → volta ao hotel.
 // compacto: esconde os editores do cabeçalho (celular). progresso: modo Agora (Task 9).
@@ -95,7 +95,8 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
                 <div class="t">
                   {{ nomeDaParada(element, byId) }}
                   <span v-if="element.atividade?.onde === 'hotel'" class="selo selo-hotel">no hotel</span>
-                  <span v-if="eventoEmPrevisao(element)" class="selo selo-previsao" title="Evento com datas previstas (edições anteriores)">previsão</span>
+                  <span v-if="statusEvento(element) === 'previsao'" class="selo selo-previsao" title="Evento com datas previstas (edições anteriores)">previsão</span>
+                  <span v-else-if="statusEvento(element) === 'cancelado'" class="selo selo-cancelado">evento cancelado</span>
                   <CloudRain v-if="element.planoB?.chuva" class="ic pb-icone" role="img" aria-label="tem plano B para chuva" />
                   <Armchair v-if="element.planoB?.cansaco" class="ic pb-icone" role="img" aria-label="tem plano B para cansaço" />
                   <span v-if="element.prioridade" class="selo selo-prio" :class="'prio-' + element.prioridade">{{ element.prioridade }}</span>
