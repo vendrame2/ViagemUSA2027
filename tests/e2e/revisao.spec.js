@@ -170,7 +170,7 @@ test.describe('app instalado', () => {
   })
 
   test('mostra o aviso para importar quando o plano ainda é a proposta', async ({ page }) => {
-    await abrirApp(page)
+    await abrirApp(page, { plano: 'proposta' })
     await expect(page.locator('.aviso-importar')).toContainText('Importe o plano')
     await page.locator('.aviso-importar').getByRole('button', { name: 'Entendi' }).click()
     await page.reload()

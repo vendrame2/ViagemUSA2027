@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest'
-import { proposal } from '../../src/data/proposta.js'
+import referencia from '../fixtures/proposta-referencia.json'
+const proposal = () => structuredClone(referencia)
 import { indiceDoDia, agoraNY, lerSimulacao } from '../../src/lib/hoje.js'
 
 test('indiceDoDia pelo prefixo DD/MM', () => {

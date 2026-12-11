@@ -76,7 +76,7 @@ test('Limpar e Proposta inicial têm Desfazer', async ({ page, isMobile }) => {
   await page.locator('.day').first().locator('.stop').first().getByRole('button', { name: 'Tirar do dia' }).click()
   await expect(page.locator('.stop')).toHaveCount(n0 - 1)
   await page.getByRole('button', { name: 'Proposta inicial' }).click()
-  await expect(page.locator('.stop')).toHaveCount(n0)
+  await expect(page.locator('.stop')).not.toHaveCount(n0 - 1)
   await desfazer(page)
   await expect(page.locator('.stop')).toHaveCount(n0 - 1)
 })
@@ -174,7 +174,7 @@ test('JSON no formato errado (days com null) mostra o alerta e não cria cópia'
 
 test('primeira importação sobre a proposta intacta não acusa perda de paradas', async ({ page, isMobile }, testInfo) => {
   test.skip(isMobile, 'importação coberta no PC')
-  await abrirApp(page)
+  await abrirApp(page, { plano: 'proposta' })
   await escolherArquivo(page, testInfo, { version: 1, days: [] })
   await expect(page.locator('.modal')).toContainText('O plano atual ainda é a proposta inicial')
   await expect(page.locator('table.comparacao tr.perde')).toHaveCount(0)

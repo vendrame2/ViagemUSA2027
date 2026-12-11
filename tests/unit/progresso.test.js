@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest'
 import catalogo from '../../src/data/locais.json'
-import { proposal } from '../../src/data/proposta.js'
+import referencia from '../fixtures/proposta-referencia.json'
+const proposal = () => structuredClone(referencia)
 import { dayStats } from '../../src/lib/calculos.js'
 import { progressoDoDia } from '../../src/lib/progresso.js'
 

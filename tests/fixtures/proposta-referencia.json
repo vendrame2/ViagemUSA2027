@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "days": [
+    {
+      "uid": "ref-d0",
+      "date": "16/05 dom",
+      "title": "Chegada e descanso",
+      "start": "12:30",
+      "back": true,
+      "note": "Chegada 07h30 (confirmar), imigração, transfer, deixar malas. Check-in 16h. Jantar perto do hotel.",
+      "stops": [
+        {
+          "uid": "ref-d0-s0",
+          "id": "NYC-02-06",
+          "dur": 45,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d0-s1",
+          "id": "NYC-02-07",
+          "dur": 20,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d0-s2",
+          "id": "NYC-01-01",
+          "dur": 40,
+          "note": "",
+          "mode": "auto"
+        }
+      ]
+    },
+    {
+      "uid": "ref-d1",
+      "date": "17/05 seg",
+      "title": "Rockefeller e Top of the Rock",
+      "start": "09:00",
+      "back": true,
+      "note": "Voltar ao hotel para descansar à tarde; Times Square à noite se não visitada.",
+      "stops": [
+        {
+          "uid": "ref-d1-s0",
+          "id": "NYC-01-02",
+          "dur": 45,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d1-s1",
+          "id": "NYC-01-04",
+          "dur": 30,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d1-s2",
+          "id": "NYC-01-05",
+          "dur": 60,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d1-s3",
+          "id": "NYC-01-03",
+          "dur": 75,
+          "note": "",
+          "mode": "auto"
+        }
+      ]
+    },
+    {
+      "uid": "ref-d2",
+      "date": "18/05 ter",
+      "title": "Liberdade e Lower Manhattan",
+      "start": "08:30",
+      "back": true,
+      "note": "Alternativa: Staten Island Ferry só pela vista. Wall Street opcional.",
+      "stops": [
+        {
+          "uid": "ref-d2-s0",
+          "id": "NYC-05-03",
+          "dur": 30,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d2-s1",
+          "id": "NYC-05-01",
+          "dur": 180,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d2-s2",
+          "id": "NYC-05-16",
+          "dur": 45,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d2-s3",
+          "id": "NYC-05-19",
+          "dur": 30,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d2-s4",
+          "id": "NYC-05-07",
+          "dur": 20,
+          "note": "",
+          "mode": "auto"
+        }
+      ]
+    },
+    {
+      "uid": "ref-d3",
+      "date": "19/05 qua",
+      "title": "Museu de História Natural e Central Park",
+      "start": "09:00",
+      "back": true,
+      "note": "Trecho curto do Central Park depois do almoço.",
+      "stops": [
+        {
+          "uid": "ref-d3-s0",
+          "id": "NYC-06-16",
+          "dur": 150,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d3-s1",
+          "id": "NYC-06-18",
+          "dur": 60,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d3-s2",
+          "id": "NYC-06-04",
+          "dur": 20,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d3-s3",
+          "id": "NYC-06-12",
+          "dur": 45,
+          "note": "",
+          "mode": "auto"
+        }
+      ]
+    },
+    {
+      "uid": "ref-d4",
+      "date": "20/05 qui",
+      "title": "Chelsea e DUMBO",
+      "start": "09:00",
+      "back": true,
+      "note": "DUMBO só se houver energia; senão escolher uma região. Broadway opcional.",
+      "stops": [
+        {
+          "uid": "ref-d4-s0",
+          "id": "NYC-03-02",
+          "dur": 60,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d4-s1",
+          "id": "NYC-03-01",
+          "dur": 40,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d4-s2",
+          "id": "NYC-03-06",
+          "dur": 40,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d4-s3",
+          "id": "NYC-09-03",
+          "dur": 40,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d4-s4",
+          "id": "NYC-09-05",
+          "dur": 30,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d4-s5",
+          "id": "NYC-09-02",
+          "dur": 45,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "ref-d4-s6",
+          "id": "NYC-01-11",
+          "dur": 150,
+          "note": "",
+          "mode": "auto"
+        }
+      ]
+    },
+    {
+      "uid": "ref-d5",
+      "date": "21/05 sex",
+      "title": "Check-out e voo para Orlando",
+      "start": "09:00",
+      "back": false,
+      "note": "Check-out e transfer; horário do voo pendente.",
+      "stops": []
+    }
+  ]
+}

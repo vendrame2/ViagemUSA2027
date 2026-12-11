@@ -40,7 +40,11 @@ export async function redeLocal(page, { wiki = 'vazio', detalhes = DETALHES_VAZI
 }
 
 // Abre o app com o localStorage limpo (e, opcionalmente, um plano já salvo)
-export async function abrirApp(page, { url = './', plano = null, wiki = 'vazio', detalhes } = {}) {
+// Os testes não dependem da proposta atual (que o dono revisa): por padrão abrem com a
+// proposta de referência congelada em tests/fixtures. plano: 'proposta' usa a proposta atual.
+const PROPOSTA_REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
+export async function abrirApp(page, { url = './', plano = PROPOSTA_REFERENCIA, wiki = 'vazio', detalhes } = {}) {
+  if (plano === 'proposta') plano = null
   await redeLocal(page, { wiki, ...(detalhes !== undefined && { detalhes }) })
   await page.goto(url)
   await page.evaluate(pl => {
