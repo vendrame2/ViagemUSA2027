@@ -176,3 +176,44 @@ test('horário fixo depois da meia-noite vale para o dia seguinte', () => {
   // fixo mais tarde no mesmo dia continua sendo espera (nunca vira "ontem")
   expect(aplicarFixo(560, '23:00')).toEqual({ ini: 1380, espera: 820, atraso: 0 })
 })
+
+// ---------- atividade num endereço (#6) ----------
+// B = perto do Bryant Park: TS→B a pé 12 min (0,684 km), B→RO a pé 15 (0,887 km), TS→B de carro 10.
+// K = 205 E Houston St: TS→K metrô 27 min, K→H metrô 25.
+const B = { lat: 40.7536, lng: -73.9832 }, K = { lat: 40.72244, lng: -73.98733 }
+const noLocal = (tipo, dur, pos, extra = {}) => ({ uid: 'p-' + tipo, atividade: { tipo, titulo: TIPO[tipo].rotulo, onde: 'local', ...(pos && { pos }) }, dur, note: '', mode: 'auto', ...extra })
+
+test('atividade com posição desloca de verdade', () => {
+  const st = dayStats(dia([TS(), noLocal('almoco', 60, B), RO()]), byId)
+  expect(st.legs[1]).toMatchObject({ mode: 'walk', min: 12 })
+  expect(st.legs[2]).toMatchObject({ mode: 'walk', min: 15 })
+  expect(st.inicios).toEqual([560, 602, 677])
+  expect(st.end).toBe('12:05')
+  expect(st.walkKm).toBeCloseTo(2.735, 2)
+  expect(st.ativoMin).toBe(st.totalMin - 60)
+})
+
+test('modo escolhido até a atividade', () => {
+  const st = dayStats(dia([TS(), noLocal('almoco', 60, B, { mode: 'car' }), RO()]), byId)
+  expect(st.legs[1]).toMatchObject({ mode: 'car', min: 10 })
+})
+
+test('volta ao hotel sai da atividade com posição', () => {
+  const st = dayStats(dia([TS(), noLocal('jantar', 75, K)]), byId)
+  expect(st.legs[1]).toMatchObject({ mode: 'subway', min: 27 })
+  expect(st.backLeg).toMatchObject({ mode: 'subway', min: 25 })
+  expect(st.end).toBe('11:57')
+})
+
+test('local sem posição não desloca', () => {
+  const st = dayStats(dia([TS(), noLocal('almoco', 60, null), RO()]), byId)
+  expect(st.legs[1]).toEqual({ km: 0, min: 0, mode: null })
+  expect(st.legs[2]).toMatchObject({ mode: 'walk', min: 13 }) // segue de Times Square
+})
+
+test('trechosReais passa pela atividade', () => {
+  const d = dia([TS(), noLocal('almoco', 60, B), RO()])
+  expect(trechosReais(d, dayStats(d, byId), byId).map(t => [t.a.name, t.b.name, t.leg.mode])).toEqual([
+    [HOTEL.name, 'Times Square', 'walk'], ['Times Square', 'Almoço', 'walk'], ['Almoço', 'Rockefeller Center', 'walk'], ['Rockefeller Center', HOTEL.name, 'subway'],
+  ])
+})

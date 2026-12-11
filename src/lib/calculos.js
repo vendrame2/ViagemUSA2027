@@ -1,6 +1,6 @@
 // Distâncias, tempos de deslocamento e resumo de cada dia.
 import { HOTEL } from './constantes.js'
-import { ehAtividade, fixoValido } from './atividades.js'
+import { ehAtividade, fixoValido, temPosicao } from './atividades.js'
 
 // Distância em linha reta (km)
 export function hav(a, b) {
@@ -48,12 +48,14 @@ export function aplicarFixo(chegada, fixo) {
 }
 
 // Posição real depois de cada parada (o hotel no início) e o trecho até ela.
-// Local: trecho até o local. Atividade "aqui": fica onde está. "No hotel": trecho real até o hotel.
+// Local: trecho até o local. Atividade num endereço: trecho até a posição dela (modo escolhível).
+// Atividade "aqui" (ou num endereço ainda sem posição): fica onde está. "No hotel": trecho real até o hotel.
 function percorrer(d, byId, fn) {
   let pos = HOTEL
   d.stops.forEach((s, k) => {
     let l, destino = pos
     if (!ehAtividade(s)) { destino = byId[s.id]; l = leg(pos, destino, s.mode) }
+    else if (temPosicao(s)) { destino = { name: s.atividade.titulo, ...s.atividade.pos }; l = leg(pos, destino, s.mode) }
     else if (s.atividade.onde === 'hotel' && pos !== HOTEL) { destino = HOTEL; l = leg(pos, HOTEL, 'auto') }
     else l = SEM_TRECHO()
     fn(s, k, l, pos, destino)
