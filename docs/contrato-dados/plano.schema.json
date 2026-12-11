@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vendrame2.github.io/ViagemUSA2027/schemas/plano.schema.json",
+  "title": "Plano da viagem NYC 2027 (JSON exportado e guardado no aparelho)",
+  "description": "Plano normalizado (versão 1). Campos opcionais ausentes valem o padrão; campos extras são aceitos (compatibilidade com versões futuras). Regras que o JSON Schema não expressa — ids existentes no catálogo, uids únicos, posição dentro da área do destino, referências (dia/parada/pessoa/evento) existentes, fim > início e horário fixo igual ao da reserva ativa — são garantidas pelo normalizador do app (src/lib/plano.js). Ver PLANO.md.",
+  "type": "object",
+  "required": ["version", "days"],
+  "properties": {
+    "version": { "const": 1 },
+    "exported": { "type": "string", "description": "Data e hora da exportação (ISO 8601)." },
+    "days": { "type": "array", "items": { "$ref": "#/$defs/dia" } },
+    "covers": {
+      "type": "object",
+      "description": "Capa escolhida por local (id do catálogo → imagem).",
+      "additionalProperties": { "type": "object", "required": ["thumb", "big"], "properties": { "thumb": { "type": "string" }, "big": { "type": "string" } } }
+    },
+    "curadoria": {
+      "type": "object",
+      "description": "Avaliação da família por local (id do catálogo).",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "c": { "enum": ["imperdivel", "quero", "talvez", "alternativa", "descartado"] },
+          "nota": { "type": "string", "maxLength": 500 }
+        }
+      }
+    },
+    "limitesEsforco": {
+      "type": "object",
+      "required": ["leve", "moderado"],
+      "properties": { "leve": { "type": "integer", "minimum": 1, "maximum": 50 }, "moderado": { "type": "integer", "minimum": 1, "maximum": 50 } }
+    },
+    "grupo": {
+      "type": "object",
+      "required": ["pessoas"],
+      "properties": {
+        "pessoas": {
+          "type": "array", "minItems": 1, "maxItems": 20,
+          "items": {
+            "type": "object", "required": ["uid", "faixa"],
+            "properties": {
+              "uid": { "$ref": "#/$defs/uid" },
+              "faixa": { "enum": ["adulto", "crianca", "idoso"] },
+              "idade": { "type": "integer", "minimum": 0, "maximum": 120 },
+              "alturaCm": { "type": "integer", "minimum": 40, "maximum": 250 }
+            }
+          }
+        },
+        "contextoIA": { "const": true }
+      }
+    },
+    "cambio": {
+      "type": "object", "required": ["brlPorUsd", "data"],
+      "properties": { "brlPorUsd": { "type": "number", "minimum": 0.5, "maximum": 20 }, "data": { "$ref": "#/$defs/data" } }
+    },
+    "eventos": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/evento" } },
+    "lancamentos": { "type": "array", "maxItems": 300, "items": { "$ref": "#/$defs/lancamento" } },
+    "alertasDispensados": { "type": "array", "maxItems": 500, "items": { "type": "string", "minLength": 1 } }
+  },
+  "$defs": {
+    "uid": { "type": "string", "minLength": 1 },
+    "idCatalogo": { "type": "string", "pattern": "^[A-Z]{3}-\\d{2}-\\d{2}$" },
+    "hhmm": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+    "data": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "https": { "type": "string", "pattern": "^https://", "maxLength": 500 },
+    "valor": { "type": "number", "minimum": 0, "maximum": 1000000 },
+    "dia": {
+      "type": "object",
+      "required": ["uid", "date", "title", "start", "back", "note", "stops"],
+      "properties": {
+        "uid": { "$ref": "#/$defs/uid" },
+        "date": { "type": "string", "description": "Rótulo \"DD/MM ddd\" (ano da viagem implícito) ou vazio." },
+        "title": { "type": "string" },
+        "start": { "type": "string" },
+        "back": { "type": "boolean", "description": "Volta ao hotel no fim do dia." },
+        "note": { "type": "string" },
+        "folga": { "type": "integer", "minimum": 0, "maximum": 120, "description": "Minutos de folga entre as atividades." },
+        "stops": { "type": "array", "items": { "$ref": "#/$defs/parada" } }
+      }
+    },
+    "parada": {
+      "type": "object",
+      "description": "Local do catálogo (id) ou atividade própria (atividade, sem id).",
+      "required": ["uid", "dur", "note", "mode"],
+      "oneOf": [
+        { "type": "object", "required": ["id"], "not": { "type": "object", "required": ["atividade"] } },
+        { "type": "object", "required": ["atividade"], "not": { "type": "object", "required": ["id"] } }
+      ],
+      "properties": {
+        "uid": { "$ref": "#/$defs/uid" },
+        "id": { "$ref": "#/$defs/idCatalogo" },
+        "atividade": { "$ref": "#/$defs/atividade" },
+        "dur": { "type": "number", "minimum": 0 },
+        "note": { "type": "string" },
+        "mode": { "enum": ["auto", "walk", "subway", "car", "ferry"] },
+        "fixo": { "$ref": "#/$defs/hhmm" },
+        "prioridade": { "enum": ["essencial", "complementar", "opcional"] },
+        "planoB": {
+          "type": "object", "minProperties": 1,
+          "properties": { "chuva": { "$ref": "#/$defs/idCatalogo" }, "cansaco": { "$ref": "#/$defs/idCatalogo" } },
+          "additionalProperties": false
+        },
+        "durPlanoB": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "reserva": { "$ref": "#/$defs/reserva" },
+        "evento": { "$ref": "#/$defs/uid" }
+      }
+    },
+    "atividade": {
+      "type": "object",
+      "required": ["tipo", "titulo", "onde"],
+      "properties": {
+        "tipo": { "enum": ["cafe", "almoco", "jantar", "lanche", "descanso", "livre", "hotel", "checkin", "checkout", "transfer", "aeroporto", "voo", "encontro", "compras", "evento"] },
+        "titulo": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "onde": { "enum": ["aqui", "hotel", "local"] },
+        "pos": { "type": "object", "required": ["lat", "lng"], "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } } },
+        "endereco": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "reserva": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["nao_necessaria", "pendente", "indisponivel", "confirmada", "paga", "cancelada"] },
+        "necessidade": { "enum": ["obrigatoria", "recomendada", "nao_necessaria"] },
+        "data": { "$ref": "#/$defs/data" },
+        "horario": { "$ref": "#/$defs/hhmm" },
+        "valor": { "$ref": "#/$defs/valor" },
+        "moeda": { "enum": ["USD", "BRL"] },
+        "participantes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/uid" } },
+        "link": { "$ref": "#/$defs/https" },
+        "prazoCancelamento": { "$ref": "#/$defs/data" },
+        "obs": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "local": { "$ref": "#/$defs/idCatalogo" }
+      },
+      "dependentRequired": { "valor": ["moeda"] }
+    },
+    "evento": {
+      "type": "object",
+      "required": ["uid", "nome", "inicio", "status"],
+      "properties": {
+        "uid": { "$ref": "#/$defs/uid" },
+        "nome": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "inicio": { "$ref": "#/$defs/data" },
+        "fim": { "$ref": "#/$defs/data" },
+        "horario": { "$ref": "#/$defs/hhmm" },
+        "horarioFim": { "$ref": "#/$defs/hhmm" },
+        "local": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "descricao": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "preco": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "link": { "$ref": "#/$defs/https" },
+        "reserva": { "enum": ["obrigatoria", "recomendada", "nao_necessaria"] },
+        "status": { "enum": ["confirmado", "previsao", "cancelado"] },
+        "mobilidade": { "enum": ["baixo", "medio", "alto"] },
+        "lotacao": { "enum": ["baixo", "medio", "alto"] },
+        "verificadoEm": { "$ref": "#/$defs/data" },
+        "fonte": { "type": "string", "minLength": 1, "maxLength": 80 }
+      },
+      "dependentRequired": { "horarioFim": ["horario"] }
+    },
+    "lancamento": {
+      "type": "object",
+      "required": ["uid", "categoria", "descricao", "valor", "moeda", "situacao"],
+      "properties": {
+        "uid": { "$ref": "#/$defs/uid" },
+        "categoria": { "enum": ["ingressos", "alimentacao", "transporte", "hospedagem", "estacionamento", "pedagios", "taxas", "impostos", "gorjetas", "compras", "outros"] },
+        "descricao": { "type": "string", "maxLength": 80 },
+        "valor": { "$ref": "#/$defs/valor" },
+        "moeda": { "enum": ["USD", "BRL"] },
+        "situacao": { "enum": ["estimado", "confirmado", "pago", "pendente"] },
+        "dia": { "$ref": "#/$defs/uid" },
+        "parada": { "$ref": "#/$defs/uid" },
+        "participantes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/uid" } },
+        "desconto": { "type": "number", "exclusiveMinimum": 0 },
+        "obs": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    }
+  }
+}

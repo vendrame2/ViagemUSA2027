@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "exported": "2026-12-11T12:00:00.000Z",
+  "days": [
+    {
+      "uid": "d1",
+      "date": "17/05 seg",
+      "title": "Midtown (exemplo fictício)",
+      "start": "09:00",
+      "back": true,
+      "note": "",
+      "folga": 10,
+      "stops": [
+        {
+          "uid": "s1",
+          "id": "NYC-01-02",
+          "dur": 60,
+          "note": "",
+          "mode": "auto",
+          "fixo": "10:30",
+          "prioridade": "essencial",
+          "planoB": { "chuva": "NYC-07-01" },
+          "durPlanoB": { "NYC-07-01": 120 },
+          "reserva": { "status": "confirmada", "horario": "10:30", "valor": 77, "moeda": "USD", "link": "https://exemplo.com/reserva", "local": "NYC-01-02" }
+        },
+        {
+          "uid": "s2",
+          "atividade": { "tipo": "almoco", "titulo": "Almoço", "onde": "aqui" },
+          "dur": 60,
+          "note": "",
+          "mode": "auto"
+        },
+        {
+          "uid": "s3",
+          "atividade": { "tipo": "evento", "titulo": "Festival Fictício", "onde": "local", "pos": { "lat": 40.7505, "lng": -73.9934 }, "endereco": "Endereço fictício, 1" },
+          "dur": 120,
+          "note": "",
+          "mode": "auto",
+          "fixo": "19:00",
+          "evento": "e1"
+        }
+      ]
+    }
+  ],
+  "covers": {},
+  "curadoria": { "NYC-01-02": { "c": "imperdivel", "nota": "Nota de exemplo" } },
+  "limitesEsforco": { "leve": 6, "moderado": 12 },
+  "grupo": { "pessoas": [{ "uid": "p1", "faixa": "adulto" }, { "uid": "p2", "faixa": "adulto" }] },
+  "cambio": { "brlPorUsd": 5.4, "data": "2026-12-11" },
+  "eventos": [
+    { "uid": "e1", "nome": "Festival Fictício", "inicio": "2027-05-17", "status": "previsao", "horario": "19:00", "horarioFim": "21:00" }
+  ],
+  "lancamentos": [
+    { "uid": "l1", "categoria": "hospedagem", "descricao": "Hotel fictício", "valor": 1000, "moeda": "USD", "situacao": "pago" }
+  ],
+  "alertasDispensados": ["sequencia:d1:s2"]
+}
