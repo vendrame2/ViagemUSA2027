@@ -1,0 +1,51 @@
+import { test, expect } from 'vitest'
+import { VERSOES_MAX, CHAVE_VERSOES, resumoPlano, compararPlanos, lerVersoes, salvarVersao, maisAntigo } from '../../src/lib/versoes.js'
+
+// storage em memória; limite opcional de caracteres para simular "sem espaço"
+const memoria = (limite = Infinity) => { const m = new Map(); return {
+  getItem: k => (m.has(k) ? m.get(k) : null),
+  setItem: (k, v) => { if (String(v).length > limite) throw new DOMException('cheio', 'QuotaExceededError'); m.set(k, String(v)) },
+} }
+const plano = (n = 1) => ({ version: 1, days: [{ uid: 'd', note: 'n', stops: Array.from({ length: n }, (_, i) => ({ uid: 's' + i, id: 'NYC-01-01', note: i ? '' : 'x' })) }], covers: { a: {} }, curadoria: { 'NYC-01-01': { c: 'quero', nota: 'y' }, 'NYC-01-02': { nota: 'z' } } })
+
+test('resumoPlano conta dias, paradas, avaliações, notas e capas', () => {
+  expect(resumoPlano(plano(3))).toEqual({ dias: 1, paradas: 3, avaliacoes: 1, notas: 4, capas: 1 })
+  expect(resumoPlano({})).toEqual({ dias: 0, paradas: 0, avaliacoes: 0, notas: 0, capas: 0 })
+})
+test('compararPlanos marca perda de paradas, avaliações e notas', () => {
+  const linhas = compararPlanos(plano(3), { version: 1, days: [] })
+  expect(linhas.map(l => l.rotulo)).toEqual(['Dias', 'Paradas', 'Avaliações', 'Notas', 'Capas escolhidas'])
+  expect(linhas.filter(l => l.perde).map(l => l.campo)).toEqual(['paradas', 'avaliacoes', 'notas'])
+})
+test('salvarVersao põe a nova primeiro e guarda no máximo 10', () => {
+  const s = memoria()
+  for (let i = 0; i < 12; i++) expect(salvarVersao(s, { em: 'e' + i, motivo: 'm', plano: plano() })).toBe(true)
+  const l = lerVersoes(s)
+  expect(VERSOES_MAX).toBe(10)
+  expect(l).toHaveLength(10)
+  expect(l[0].em).toBe('e11')
+})
+test('salvarVersao descarta as mais antigas quando falta espaço e devolve false se nem a nova cabe', () => {
+  const tamanhoUma = JSON.stringify([{ em: 'e0', motivo: 'm', plano: plano() }]).length
+  const s = memoria(tamanhoUma * 2 + 5)
+  salvarVersao(s, { em: 'e0', motivo: 'm', plano: plano() })
+  salvarVersao(s, { em: 'e1', motivo: 'm', plano: plano() })
+  expect(salvarVersao(s, { em: 'e2', motivo: 'm', plano: plano() })).toBe(true)
+  expect(lerVersoes(s).map(v => v.em)).toEqual(['e2', 'e1'])
+  const antes = s.getItem(CHAVE_VERSOES)
+  expect(salvarVersao(s, { em: 'grande', motivo: 'm', plano: plano(500) })).toBe(false)
+  expect(s.getItem(CHAVE_VERSOES)).toBe(antes)
+})
+test('lerVersoes tolera lixo', () => {
+  const s = memoria()
+  s.setItem(CHAVE_VERSOES, 'não é json'); expect(lerVersoes(s)).toEqual([])
+  s.setItem(CHAVE_VERSOES, '{"a":1}'); expect(lerVersoes(s)).toEqual([])
+  s.setItem(CHAVE_VERSOES, JSON.stringify([{ em: 'x' }, { em: 'y', motivo: 'm', plano: { days: [] } }]))
+  expect(lerVersoes(s).map(v => v.em)).toEqual(['y'])
+})
+test('maisAntigo só com as duas datas válidas', () => {
+  expect(maisAntigo('2026-12-01T10:00:00Z', '2026-12-09T12:00:00Z')).toBe(true)
+  expect(maisAntigo('2026-12-10T10:00:00Z', '2026-12-09T12:00:00Z')).toBe(false)
+  expect(maisAntigo(undefined, '2026-12-09T12:00:00Z')).toBe(false)
+  expect(maisAntigo('2026-12-01T10:00:00Z', null)).toBe(false)
+})

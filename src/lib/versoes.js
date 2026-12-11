@@ -1,0 +1,60 @@
+// Cópias de segurança do plano neste aparelho (antes de importar, proposta inicial, limpar e
+// restaurar), resumo para comparar planos e aviso de arquivo mais antigo. Funções puras; o
+// armazenamento entra como parâmetro (localStorage no app, memória nos testes).
+
+export const VERSOES_MAX = 10
+export const CHAVE_VERSOES = 'nyc2027-versoes-v1'
+export const CHAVE_EDITADO = 'nyc2027-editado-v1'
+
+const temTexto = v => typeof v === 'string' && v.trim() !== ''
+const objeto = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}
+
+export function resumoPlano(p) {
+  const dias = Array.isArray(p?.days) ? p.days : []
+  const paradas = dias.flatMap(d => (Array.isArray(d?.stops) ? d.stops : []))
+  const cur = Object.values(objeto(p?.curadoria)).map(objeto)
+  return {
+    dias: dias.length,
+    paradas: paradas.length,
+    avaliacoes: cur.filter(e => e.c).length,
+    notas: dias.filter(d => temTexto(d?.note)).length + paradas.filter(s => temTexto(s?.note)).length + cur.filter(e => temTexto(e.nota)).length,
+    capas: Object.keys(objeto(p?.covers)).length,
+  }
+}
+
+const LINHAS = [['dias', 'Dias'], ['paradas', 'Paradas'], ['avaliacoes', 'Avaliações'], ['notas', 'Notas'], ['capas', 'Capas escolhidas']]
+const PERDA_IMPORTA = new Set(['paradas', 'avaliacoes', 'notas'])
+
+export function compararPlanos(atual, arquivo) {
+  const a = resumoPlano(atual), b = resumoPlano(arquivo)
+  return LINHAS.map(([campo, rotulo]) => ({ campo, rotulo, atual: a[campo], arquivo: b[campo], perde: PERDA_IMPORTA.has(campo) && b[campo] < a[campo] }))
+}
+
+export function lerVersoes(storage) {
+  try {
+    const l = JSON.parse(storage.getItem(CHAVE_VERSOES))
+    return Array.isArray(l) ? l.filter(v => v && Array.isArray(v.plano?.days)) : []
+  } catch {
+    return []
+  }
+}
+
+// Nova cópia primeiro; sem espaço, descarta as mais antigas (nunca a nova). false = nem a nova coube.
+export function salvarVersao(storage, versao, max = VERSOES_MAX) {
+  const lista = [versao, ...lerVersoes(storage)].slice(0, max)
+  while (lista.length) {
+    try {
+      storage.setItem(CHAVE_VERSOES, JSON.stringify(lista))
+      return true
+    } catch {
+      if (lista.length === 1) return false
+      lista.pop()
+    }
+  }
+  return false
+}
+
+export function maisAntigo(exportedIso, editadoIso) {
+  const a = Date.parse(exportedIso), b = Date.parse(editadoIso)
+  return !Number.isNaN(a) && !Number.isNaN(b) && a < b
+}
