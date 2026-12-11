@@ -15,6 +15,8 @@ import { isMobile } from './lib/useMobile.js'
 import { nomeDaParada, criarAtividade, ehAtividade, ENDERECO_MAX } from './lib/atividades.js'
 import { destinoDoDia, dentroDaArea } from './lib/destinos.js'
 import { usarPlanoB, normalizarDurPlanoB } from './lib/planoB.js'
+import { alertasDaViagem } from './lib/alertas.js'
+import { carregarDetalhes } from './lib/detalhes.js'
 
 // ---------- catálogo ----------
 export const items = catalog.items
@@ -171,6 +173,25 @@ export const groupedCatalog = computed(() => {
 })
 
 export const stats = computed(() => plan.days.map(d => dayStats(d, byId, plan.limitesEsforco)))
+
+// ---------- alertas do roteiro ----------
+// detalhes turísticos baixados em segundo plano logo depois da abertura (dados, fora do JS inicial),
+// para as regras que dependem deles; sem eles, valem só as regras do roteiro
+export const detalhesLocais = ref(null)
+setTimeout(() => carregarDetalhes().then(d => { if (d) detalhesLocais.value = d.locais }), 1500)
+export const alertas = computed(() => alertasDaViagem(plan.days, stats.value, byId, detalhesLocais.value, relogio.data))
+const dispensados = computed(() => new Set(plan.alertasDispensados || []))
+export const alertasDoDia = i => (alertas.value[i] || []).filter(a => !dispensados.value.has(a.chave))
+export const dispensadosDoDia = i => (alertas.value[i] || []).filter(a => dispensados.value.has(a.chave))
+export function dispensarAlerta(chave) {
+  const l = plan.alertasDispensados || []
+  if (!l.includes(chave)) plan.alertasDispensados = [...l, chave].slice(-500)
+}
+export function restaurarAlerta(chave) {
+  const l = (plan.alertasDispensados || []).filter(k => k !== chave)
+  if (l.length) plan.alertasDispensados = l
+  else delete plan.alertasDispensados
+}
 export const selId = computed(() => ui.ficha?.localId ?? null)
 export const sel = computed(() => selId.value && byId[selId.value])
 
@@ -374,6 +395,8 @@ function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
     // limites do esforço seguem o arquivo/cópia (a "Proposta inicial" mantém os atuais, como a curadoria)
     if (p.limitesEsforco) plan.limitesEsforco = p.limitesEsforco
     else delete plan.limitesEsforco
+    if (p.alertasDispensados) plan.alertasDispensados = p.alertasDispensados
+    else delete plan.alertasDispensados
   }
   if (!keepActive) ui.active = 0
   else if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length ? plan.days.length - 1 : 'all'

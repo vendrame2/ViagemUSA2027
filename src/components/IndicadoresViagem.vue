@@ -4,7 +4,7 @@ import { X } from 'lucide-vue-next'
 import DistribuicaoTempo from './DistribuicaoTempo.vue'
 import { indicadoresDaViagem } from '../lib/indicadores.js'
 import { fmtKm, fmtMin, LIMITES_PADRAO, normalizarLimites } from '../lib/calculos.js'
-import { plan, byId, stats, ui } from '../store.js'
+import { plan, byId, stats, ui, alertasDoDia } from '../store.js'
 
 // Painel "Indicadores da viagem": somas de todos os dias, uma linha por dia e os limites do
 // esforço da família (gravados no plano, valem para o rótulo de todos os dias)
@@ -21,8 +21,12 @@ const tiles = computed(() => [
   { rotulo: 'Tempo total', valor: tempoOuTraco(v.value.totalMin), fonte: 'soma dos dias' },
   { rotulo: 'Deslocamentos', valor: tempoOuTraco(v.value.deslocamentoMin), fonte: 'estimado por trecho' },
   { rotulo: 'Dias pesados', valor: String(v.value.diasPesados), fonte: `acima de ${limites.value.moderado} pontos` },
+  { rotulo: 'Alertas', valor: String(totalAlertas.value), fonte: `${conflitos.value} ${conflitos.value === 1 ? 'conflito' : 'conflitos'} · veja em cada dia` },
   { rotulo: 'Custo familiar', valor: '—', fonte: 'indisponível: custos ainda não cadastrados' },
 ])
+const alertasPorDia = computed(() => plan.days.map((_, i) => alertasDoDia(i)))
+const totalAlertas = computed(() => alertasPorDia.value.reduce((a, l) => a + l.length, 0))
+const conflitos = computed(() => alertasPorDia.value.reduce((a, l) => a + l.filter(x => x.nivel === 'conflito').length, 0))
 
 // ---------- limites do esforço ----------
 const limites = computed(() => normalizarLimites(plan.limitesEsforco) || LIMITES_PADRAO)
@@ -77,14 +81,15 @@ function restaurar() {
       <section class="ind-secao">
         <h4>Dia a dia</h4>
         <table class="ind-tabela ind-dias">
-          <thead><tr><th>Dia</th><th>Caminhada</th><th>Tempo</th><th>Fim</th><th>Esforço</th></tr></thead>
+          <thead><tr><th>Dia</th><th>Caminhada</th><th>Tempo</th><th>Fim</th><th class="ind-col-esf">Esforço</th><th>Alertas</th></tr></thead>
           <tbody>
             <tr v-for="d in v.porDia" :key="d.i">
               <td><b>{{ d.date }}</b> <span class="ind-dia-tema">{{ d.title }}</span></td>
               <td class="ind-min">{{ d.paradas ? fmtKm(d.km) : '—' }}</td>
               <td class="ind-min">{{ tempoOuTraco(d.totalMin) }}</td>
               <td class="ind-min">{{ d.fim || '—' }}</td>
-              <td><span v-if="d.level.label" class="esf" :class="NIVEL[d.level.cls]">{{ d.level.label }}</span></td>
+              <td class="ind-col-esf"><span v-if="d.level.label" class="esf" :class="NIVEL[d.level.cls]">{{ d.level.label }}</span></td>
+              <td class="ind-min">{{ alertasPorDia[d.i].length || '—' }}</td>
             </tr>
           </tbody>
         </table>

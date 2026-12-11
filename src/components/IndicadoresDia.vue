@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { X } from 'lucide-vue-next'
 import DistribuicaoTempo from './DistribuicaoTempo.vue'
+import AlertasDia from './AlertasDia.vue'
 import { indicadoresDoDia } from '../lib/indicadores.js'
 import { carregarDetalhes } from '../lib/detalhes.js'
 import { fmtKm, fmtMin } from '../lib/calculos.js'
@@ -80,6 +81,8 @@ const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
         <button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button>
       </div>
       <p v-if="dia.title" class="ind-tema">{{ dia.title }}</p>
+
+      <AlertasDia :dia="ui.indicadoresDia" />
 
       <div class="ind-tiles">
         <div v-for="t in tiles" :key="t.rotulo" class="ind-tile">

@@ -652,7 +652,7 @@ button.primary:hover{background:#1d4ed8}
 .perde-aviso .ic,.aviso-antigo .ic{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
 /* indicadores da viagem (#8) */
 .ind-dias th{text-align:left;font-size:12px;font-weight:600;color:var(--cinza-1);padding:3px 4px 3px 0;border-bottom:1px solid var(--cinza-3)}
-.ind-dias th:last-child,.ind-dias td:last-child{padding-left:8px}
+.ind-dias .ind-col-esf{padding-left:8px}
 .ind-dias th:nth-child(n+2):nth-child(-n+4){text-align:right}
 .ind-dias td{padding:4px 4px 4px 0}
 .ind-dia-tema{color:var(--cinza-1);font-size:12px}
@@ -665,4 +665,34 @@ button.primary:hover{background:#1d4ed8}
   .ind-limites-campos button{min-height:44px}
   .ind-dias{font-size:12px}
   .ind-dia-tema{display:none}
+}
+
+/* ---------- alertas do roteiro (#9) ---------- */
+.selo-alertas{display:inline-flex;align-items:center;gap:4px;border:none;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:600;cursor:pointer}
+.selo-alertas .ic{width:13px;height:13px}
+.nivel-conflito.selo-alertas,.alerta.nivel-conflito .alerta-nivel{background:var(--pes-bg);color:var(--pes-tx)}
+.nivel-atencao.selo-alertas,.alerta.nivel-atencao .alerta-nivel{background:var(--mod-bg);color:var(--mod-tx)}
+.nivel-verificar.selo-alertas,.alerta.nivel-verificar .alerta-nivel{background:var(--cinza-4);color:var(--cinza-1)}
+.alertas ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.alerta{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--cinza-4)}
+.alerta:last-child{border-bottom:none}
+.alerta-nivel{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+.alerta-nivel .ic{width:13px;height:13px}
+.alerta-corpo b{font-size:13.5px;color:var(--tinta)}
+.alerta-corpo p{margin:2px 0;font-size:13px;color:#374151}
+.alerta-corpo small{font-size:12px;color:var(--cinza-1)}
+.alerta-acao{font-size:12px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px}
+.alerta-acao .ic{width:13px;height:13px}
+.alertas-dispensados{margin-top:8px;font-size:13px}
+.alertas-dispensados summary{cursor:pointer;color:var(--cinza-1);font-weight:600}
+.alerta.dispensado{opacity:.75}
+@media (max-width:768px){
+  .alerta{grid-template-columns:1fr auto}
+  .alerta-nivel{grid-column:1/-1;justify-self:start}
+  .selo-alertas{font-size:12px}
+  .folha-titulo-dia{display:flex;align-items:center;gap:6px;min-width:0}
+  .folha-cab .folha-tema{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .folha-titulo .selo-alertas{flex:none;min-height:44px;min-width:44px;justify-content:center;margin:-12px 0}
+  .alerta-acao{min-height:44px;font-size:13px}
+  .alertas-dispensados summary{min-height:44px;display:flex;align-items:center}
 }
