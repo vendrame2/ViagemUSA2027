@@ -6,6 +6,7 @@ import { normalizarCuradoria } from './curadoria.js'
 import { TIPO, normalizarAtividade, fixoValido } from './atividades.js'
 import { destinoDoDia } from './destinos.js'
 import { prioridadeValida } from './prioridade.js'
+import { normalizarPlanoB } from './planoB.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
 // O id do catálogo vence: uma parada com id válido é local e perde o campo atividade.
@@ -16,11 +17,15 @@ function normalizarParada(s, byId, uidUnico, area) {
   if (byId[s.id]) {
     const { atividade, ...resto } = s
     base = { mode: 'auto', note: '', ...resto, dur: s.dur ?? makeStop(s.id).dur }
+    const pb = normalizarPlanoB(base.planoB, base.id, byId)
+    if (pb) base.planoB = pb
+    else delete base.planoB
   } else {
     const atividade = normalizarAtividade(s.atividade, area)
     if (!atividade) return null
     const { id, ...resto } = s
     base = { mode: 'auto', note: '', ...resto, atividade, dur: s.dur ?? TIPO[atividade.tipo].dur }
+    delete base.planoB // plano B só em local do catálogo
   }
   if (!fixoValido(base.fixo)) delete base.fixo
   if (!prioridadeValida(base.prioridade)) delete base.prioridade
@@ -58,7 +63,8 @@ export function normalizarPlano(p, byId) {
 export function ehProposta(plano, proposta) {
   const essencia = p => JSON.stringify((p.days || []).map(d => [d.date, d.title, d.start, d.back, d.note, d.folga || 0,
     (d.stops || []).map(s => [s.id ?? '', s.atividade ? [s.atividade.tipo, s.atividade.titulo, s.atividade.onde] : '',
-      s.dur, s.note || '', s.mode || 'auto', s.fixo || '', s.prioridade || ''])]))
+      s.dur, s.note || '', s.mode || 'auto', s.fixo || '', s.prioridade || '',
+      s.planoB ? [s.planoB.chuva || '', s.planoB.cansaco || ''] : ''])]))
   return essencia(plano) === essencia(proposta)
 }
 

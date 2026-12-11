@@ -175,3 +175,18 @@ test('copia o resto do dia', () => {
   const d = diaCheio()
   expect(semUids(copiaDoDia(d))).toEqual(semUids(d))
 })
+
+// ---------- plano B (#7) ----------
+test('planoB normalizado no plano e só em local', () => {
+  const p = normalizarPlano(dia([
+    { uid: 'l1', id: 'NYC-01-02', planoB: { chuva: 'NYC-07-01', sol: 'x' } },
+    { uid: 'l2', id: 'NYC-01-02', planoB: { chuva: 'NYC-01-02' } },
+    almoco({ planoB: { chuva: 'NYC-07-01' } }),
+  ]), byId)
+  expect(p.days[0].stops[0].planoB).toEqual({ chuva: 'NYC-07-01' })
+  expect('planoB' in p.days[0].stops[1]).toBe(false)
+  expect('planoB' in p.days[0].stops[2]).toBe(false)
+  const base = structuredClone(referencia), outro = structuredClone(base)
+  outro.days[1].stops[0].planoB = { chuva: 'NYC-07-01' }
+  expect(ehProposta(outro, base)).toBe(false)
+})
