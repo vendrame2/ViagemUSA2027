@@ -509,3 +509,22 @@ button.primary:hover{background:#1d4ed8}
   .modal:has(.escolher-atividade){align-items:flex-end}
   .modal .box.escolher-atividade{width:100%;max-width:none;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 }
+.painel-atividade .pa-topo{display:flex;align-items:center;gap:8px;padding-right:36px}
+.pa-icone{flex:0 0 34px;height:34px;border-radius:50%;background:var(--cinza-4);color:var(--tinta);display:flex;align-items:center;justify-content:center}
+.pa-icone .ic{width:18px;height:18px}
+.pa-titulo{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:700;border:1px solid transparent;border-radius:8px;padding:4px 6px}
+.pa-titulo:hover,.pa-titulo:focus{border-color:var(--cinza-3)}
+.pa-linha{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pa-linha select{width:auto;padding:3px 6px}
+.painel-atividade .onde{display:flex;gap:6px;flex-wrap:wrap;border:none;padding:0;margin:0}
+.painel-atividade .onde legend{font-size:13px;margin-bottom:4px;padding:0}
+.painel-atividade .onde label{display:flex;align-items:center;gap:6px;border:1px solid var(--cinza-3);border-radius:99px;padding:4px 12px;cursor:pointer}
+.painel-atividade .onde label:has(input:checked){border-color:var(--tinta);font-weight:600}
+.neste-dia input.fixo{font:inherit;font-weight:600;border:1px solid var(--cinza-3);border-radius:8px;padding:3px 6px}
+.neste-dia .v small.fixo-atraso{font-weight:600;color:var(--pes-tx)}
+.neste-dia .tirar-fixo{padding:4px 6px;color:var(--cinza-1)}
+@media (max-width:768px){
+  .pa-titulo,.pa-linha select,.neste-dia input.fixo,.neste-dia .nota{min-height:44px}
+  .painel-atividade .onde label{min-height:44px}
+  .neste-dia .tirar-fixo{min-width:44px;justify-content:center}
+}

@@ -79,3 +79,104 @@ test('botão e chips de tipo com 44 px', async ({ page, isMobile }) => {
     expect(box.width >= 43.5 && box.height >= 43.5, `${await c.innerText()} ${box.width}x${box.height}`).toBe(true)
   }
 })
+
+// ---------- painel da atividade e horário fixo ----------
+async function abrirParada(page, isMobile, diaIdx, texto) {
+  const dia = await diaNaTela(page, isMobile, diaIdx)
+  await dia.locator('.stop', { hasText: texto }).locator('.t').click()
+}
+
+test('painel da atividade: título, horário fixo e onde', async ({ page, isMobile }) => {
+  await abrirApp(page, { plano: comAlmoco() })
+  await abrirParada(page, isMobile, 1, 'Almoço')
+  const painel = page.locator('.painel-atividade')
+  await expect(painel).toBeVisible()
+  await painel.getByLabel('Título').fill('Almoço no deli')
+  await painel.getByLabel('Horário fixo', { exact: true }).fill('13:30')
+  await expect(painel.locator('.neste-dia')).toContainText('espera 30 min')
+  await painel.getByLabel('No hotel').check()
+  if (!isMobile) {
+    const stop = page.locator('.day').nth(1).locator('.stop').last()
+    await expect(stop.locator('.t')).toContainText('Almoço no deli')
+    await expect(stop).toContainText('no hotel')
+  }
+  expect((await planoSalvo(page)).days[1].stops[4]).toMatchObject({ atividade: { tipo: 'almoco', titulo: 'Almoço no deli', onde: 'hotel' }, fixo: '13:30' })
+})
+
+test('trocar o tipo renomeia só o título padrão', async ({ page, isMobile }) => {
+  await abrirApp(page, { plano: comAlmoco() })
+  await abrirParada(page, isMobile, 1, 'Almoço')
+  const painel = page.locator('.painel-atividade')
+  await painel.getByLabel('Tipo').selectOption('jantar')
+  await expect(painel.getByLabel('Título')).toHaveValue('Jantar')
+  await painel.getByLabel('Título').fill('Pizza')
+  await painel.getByLabel('Tipo').selectOption('lanche')
+  await expect(painel.getByLabel('Título')).toHaveValue('Pizza')
+  expect((await planoSalvo(page)).days[1].stops[4]).toMatchObject({ atividade: { tipo: 'lanche', titulo: 'Pizza', onde: 'aqui' }, dur: 60 })
+})
+
+test('título vazio volta ao rótulo do tipo', async ({ page, isMobile }) => {
+  await abrirApp(page, { plano: comAlmoco() })
+  await abrirParada(page, isMobile, 1, 'Almoço')
+  const titulo = page.locator('.painel-atividade').getByLabel('Título')
+  await titulo.fill('')
+  await titulo.blur()
+  await expect(titulo).toHaveValue('Almoço')
+  expect((await planoSalvo(page)).days[1].stops[4].atividade.titulo).toBe('Almoço')
+})
+
+test('horário fixo num local: espera, atraso e tirar', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'linha do tempo do PC')
+  await abrirApp(page)
+  await abrirParada(page, false, 1, "St. Patrick's")
+  const ficha = page.locator('.ficha')
+  const stop = page.locator('.day').nth(1).locator('.stop', { hasText: "St. Patrick's" })
+  await ficha.getByLabel('Horário fixo', { exact: true }).fill('10:30')
+  await expect(stop.locator('.chip-espera')).toHaveText('espera 22 min')
+  await expect(stop).toContainText('10:30')
+  await ficha.getByLabel('Horário fixo', { exact: true }).fill('10:00')
+  await expect(stop.locator('.fixo-atraso')).toHaveText('atraso 8 min')
+  await expect(stop.locator('.chip-espera')).toHaveCount(0)
+  expect((await planoSalvo(page)).days[1].stops[1].fixo).toBe('10:00')
+  await ficha.getByRole('button', { name: 'Tirar horário fixo' }).click()
+  await expect(stop.locator('.fixo-atraso, .chip-espera')).toHaveCount(0)
+  expect((await planoSalvo(page)).days[1].stops[1].fixo).toBeUndefined()
+})
+
+test('mover a atividade e tirar com Desfazer', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mover coberto no PC')
+  await abrirApp(page, { plano: comAlmoco() })
+  await abrirParada(page, false, 1, 'Almoço')
+  const d0 = REFERENCIA.days[0]
+  await page.locator('.painel-atividade').getByLabel('Mover para outro dia').selectOption({ label: `${d0.date} ${d0.title}` })
+  await expect(page.locator('.toast')).toContainText(`Almoço → ${d0.date}`)
+  const dia0 = page.locator('.day').nth(0)
+  await expect(dia0.locator('.stop').last()).toContainText('Almoço')
+  await dia0.locator('.stop').last().getByRole('button', { name: 'Tirar do dia' }).click()
+  await expect(dia0.locator('.stop', { hasText: 'Almoço' })).toHaveCount(0)
+  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+  await expect(dia0.locator('.stop').last()).toContainText('Almoço')
+})
+
+test('tirar a atividade aberta fecha o painel', async ({ page, isMobile }) => {
+  await abrirApp(page, { plano: comAlmoco() })
+  await abrirParada(page, isMobile, 1, 'Almoço')
+  await expect(page.locator('.painel-atividade')).toBeVisible()
+  await page.locator('.painel-atividade').getByRole('button', { name: 'Tirar do dia' }).click()
+  await expect(page.locator('.painel-atividade')).toHaveCount(0)
+  expect((await planoSalvo(page)).days[1].stops).toHaveLength(4)
+})
+
+test('painel da atividade com alvos de 44 px', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'alvos de toque: celular')
+  await abrirApp(page, { plano: comAlmoco(null, { fixo: '13:30' }) })
+  await abrirParada(page, isMobile, 1, 'Almoço')
+  await expect(page.locator('.painel-atividade')).toBeVisible()
+  const alvos = page.locator('.painel-atividade').locator('button, select, input, .onde label')
+  for (const a of await alvos.all()) {
+    if (!(await a.isVisible())) continue
+    const b = await a.boundingBox()
+    if (await a.evaluate(e => e.type === 'radio')) continue // o rótulo em volta é o alvo
+    expect(b.width >= 43.5 && b.height >= 43.5, `${await a.evaluate(e => e.outerHTML.slice(0, 80))} ${b.width}x${b.height}`).toBe(true)
+  }
+})

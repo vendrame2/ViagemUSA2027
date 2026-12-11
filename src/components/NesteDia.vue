@@ -1,12 +1,14 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue'
-import { Trash2, Check, Undo2 } from 'lucide-vue-next'
+import { Trash2, Check, Undo2, X } from 'lucide-vue-next'
 import { hhmm } from '../lib/calculos.js'
 import { MODES } from '../lib/constantes.js'
+import { ehAtividade, fixoValido } from '../lib/atividades.js'
 import { fmtKm } from '../lib/calculos.js'
 import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe } from '../store.js'
 
-// Seção "Neste dia" da ficha: horário, duração, como chegar, nota, mover e tirar
+// Seção "Neste dia" da ficha (e do painel da atividade): horário, horário fixo, duração, como chegar,
+// nota, mover e tirar
 const props = defineProps({ stopUid: { type: String, required: true } })
 const pos = computed(() => localizarParada(props.stopUid))
 const stop = computed(() => pos.value && plan.days[pos.value.dayIdx].stops[pos.value.stopIdx])
@@ -18,6 +20,18 @@ const horario = computed(() => {
   const pp = prog.value.paradas[pos.value.stopIdx]
   return hhmm(pp.ini) + '–' + hhmm(pp.fim)
 })
+const atividade = computed(() => Boolean(stop.value) && ehAtividade(stop.value))
+// espera/atraso pelo horário fixo (ajustados no modo Agora)
+const esperaAtraso = computed(() => {
+  const k = pos.value.stopIdx
+  const { espera, atraso } = prog.value ? prog.value.paradas[k] : { espera: st.value.esperas[k], atraso: st.value.atrasos[k] }
+  return espera > 0 ? `espera ${espera} min` : atraso > 0 ? `atraso ${atraso} min` : ''
+})
+// horário fixo: vazio tira; só guarda HH:MM válido
+function definirFixo(v) {
+  if (!v) delete stop.value.fixo
+  else if (fixoValido(v)) stop.value.fixo = v
+}
 
 const durInput = ref(null)
 function somar(delta) { stop.value.dur = Math.max(0, (Number(stop.value.dur) || 0) + delta) }
@@ -32,7 +46,7 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
 <template>
   <section v-if="stop" class="neste-dia">
     <div class="sec">Neste dia · {{ plan.days[pos.dayIdx].date }}</div>
-    <div class="row"><span>Horário</span><span class="v">{{ horario }}</span></div>
+    <div class="row"><span>Horário</span><span class="v">{{ horario }}<small v-if="esperaAtraso" :class="{ 'fixo-atraso': esperaAtraso.startsWith('atraso') }">{{ esperaAtraso }}</small></span></div>
     <div v-if="prog" class="row">
       <span>{{ feitos[stopUid] ? 'Feito às ' + feitos[stopUid] : 'Ainda não' }}</span>
       <button v-if="!feitos[stopUid]" type="button" @click="marcarFeito(stopUid)"><Check class="ic" aria-hidden="true" />Feito</button>
@@ -47,6 +61,13 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
       </span>
     </div>
     <div class="row">
+      <span>Horário fixo</span>
+      <span class="v">
+        <input type="time" class="fixo" :value="stop.fixo || ''" aria-label="Horário fixo" @change="definirFixo($event.target.value)">
+        <button v-if="stop.fixo" type="button" class="tirar-fixo" aria-label="Tirar horário fixo" title="Tirar horário fixo" @click="definirFixo('')"><X class="ic" /></button>
+      </span>
+    </div>
+    <div v-if="!atividade" class="row">
       <span>Chegar</span>
       <span class="v">
         <select v-model="stop.mode" aria-label="Como chegar a esta parada">
@@ -55,6 +76,11 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
         </select>
         <small>{{ fmtKm(trecho.km) }} · ~{{ trecho.min }} min</small>
       </span>
+    </div>
+    <!-- atividade "no hotel": o trecho até o hotel é automático; "aqui" não tem trecho -->
+    <div v-else-if="trecho.mode" class="row">
+      <span>Chegar</span>
+      <span class="v">{{ MODES.find(m => m.k === trecho.mode)?.label }} <small>{{ fmtKm(trecho.km) }} · ~{{ trecho.min }} min</small></span>
     </div>
     <input class="nota" v-model="stop.note" placeholder="Nota (reserva, ingresso, horário…)" aria-label="Nota">
     <div class="neste-acoes">

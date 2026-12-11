@@ -63,7 +63,7 @@ test.describe('celular: legibilidade', () => {
     await abrirApp(page, { url: URL_17 })
     const alvos = ['.tabbar button', '.seletor-dia button', '.roteiro-topo .menu-btn', '.mapa-btn', '.leaflet-control-zoom a', '.folha .stop .tirar', '.ca-acoes > *']
     await page.locator('.folha .stop', { hasText: 'FAO' }).locator('.t').tap()
-    alvos.push('.voltar', '.stepper button', '.neste-dia button', '.neste-dia select', '.ficha-acoes > *')
+    alvos.push('.voltar', '.stepper button', '.neste-dia button', '.neste-dia select', '.neste-dia input.fixo', '.ficha-acoes > *')
     let medidos = []
     for (const sel of alvos) medidos.push(...(await medir(page, sel)).map(m => ({ ...m, sel })))
     await page.locator('.tabbar button', { hasText: 'Locais' }).tap()

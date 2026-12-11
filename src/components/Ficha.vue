@@ -6,20 +6,24 @@ import Marcas from './Marcas.vue'
 import NesteDia from './NesteDia.vue'
 import FichaDetalhes from './FichaDetalhes.vue'
 import AvaliacaoLocal from './AvaliacaoLocal.vue'
+import PainelAtividade from './PainelAtividade.vue'
+import { ehAtividade } from '../lib/atividades.js'
 import { useDetalhes } from '../lib/detalhes.js'
 import { ROTULOS } from '../lib/detalhesFormato.js'
 import { buscarFotos } from '../lib/fotos.js'
 import { comoChegarUrl, googleMaps } from '../lib/links.js'
-import { byId, regions, stats, usage, ui, fecharFicha, localizarParada } from '../store.js'
+import { plan, byId, regions, stats, usage, ui, fecharFicha, localizarParada } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 
 // embutida: dentro da folha do Roteiro (que já tem o "‹ voltar"), sem o × próprio
-defineProps({ embutida: Boolean })
+const props = defineProps({ embutida: Boolean })
 
 // Ficha única do local: aberta pela lista, por um pin ou por uma parada do dia.
 // Vinda de uma parada (stopUid), mostra a seção "Neste dia"; senão, "Adicionar a um dia".
 const local = computed(() => ui.ficha && byId[ui.ficha.localId])
 const parada = computed(() => localizarParada(ui.ficha?.stopUid))
+// parada aberta que é atividade própria: painel da atividade no lugar da ficha do local
+const atividadeAberta = computed(() => Boolean(parada.value) && ehAtividade(plan.days[parada.value.dayIdx].stops[parada.value.stopIdx]))
 // detalhes turísticos (baixados sob demanda); sem eles, a ficha usa só o catálogo
 const det = useDetalhes(computed(() => local.value?.id))
 const modoTrecho = computed(() => parada.value ? stats.value[parada.value.dayIdx]?.legs[parada.value.stopIdx]?.mode ?? null : null)
@@ -35,7 +39,8 @@ const abrirFotos = () => { ui.fotoItem = local.value }
 </script>
 
 <template>
-  <aside v-if="local" class="ficha" :aria-label="'Ficha: ' + local.name">
+  <PainelAtividade v-if="atividadeAberta" :stop-uid="ui.ficha.stopUid" :embutida="props.embutida" />
+  <aside v-else-if="local" class="ficha" :aria-label="'Ficha: ' + local.name">
     <button v-if="!embutida" class="x fechar" type="button" aria-label="Fechar" @click="fecharFicha"><X class="ic" /></button>
     <Capa :key="local.id" :local-id="local.id" tamanho="hero" @click="abrirFotos">
       <span v-if="nFotos" class="contador-fotos"><ImageIcon class="ic" aria-hidden="true" />{{ nFotos }} fotos</span>
