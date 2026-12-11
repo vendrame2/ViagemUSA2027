@@ -3,9 +3,11 @@
 Planejador da viagem a Nova York (16 a 21/05/2027), feito com Vite + Vue 3.
 
 - Catálogo de 186 locais em 12 regiões, com foto de capa, busca e filtros (prioridade, criança, descanso, chuva, esforço, região).
-- **Ficha do local**: capa, marcas, descrição, galeria de fotos (Wikimedia Commons/Wikipédia), "Como chegar" (Google Maps) e, vinda de uma parada, a seção **Neste dia** (horário, duração, transporte, nota, mover, tirar).
+- **Ficha do local**: capa, marcas, descrição, galeria de fotos (Wikimedia Commons/Wikipédia), "Como chegar" (Google Maps) e, vinda de uma parada, a seção **Neste dia** (horário, horário fixo, duração, transporte, nota, mover, tirar).
 - **Sua avaliação** (curadoria pessoal): na ficha, classifique cada local como Imperdível, Quero conhecer, Talvez, Alternativa ou Descartado e escreva uma nota. Use "Próximo não avaliado" para percorrer a lista. Em Filtros, cada classe aparece com sua contagem, e o atalho "Quero e fora do roteiro" ajuda a montar os dias. No mapa, Imperdível fica destacado e Descartado aparece apagado. A curadoria vai no JSON exportado.
 - Dias como linha do tempo: hotel → paradas → volta, com trechos a pé/metrô/táxi/barco, km a pé e o alerta "pesado p/ os avós". Arrastar, reordenar e mover entre dias.
+- **Atividades próprias**: "+ atividade" no fim de cada dia (café, almoço, jantar, descanso, check-in/out, transfer, voo…). Ficam na sequência com o ícone do tipo (os números e os pinos contam só os locais) e são "onde você estiver" (sem deslocamento nem linha no mapa) ou "no hotel" (trecho real até o hotel). Tocar numa atividade abre o painel com título, tipo, onde, duração, horário fixo e nota.
+- **Horário fixo** em qualquer parada: chegando antes, a linha do tempo mostra "espera N min"; chegando depois, "atraso N min" em vermelho e o resto do dia segue da hora real. O cabeçalho mostra o tempo real do dia; o esforço conta só o tempo ativo (sem atividades e esperas).
 - Mapa Leaflet com tiles do **OpenStreetMap** (só OSM) em fundo neutro, pins na cor do dia, "minha localização" e camadas.
 - **Modo Agora** durante a viagem: abre no dia de hoje, destaca a parada atual e a próxima, "Feito" e horários que se ajustam aos atrasos.
 - **Imprimir** com opções: todos os dias ou um dia, com ou sem o mapa do trajeto, com ou sem notas (o Ctrl+P direto sai o roteiro completo).
@@ -42,11 +44,12 @@ src/
   data/proposta.js         proposta inicial dos dias (Roteiro_USA_2027.md v1.2)
   store.js                 estado: plano, filtros, ficha, modo Agora, exportar/importar
   sync/                    persistência (hoje localStorage; ponto de entrada do Supabase)
-  lib/                     plano, cálculos, progresso (modo Agora), hoje (fuso NY), fotos/capas, links, ícones
+  lib/                     plano, cálculos, atividades (tipos e horário fixo), progresso (modo Agora), hoje (fuso NY), fotos/capas, links, ícones
   components/
     Catalogo.vue, ItemLocal.vue, Capa.vue, Marcas.vue   lista de locais
     Ficha.vue, NesteDia.vue                            ficha do local
     Dias.vue, Dia.vue, SeletorDia.vue, CartaoAgora.vue  dias (linha do tempo) e modo Agora
+    EscolherAtividade.vue, PainelAtividade.vue  atividades próprias (escolha do tipo e painel)
     Mapa.vue                                           Leaflet + OpenStreetMap
     Roteiro.vue, FolhaDeslizante.vue, MenuAcoes.vue, EditarDia.vue   celular
     Galeria.vue, EscolherDia.vue, ImportarModal.vue
