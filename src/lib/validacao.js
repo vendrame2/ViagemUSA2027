@@ -46,17 +46,37 @@ export function mensagensDeAvisos(a) {
   return m
 }
 
-// { erro } | { bruto, plano, avisos (mensagens), migrado }. opcoes: { migracoes, atual } (testes)
-export function lerPlano(texto, byId, opcoes) {
-  let bruto
-  try { bruto = JSON.parse(texto) } catch { return { erro: MSG_JSON } }
+// JSON puro ou dentro de um bloco de código Markdown (resposta de IA); undefined se não há JSON
+const CERCA = /```(?:json)?\s*([\s\S]*?)```/i
+function lerJson(texto) {
+  try { return JSON.parse(texto) } catch { /* talvez numa cerca */ }
+  const m = CERCA.exec(texto)
+  if (m) try { return JSON.parse(m[1]) } catch { /* inválido */ }
+  return undefined
+}
+
+// envelope da resposta da IA (ou o contexto devolvido) → o plano dentro; explicação em texto puro
+export function desembrulhar(obj) {
+  const ehEnvelope = obj && typeof obj === 'object' && !Array.isArray(obj) && (obj.formato === 'nyc2027-plano-ia' || obj.formato === 'nyc2027-contexto-ia') && obj.plano
+  if (!ehEnvelope) return { plano: obj, ia: false, explicacao: '' }
+  return { plano: obj.plano, ia: true, explicacao: typeof obj.explicacao === 'string' ? obj.explicacao.trim().slice(0, 2000) : '' }
+}
+
+// { erro } | { bruto, plano, avisos (mensagens), migrado, ia, explicacao }.
+// opcoes: { base } — "só o roteiro": os dias vêm do arquivo e o resto do plano atual (base);
+// { migracoes, atual } nos testes
+export function lerPlano(texto, byId, opcoes = {}) {
+  const lido = lerJson(texto)
+  if (lido === undefined) return { erro: MSG_JSON }
+  const { plano: bruto, ia, explicacao } = desembrulhar(lido)
   if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto) || !Array.isArray(bruto.days)) return { erro: MSG_FORMATO }
   try {
     const m = migrarPlano(bruto, opcoes)
     const a = novosAvisos()
     a.versao = m.versaoInvalida
-    const plano = normalizarPlano(m.plano, byId, a)
-    return { bruto, plano, avisos: mensagensDeAvisos(a), migrado: m.migrado }
+    const entrada = opcoes.base ? { ...JSON.parse(JSON.stringify(opcoes.base)), days: m.plano.days, version: m.plano.version } : m.plano
+    const plano = normalizarPlano(entrada, byId, a)
+    return { bruto, plano, avisos: mensagensDeAvisos(a), migrado: m.migrado, ia, explicacao }
   } catch (e) {
     if (e instanceof ErroPlano) return { erro: e.message }
     console.warn('Plano com formato inesperado:', e)
