@@ -2,7 +2,7 @@
 import { reactive, computed, watch, ref } from 'vue'
 import catalog from './data/locais.json'
 import { proposal, makeStop, makeDay } from './data/proposta.js'
-import { normalizarPlano, ehProposta } from './lib/plano.js'
+import { normalizarPlano, ehProposta, copiaDoDia } from './lib/plano.js'
 import { COLORS, MODES } from './lib/constantes.js'
 import { dayStats, hhmm } from './lib/calculos.js'
 import { progressoDoDia } from './lib/progresso.js'
@@ -276,6 +276,24 @@ export function addDay() {
   // dia novo já com a data seguinte à última do plano (padrão "DD/MM ddd"); sem datas, "Dia N"
   plan.days.push(makeDay(proximaData(plan.days) || 'Dia ' + (n + 1), '', []))
   ui.active = n
+}
+
+// Cenário alternativo: cópia independente do dia logo depois dele, com Desfazer
+export function duplicarDia(i) {
+  const original = plan.days[i]
+  if (!original) return
+  const copia = copiaDoDia(original)
+  plan.days.splice(i + 1, 0, copia)
+  ui.active = i + 1
+  notify('Dia duplicado', {
+    rotulo: 'Desfazer',
+    fn: () => {
+      const k = plan.days.findIndex(d => d.uid === copia.uid)
+      if (k < 0) return
+      plan.days.splice(k, 1)
+      if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length - 1
+    },
+  })
 }
 
 export function removeDay(i) {
