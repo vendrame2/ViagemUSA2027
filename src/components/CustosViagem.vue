@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, reactive, nextTick } from 'vue'
+import { useJanela } from '../lib/useJanela.js'
 import { X, Plus, Pencil, Trash2, Ticket } from 'lucide-vue-next'
 import { CATEGORIAS, SITUACOES, MOEDAS, LANCAMENTOS_MAX, novoLancamento, liquido } from '../lib/lancamentos.js'
 import { fmtUSD, fmtBRL, normalizarCambio } from '../lib/custos.js'
@@ -18,6 +19,8 @@ const fechar = () => {
   ui.custos = false
   cancelar()
 }
+const caixa = ref(null)
+useJanela(caixa, { aberta: () => ui.custos, fechar })
 const lancs = computed(() => plan.lancamentos || [])
 // valores das reservas (editados na reserva da parada)
 const daReserva = computed(() => todosLancamentos.value.filter(l => l.origem === 'reserva'))
@@ -147,7 +150,7 @@ function trocarDia() { if (!paradasDoDia.value.some(s => s.uid === rascunho.para
 
 <template>
   <div class="modal" v-if="ui.custos" @click.self="fechar">
-    <div class="box custos-viagem" role="dialog" aria-label="Custos da viagem">
+    <div ref="caixa" class="box custos-viagem" role="dialog" aria-modal="true" aria-label="Custos da viagem">
       <div class="phhead">
         <h3>Custos da viagem</h3>
         <button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button>

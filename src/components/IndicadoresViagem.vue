@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useJanela } from '../lib/useJanela.js'
 import { X } from 'lucide-vue-next'
 import DistribuicaoTempo from './DistribuicaoTempo.vue'
 import { indicadoresDaViagem } from '../lib/indicadores.js'
@@ -13,6 +14,8 @@ import { lerTaxa, escreverDinheiro } from '../lib/dinheiro.js'
 // Painel "Indicadores da viagem": somas de todos os dias, uma linha por dia e os limites do
 // esforço da família (gravados no plano, valem para o rótulo de todos os dias)
 const fechar = () => { ui.indicadoresViagem = false }
+const caixa = ref(null)
+useJanela(caixa, { aberta: () => ui.indicadoresViagem, fechar })
 const v = computed(() => (ui.indicadoresViagem ? indicadoresDaViagem(plan.days, stats.value, byId) : null))
 const NIVEL = { '': 'esf-leve', warn: 'esf-mod', bad: 'esf-pes' }
 const tempoOuTraco = m => (m ? fmtMin(m) : '—')
@@ -93,7 +96,7 @@ function restaurar() {
 
 <template>
   <div class="modal" v-if="v" @click.self="fechar">
-    <div class="box indicadores ind-viagem" role="dialog" aria-label="Indicadores da viagem">
+    <div ref="caixa" class="box indicadores ind-viagem" role="dialog" aria-modal="true" aria-label="Indicadores da viagem">
       <div class="phhead">
         <h3>Indicadores da viagem</h3>
         <button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button>
@@ -115,7 +118,7 @@ function restaurar() {
         <!-- a tabela rola dentro da janela no celular (não a janela inteira) -->
         <div v-else class="ind-rolagem">
         <table class="ind-tabela ind-dias">
-          <thead><tr><th>Dia</th><th>Caminhada</th><th>Tempo</th><th>Fim</th><th class="ind-col-esf">Esforço</th><th class="ind-num">Alertas</th><th class="ind-num">Custo</th></tr></thead>
+          <thead><tr><th>Dia</th><th class="ind-num">Caminhada</th><th class="ind-num">Tempo</th><th class="ind-num">Fim</th><th class="ind-col-esf">Esforço</th><th class="ind-num">Alertas</th><th class="ind-num">Custo</th></tr></thead>
           <tbody>
             <tr v-for="d in v.porDia" :key="d.i">
               <td><b>{{ d.date }}</b> <span class="ind-dia-tema">{{ d.title }}</span></td>

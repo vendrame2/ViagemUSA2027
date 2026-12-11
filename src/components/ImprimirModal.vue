@@ -1,5 +1,6 @@
 <script setup>
-import { reactive, watch } from 'vue'
+import { reactive, watch, ref } from 'vue'
+import { useJanela } from '../lib/useJanela.js'
 import { X, Printer } from 'lucide-vue-next'
 import { plan, ui, imprimir } from '../store.js'
 
@@ -7,16 +8,18 @@ import { plan, ui, imprimir } from '../store.js'
 const op = reactive({ escopo: 'todos', dia: 0, mapa: false, ruas: true, notas: true })
 watch(() => ui.imprimir, aberto => { if (aberto) op.dia = typeof ui.active === 'number' ? ui.active : 0 })
 const fechar = () => { ui.imprimir = false }
+const caixa = ref(null)
+useJanela(caixa, { aberta: () => ui.imprimir, fechar })
 function confirmar() { fechar(); imprimir({ ...op }) }
 </script>
 
 <template>
   <div class="modal" v-if="ui.imprimir" @click.self="fechar">
-    <div class="box imprimir-box">
-      <div class="phhead"><h3>Imprimir</h3><button class="x" aria-label="Fechar" @click="fechar"><X class="ic" /></button></div>
+    <div ref="caixa" class="box imprimir-box" role="dialog" aria-modal="true" aria-labelledby="titulo-imprimir">
+      <div class="phhead"><h3 id="titulo-imprimir">Imprimir</h3><button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button></div>
       <fieldset>
-        <label class="linha"><input type="radio" value="todos" v-model="op.escopo"> Todos os dias</label>
-        <label class="linha"><input type="radio" value="dia" v-model="op.escopo"> Um dia</label>
+        <label class="linha"><input type="radio" name="escopo-impressao" value="todos" v-model="op.escopo"> Todos os dias</label>
+        <label class="linha"><input type="radio" name="escopo-impressao" value="dia" v-model="op.escopo"> Um dia</label>
         <select v-model="op.dia" :disabled="op.escopo !== 'dia'" aria-label="Qual dia">
           <option v-for="(d, i) in plan.days" :key="d.uid" :value="i">{{ d.date }} · {{ d.title || 'sem tema' }}</option>
         </select>

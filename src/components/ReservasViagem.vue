@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useJanela } from '../lib/useJanela.js'
 import { X, Ticket } from 'lucide-vue-next'
 import { STATUS_RESERVA, resumoReserva, reservaDaParada } from '../lib/reservas.js'
 import { ehAtividade, nomeDaParada } from '../lib/atividades.js'
@@ -8,6 +9,8 @@ import { plan, ui, byId, necessidadeDosDetalhes, estadoDetalhes } from '../store
 // "Reservas da viagem": por dia, as reservas registradas (com o status) e as paradas que os detalhes
 // turísticos dizem exigir ou recomendar reserva e que ainda não têm uma ("sem reserva registrada").
 const fechar = () => { ui.reservas = false }
+const caixa = ref(null)
+useJanela(caixa, { aberta: () => ui.reservas, fechar })
 const NEC = { obrigatoria: 'exige reserva', recomendada: 'reserva recomendada' }
 const CONTAGEM = { nao_necessaria: ['não necessária', 'não necessárias'], pendente: ['pendente', 'pendentes'], indisponivel: ['com compra indisponível', 'com compra indisponível'],
   confirmada: ['confirmada', 'confirmadas'], paga: ['paga', 'pagas'], cancelada: ['cancelada', 'canceladas'], sem: ['sem reserva registrada', 'sem reserva registrada'] }
@@ -33,7 +36,7 @@ const resumo = computed(() => {
 
 <template>
   <div class="modal" @click.self="fechar">
-    <div class="box reservas-viagem" role="dialog" aria-label="Reservas da viagem">
+    <div ref="caixa" class="box reservas-viagem" role="dialog" aria-modal="true" aria-label="Reservas da viagem">
       <div class="phhead">
         <h3>Reservas da viagem</h3>
         <button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button>

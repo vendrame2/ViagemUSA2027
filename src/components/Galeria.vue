@@ -1,5 +1,7 @@
 <script setup>
-import { reactive, watch, onMounted, onBeforeUnmount } from 'vue'
+import { reactive, watch, ref, onMounted, onBeforeUnmount } from 'vue'
+import { X } from 'lucide-vue-next'
+import { useJanela } from '../lib/useJanela.js'
 import { buscarFotos, photoQuery, derivarThumb } from '../lib/fotos.js'
 import { googleImagens } from '../lib/links.js'
 import { ui, definirCapa, notify } from '../store.js'
@@ -17,6 +19,8 @@ watch(() => ui.fotoItem, async item => {
 })
 
 const close = () => { ui.fotoItem = null }
+const caixa = ref(null)
+useJanela(caixa, { aberta: () => ui.fotoItem, fechar: close })
 function usarComoCapa() {
   const f = ph.list[ph.idx]
   if (!f || !ui.fotoItem) return
@@ -28,7 +32,6 @@ const prev = () => { if (ph.list.length) ph.idx = (ph.idx + ph.list.length - 1) 
 
 function onKey(e) {
   if (!ui.fotoItem) return
-  if (e.key === 'Escape') close()
   if (e.key === 'ArrowRight') next()
   if (e.key === 'ArrowLeft') prev()
 }
@@ -48,10 +51,10 @@ function touchEnd(e) {
 
 <template>
   <div class="modal" v-if="ui.fotoItem" @click.self="close">
-    <div class="box phbox">
+    <div ref="caixa" class="box phbox" role="dialog" aria-modal="true" aria-labelledby="titulo-galeria">
       <div class="phhead">
-        <h3>{{ ui.fotoItem.name }}</h3>
-        <button class="x" @click="close" aria-label="Fechar">×</button>
+        <h3 id="titulo-galeria">{{ ui.fotoItem.name }}</h3>
+        <button class="x" type="button" @click="close" aria-label="Fechar"><X class="ic" /></button>
       </div>
       <div class="count">Fotos do Wikimedia Commons / Wikipédia (licenças livres) · busca: “{{ ph.query }}”</div>
       <div v-if="ph.loading" class="count">Buscando fotos…</div>

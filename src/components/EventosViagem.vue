@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, ref, nextTick } from 'vue'
+import { useJanela } from '../lib/useJanela.js'
 import { X, Plus, Pencil, Trash2, CalendarPlus, ExternalLink } from 'lucide-vue-next'
 import { STATUS_EVENTO, IMPACTOS, NECESSIDADE_EVENTO, EVENTOS_MAX, ROTULO_LOTACAO, normalizarEventos, novoEvento, textoDatas, textoImpacto, dentroDoEvento, rotuloStatusEvento } from '../lib/eventos.js'
 import { linkSeguro } from '../lib/reservas.js'
@@ -8,7 +9,13 @@ import { plan, ui, notify, incluirEvento, atualizarAtividadesDoEvento, noRoteiro
 
 // "Eventos da viagem": eventos do período (datas confirmadas ou previstas por edições anteriores),
 // com Incluir no dia (vira uma atividade "Evento"). Um evento novo começa como previsão.
-const fechar = () => { ui.eventos = false; editando.value = null }
+// fechar com um evento em edição alterado pergunta antes de descartar (como em Custos)
+const fechar = () => {
+  if (editando.value !== null && JSON.stringify(rascunho) !== rascunhoAberto && !confirm('Descartar o evento em edição?')) return
+  ui.eventos = false
+  editando.value = null
+}
+let rascunhoAberto = ''
 const eventos = computed(() => [...(plan.eventos || [])].sort((a, b) => a.inicio.localeCompare(b.inicio) || a.nome.localeCompare(b.nome)))
 const dataBR = iso => iso.split('-').reverse().join('/')
 const isoDias = computed(() => plan.days.map(d => dataISODoDia(d.date)))
@@ -25,6 +32,9 @@ function incluir(ev) {
   if (i >= 0) incluirEvento(ev.uid, i)
 }
 
+const caixa = ref(null)
+useJanela(caixa, { aberta: () => ui.eventos, fechar })
+
 // ---------- formulário ----------
 const editando = ref(null)
 const rascunho = reactive({})
@@ -38,6 +48,7 @@ async function abrirForm(ev, e) {
   Object.keys(rascunho).forEach(k => delete rascunho[k])
   Object.assign(rascunho, Object.fromEntries(CAMPOS.map(k => [k, ''])), base)
   editando.value = ev ? ev.uid : 'novo'
+  rascunhoAberto = JSON.stringify(rascunho)
   erro.value = ''
   await nextTick()
   formEl.value?.scrollIntoView({ block: 'nearest' })
@@ -83,7 +94,7 @@ function tirar(ev) {
 
 <template>
   <div class="modal" @click.self="fechar">
-    <div class="box eventos-viagem" role="dialog" aria-label="Eventos da viagem">
+    <div ref="caixa" class="box eventos-viagem" role="dialog" aria-modal="true" aria-label="Eventos da viagem">
       <div class="phhead">
         <h3>Eventos da viagem</h3>
         <button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button>

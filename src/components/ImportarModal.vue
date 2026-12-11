@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useJanela } from '../lib/useJanela.js'
 import { TriangleAlert, Download, Lock } from 'lucide-vue-next'
 import { ui, plan, byId, importPlan, comparacaoImportacao, baixarArquivo, dadosParaContexto } from '../store.js'
 import { lerPlano, ehRespostaDeIA } from '../lib/validacao.js'
@@ -22,6 +23,10 @@ const diaMes = iso => { const d = new Date(iso); return isNaN(d) ? '' : String(d
 const erroVazio = ref(false)
 watch(text, () => { erroVazio.value = false }) // inclusive quando o texto vem do arquivo escolhido
 function close() { ui.showImport = false; text.value = '' }
+// fechar pela pessoa (Esc, fundo, Cancelar): com texto colado, pergunta antes de descartar
+function fechar() { if (text.value.trim() && !confirm('Descartar o texto colado?')) return; close() }
+const caixa = ref(null)
+useJanela(caixa, { aberta: () => ui.showImport, fechar })
 // o erro (JSON inválido, não é plano, versão mais nova) já aparece no lugar: Importar não faz nada
 function doImport() {
   if (!text.value.trim()) { erroVazio.value = true; return }
@@ -41,9 +46,9 @@ function baixarContexto() {
 </script>
 
 <template>
-  <div class="modal" v-if="ui.showImport" @click.self="close">
-    <div class="box">
-      <h3 style="margin-top:0">Importar plano</h3>
+  <div class="modal" v-if="ui.showImport" @click.self="fechar">
+    <div ref="caixa" class="box" role="dialog" aria-modal="true" aria-labelledby="titulo-importar">
+      <h3 id="titulo-importar" style="margin-top:0">Importar plano</h3>
       <p style="font-size:13px">Escolha o arquivo .json exportado (por exemplo, da pasta compartilhada do OneDrive) ou cole o conteúdo abaixo. O plano atual será substituído (inteiro, ou só o roteiro, se você escolher).</p>
       <section class="import-ia" aria-labelledby="import-ia-titulo">
         <h4 id="import-ia-titulo">Planejar com uma IA</h4>
@@ -62,8 +67,8 @@ function baixarContexto() {
         <blockquote v-if="lido?.explicacao" class="import-explicacao"><b>Explicação da IA:</b> {{ lido.explicacao }}</blockquote>
         <fieldset class="import-modo">
           <legend>O que importar</legend>
-          <label><input type="radio" value="tudo" v-model="modo" @change="modoManual = true"> Tudo (substitui o plano inteiro)</label>
-          <label><input type="radio" value="roteiro" v-model="modo" @change="modoManual = true"> Só o roteiro (dias e paradas; mantém grupo, avaliações, capas, custos, câmbio e eventos)</label>
+          <label><input type="radio" name="modo-importar" value="tudo" v-model="modo" @change="modoManual = true"> Tudo (substitui o plano inteiro)</label>
+          <label><input type="radio" name="modo-importar" value="roteiro" v-model="modo" @change="modoManual = true"> Só o roteiro (dias e paradas; mantém grupo, avaliações, capas, custos, câmbio e eventos)</label>
         </fieldset>
         <table class="comparacao">
           <thead><tr><th></th><th>Atual</th><th>Arquivo</th></tr></thead>
@@ -82,7 +87,7 @@ function baixarContexto() {
         <p class="nota-copia">Uma cópia do plano atual fica em Versões anteriores.</p>
       </template>
       <div class="modal-acts">
-        <button @click="close">Cancelar</button>
+        <button @click="fechar">Cancelar</button>
         <button class="primary" @click="doImport">Importar</button>
       </div>
     </div>

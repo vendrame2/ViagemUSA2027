@@ -1,20 +1,24 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useJanela } from '../lib/useJanela.js'
 import { X } from 'lucide-vue-next'
 import Marcas from './Marcas.vue'
 import { plan, byId, ui, color, usage, addTo } from '../store.js'
 
 const item = computed(() => ui.pickFor && byId[ui.pickFor])
 const inDay = d => d.stops.some(s => s.id === ui.pickFor)
-function pick(i) { addTo(i, ui.pickFor); ui.pickFor = null }
+const fechar = () => { ui.pickFor = null }
+function pick(i) { addTo(i, ui.pickFor); fechar() }
+const caixa = ref(null)
+useJanela(caixa, { aberta: () => item.value, fechar })
 </script>
 
 <template>
-  <div class="modal" v-if="item" @click.self="ui.pickFor = null">
-    <div class="box pickbox">
+  <div class="modal" v-if="item" @click.self="fechar">
+    <div ref="caixa" class="box pickbox" role="dialog" aria-modal="true" aria-labelledby="titulo-escolher-dia">
       <div class="phhead">
-        <h3>Adicionar a um dia</h3>
-        <button class="x" @click="ui.pickFor = null" aria-label="Fechar"><X class="ic" /></button>
+        <h3 id="titulo-escolher-dia">Adicionar a um dia</h3>
+        <button class="x" type="button" @click="fechar" aria-label="Fechar"><X class="ic" /></button>
       </div>
       <div class="count">{{ item.name }} · <Marcas :flags="item.flags" /><span v-if="usage[item.id]"> · já em {{ usage[item.id].map(u => u.label).join(', ') }}</span></div>
       <div class="picklist">

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useJanela } from '../lib/useJanela.js'
 import { X } from 'lucide-vue-next'
 import DistribuicaoTempo from './DistribuicaoTempo.vue'
 import AlertasDia from './AlertasDia.vue'
@@ -14,6 +15,8 @@ import { eventosDoDia, rotuloStatusEvento, textoDatas, textoImpacto } from '../l
 // explicado. Detalhes turísticos baixados sob demanda (como na ficha); sem eles, "indisponível".
 const dia = computed(() => (ui.indicadoresDia !== null ? plan.days[ui.indicadoresDia] : null))
 const fechar = () => { ui.indicadoresDia = null }
+const caixa = ref(null)
+useJanela(caixa, { aberta: () => ui.indicadoresDia !== null && dia.value, fechar })
 // eventos do período que caem neste dia (com o status: confirmado, previsão ou cancelado)
 const eventosNoDia = computed(() => (dia.value ? eventosDoDia(plan.eventos, dia.value) : []))
 
@@ -79,7 +82,7 @@ const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
 
 <template>
   <div class="modal" v-if="dia && ind" @click.self="fechar">
-    <div class="box indicadores" role="dialog" :aria-label="'Indicadores · ' + dia.date">
+    <div ref="caixa" class="box indicadores" role="dialog" aria-modal="true" :aria-label="'Indicadores · ' + dia.date">
       <div class="phhead">
         <h3>Indicadores · {{ dia.date }}</h3>
         <button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button>

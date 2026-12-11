@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch, nextTick } from 'vue'
+import { useJanela } from '../lib/useJanela.js'
 import { X, Lock, Trash2 } from 'lucide-vue-next'
 import { STATUS_RESERVA, NECESSIDADES, normalizarReserva, linkSeguro, pareceSegredo, MSG_SEGREDO, reservaDaParada } from '../lib/reservas.js'
 import { lerDinheiro, escreverDinheiro } from '../lib/dinheiro.js'
@@ -22,7 +23,8 @@ const pessoas = computed(() => plan.grupo?.pessoas || [])
 const rascunho = reactive({})
 const erro = ref('')
 const statusEl = ref(null)
-let gatilho = null
+const caixa = ref(null)
+let rascunhoAberto = '' // o formulário como abriu: fechar sem mudar nada não pergunta
 
 function carregar() {
   const s = stop.value
@@ -39,25 +41,25 @@ function carregar() {
     participantes: validos.length ? validos : pessoas.value.map(p => p.uid),
     link: r?.link || '', prazoCancelamento: r?.prazoCancelamento || '', obs: r?.obs || '',
   })
+  rascunhoAberto = JSON.stringify(rascunho)
   erro.value = ''
 }
 watch(() => ui.reserva?.stopUid, async uid => {
   if (!uid) return
-  gatilho = document.activeElement
   carregar()
   await nextTick()
   statusEl.value?.focus()
 }, { immediate: true })
 // a parada sumiu (tirada, Desfazer de outra ação): fecha
-watch(stop, s => { if (!s && ui.reserva) fechar() })
+watch(stop, s => { if (!s && ui.reserva) fecharJa() })
 
-async function fechar() {
-  ui.reserva = null
-  const volta = gatilho
-  gatilho = null
-  await nextTick()
-  if (volta?.isConnected) volta.focus()
+// o foco volta ao botão que abriu (useJanela); Esc, fundo ou X com o formulário alterado perguntam antes
+function fecharJa() { ui.reserva = null }
+function fechar() {
+  if (JSON.stringify(rascunho) !== rascunhoAberto && !confirm('Descartar as mudanças da reserva?')) return
+  fecharJa()
 }
+useJanela(caixa, { aberta: () => stop.value, fechar, foco: () => statusEl.value })
 const previa = computed(() => { const v = lerDinheiro(rascunho.valor); return String(rascunho.valor || '').trim() && Number.isFinite(v) ? (rascunho.moeda === 'BRL' ? fmtBRL(v) : fmtUSD(v)) : '' })
 // ingresso também lançado à mão em Custos para o mesmo local neste dia: os dois somam
 const lancadoAMao = computed(() => pos.value && ingressosDaParada(pos.value.dayIdx, pos.value.stopIdx).some(l => l.origem !== 'reserva'))
@@ -80,20 +82,20 @@ function salvar() {
     link, prazoCancelamento: rascunho.prazoCancelamento, obs: rascunho.obs,
   }, new Set(pessoas.value.map(p => p.uid)))
   definirReserva(ui.reserva.stopUid, nova)
-  fechar()
+  fecharJa()
 }
 function tirar() {
   const uid = ui.reserva.stopUid
   const antiga = JSON.parse(JSON.stringify(reserva.value))
   definirReserva(uid, null)
-  fechar()
+  fecharJa()
   notify('Reserva tirada', { rotulo: 'Desfazer', fn: () => definirReserva(uid, antiga) })
 }
 </script>
 
 <template>
   <div class="modal" v-if="stop" @click.self="fechar">
-    <div class="box reserva-parada" role="dialog" :aria-label="`Reserva de ${nome}`">
+    <div ref="caixa" class="box reserva-parada" role="dialog" aria-modal="true" :aria-label="`Reserva de ${nome}`">
       <div class="phhead">
         <h3>Reserva · {{ nome }}</h3>
         <button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button>

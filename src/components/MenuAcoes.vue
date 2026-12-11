@@ -6,13 +6,15 @@ import { ui, exportJson, resetPlan, clearPlan, duplicarDia } from '../store.js'
 // Menu "⋯" do celular: ações gerais do plano (e "Editar dia" quando há um dia aberto)
 const props = defineProps({ editarDia: { type: Number, default: null } })
 const aberto = ref(false)
-function act(fn) { aberto.value = false; fn() }
+const botao = ref(null)
+// o item some com o menu: o foco passa ao botão "⋯", para a janela aberta devolvê-lo ali ao fechar
+function act(fn) { aberto.value = false; botao.value?.focus(); fn() }
 const imprimir = () => { ui.imprimir = true }
 </script>
 
 <template>
   <div class="menu-acoes">
-    <button type="button" class="menu-btn" aria-label="Mais ações" :aria-expanded="aberto" @click="aberto = !aberto"><Ellipsis class="ic" /></button>
+    <button ref="botao" type="button" class="menu-btn" aria-label="Mais ações" :aria-expanded="aberto" @click="aberto = !aberto"><Ellipsis class="ic" /></button>
     <template v-if="aberto">
       <div class="menu-veu" @click="aberto = false"></div>
       <div class="menu-lista" role="menu">

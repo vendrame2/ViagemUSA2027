@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { useJanela } from '../lib/useJanela.js'
 import { X, Plus, Trash2, Lock } from 'lucide-vue-next'
 import { FAIXAS, PESSOAS_MAX, resumoGrupo, novaPessoa } from '../lib/grupo.js'
 import { plan, ui, notify } from '../store.js'
@@ -7,6 +8,8 @@ import { plan, ui, notify } from '../store.js'
 // Tela "Grupo da viagem": uma linha por pessoa, sem nome. Dado pessoal: fica só neste aparelho e no
 // plano exportado (OneDrive). Idade/altura gravam ao confirmar o campo e só se válidas.
 const fechar = () => { ui.grupo = false }
+const caixa = ref(null)
+useJanela(caixa, { aberta: () => ui.grupo, fechar })
 const pessoas = computed(() => plan.grupo?.pessoas || [])
 const resumo = computed(() => resumoGrupo(plan.grupo))
 const erro = ref(null) // { i, campo, msg } — erro de um campo de uma pessoa
@@ -44,7 +47,7 @@ function contextoIA(marcado) {
 
 <template>
   <div class="modal" v-if="ui.grupo" @click.self="fechar">
-    <div class="box grupo-viagem" role="dialog" aria-label="Grupo da viagem">
+    <div ref="caixa" class="box grupo-viagem" role="dialog" aria-modal="true" aria-label="Grupo da viagem">
       <div class="phhead">
         <h3>Grupo da viagem</h3>
         <button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button>
