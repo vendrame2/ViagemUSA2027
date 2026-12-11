@@ -13,6 +13,8 @@ const dias = computed(() => plan.days.map((d, i) => ({ d, i })).filter(({ i }) =
 const modo = k => (MODES.find(m => m.k === k) || {}).label || k
 const marcas = flags => flags.map(f => NOME_MARCA[f]).filter(Boolean).join(', ')
 // números só para os locais (os mesmos dos pinos); atividades levam o ícone do tipo
+// "chuva: X · cansaço: Y" (só os que existem)
+const planoBTexto = pb => [['chuva', 'chuva'], ['cansaco', 'cansaço']].filter(([k]) => byId[pb[k]]).map(([k, r]) => `${r}: ${byId[pb[k]].name}`).join(' · ')
 const numeros = computed(() => plan.days.map(d => numerosDoDia(d.stops)))
 </script>
 
@@ -41,6 +43,7 @@ const numeros = computed(() => plan.days.map(d => numerosDoDia(d.stops)))
             <span v-if="stats[i].atrasos[k] > 0" class="imp-atraso"> · atraso {{ stats[i].atrasos[k] }} min</span>
             <span v-if="!ehAtividade(s) && marcas(byId[s.id]?.flags || [])" class="imp-marcas"> · {{ marcas(byId[s.id].flags) }}</span>
           </div>
+          <div v-if="s.planoB" class="imp-planob">Plano B — {{ planoBTexto(s.planoB) }}</div>
           <div v-if="op.notas && s.note" class="imp-nota">Nota: {{ s.note }}</div>
         </li>
       </ul>

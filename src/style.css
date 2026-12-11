@@ -585,3 +585,26 @@ button.primary:hover{background:#1d4ed8}
   .editar-dia select{min-height:44px}
   .menu-lista button{min-height:44px} /* itens do menu "⋯" com alvo de toque de 44 px */
 }
+
+/* ---------- plano B (#7) ---------- */
+.plano-b{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.plano-b .sec{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--cinza-2);font-weight:700}
+.pb-linha{border-bottom:1px solid var(--cinza-4);padding:4px 0}
+.pb-topo{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pb-rotulo{display:inline-flex;align-items:center;gap:4px;color:var(--cinza-1);min-width:100px}
+.pb-rotulo .ic{width:14px;height:14px}
+.pb-nome{flex:1;min-width:0;font-weight:600}
+.pb-acoes{display:flex;gap:4px}
+.pb-topo>button,.pb-acoes button{padding:3px 10px;font-size:12px}
+.pb-escolha{display:flex;flex-direction:column;gap:4px;margin-top:5px}
+.pb-escolha input{border:1px solid var(--cinza-3);border-radius:8px;padding:6px 9px;font:inherit}
+.pb-escolha ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto}
+.pb-escolha li button{width:100%;justify-content:flex-start;text-align:left;white-space:normal;font-size:12.5px}
+.pb-vazio{margin:0;font-size:12.5px;color:var(--cinza-1)}
+.pb-icone{width:13px;height:13px;margin-left:3px;vertical-align:-2px;color:var(--cinza-1)}
+.imp-planob{font-size:.92em;color:#374151;margin-top:1px}
+@media (max-width:768px){
+  .plano-b .sec{font-size:12px}
+  .pb-topo>button,.pb-acoes button,.pb-escolha li button{min-height:44px;min-width:44px;font-size:13px}
+  .pb-escolha input{font-size:16px;min-height:44px}
+}

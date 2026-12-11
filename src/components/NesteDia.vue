@@ -5,6 +5,7 @@ import { hhmm } from '../lib/calculos.js'
 import { MODES } from '../lib/constantes.js'
 import { ehAtividade, fixoValido, temPosicao } from '../lib/atividades.js'
 import { PRIORIDADES } from '../lib/prioridade.js'
+import PlanoB from './PlanoB.vue'
 import { fmtKm } from '../lib/calculos.js'
 import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe } from '../store.js'
 
@@ -97,6 +98,7 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
       <span>Chegar</span>
       <span class="v">{{ MODES.find(m => m.k === trecho.mode)?.label }} <small>{{ fmtKm(trecho.km) }} · ~{{ trecho.min }} min</small></span>
     </div>
+    <PlanoB v-if="!atividade" :stop-uid="stopUid" />
     <input class="nota" v-model="stop.note" placeholder="Nota (reserva, ingresso, horário…)" aria-label="Nota">
     <div class="neste-acoes">
       <select v-if="plan.days.length > 1" value="" aria-label="Mover para outro dia" @change="mover">

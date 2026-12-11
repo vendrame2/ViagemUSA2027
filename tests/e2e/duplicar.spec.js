@@ -59,8 +59,7 @@ test('duplicar dia no celular', async ({ page, isMobile }) => {
   await expect(page.locator('.folha-titulo')).not.toContainText('Cópia')
 })
 
-test('ficha aberta passa para a cópia ao duplicar', async ({ page, isMobile }) => {
-  await abrirApp(page)
+async function duplicarComFicha(page, isMobile) {
   if (isMobile) {
     await page.locator('.seletor-dia button').nth(2).click()
     await page.locator('.folha .stop', { hasText: "St. Patrick's" }).locator('.t').click()
@@ -69,13 +68,24 @@ test('ficha aberta passa para a cópia ao duplicar', async ({ page, isMobile }) 
   } else {
     await page.locator('.day').nth(1).locator('.stop', { hasText: "St. Patrick's" }).locator('.t').click()
     await page.locator('.day').nth(1).getByRole('button', { name: 'Duplicar dia' }).click()
-    await expect(page.locator('.day').nth(2).locator('.stop.sel')).toContainText("St. Patrick's")
   }
+}
+
+test('ficha aberta passa para a cópia ao duplicar', async ({ page, isMobile }) => {
+  await abrirApp(page)
+  await duplicarComFicha(page, isMobile)
+  if (!isMobile) await expect(page.locator('.day').nth(2).locator('.stop.sel')).toContainText("St. Patrick's")
   await page.locator('.ficha').getByRole('button', { name: '+15 min' }).click()
   const p = await planoSalvo(page)
   expect([p.days[1].stops[1].dur, p.days[2].stops[1].dur]).toEqual([30, 45]) // o original não muda
-  // Desfazer devolve a ficha à parada do original
-  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+})
+
+test('Desfazer devolve a ficha à parada do original', async ({ page, isMobile }) => {
+  await abrirApp(page)
+  await duplicarComFicha(page, isMobile)
+  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click() // o aviso dura 6 s: logo em seguida
   await page.locator('.ficha').getByRole('button', { name: '+15 min' }).click()
-  expect((await planoSalvo(page)).days[1].stops[1].dur).toBe(45)
+  const p = await planoSalvo(page)
+  expect(p.days).toHaveLength(6)
+  expect(p.days[1].stops[1].dur).toBe(45)
 })

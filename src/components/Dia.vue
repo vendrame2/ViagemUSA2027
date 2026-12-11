@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import draggable from 'vuedraggable'
-import { BedDouble, Clock, Footprints, Trash2, Check, Lock, Plus, Copy } from 'lucide-vue-next'
+import { BedDouble, Clock, Footprints, Trash2, Check, Lock, Plus, Copy, CloudRain, Armchair } from 'lucide-vue-next'
 import Marcas from './Marcas.vue'
 import CartaoAgora from './CartaoAgora.vue'
 import { ICONE_MODO, ICONE_ATIVIDADE } from '../lib/icones.js'
@@ -89,6 +89,8 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
                 <div class="t">
                   {{ nomeDaParada(element, byId) }}
                   <span v-if="element.atividade?.onde === 'hotel'" class="selo selo-hotel">no hotel</span>
+                  <CloudRain v-if="element.planoB?.chuva" class="ic pb-icone" role="img" aria-label="tem plano B para chuva" />
+                  <Armchair v-if="element.planoB?.cansaco" class="ic pb-icone" role="img" aria-label="tem plano B para cansaço" />
                   <span v-if="element.prioridade" class="selo selo-prio" :class="'prio-' + element.prioridade">{{ element.prioridade }}</span>
                   <span v-if="p?.atual === k" class="selo selo-agora">agora</span>
                   <span v-else-if="p?.proxima === k" class="selo selo-proxima">próxima</span>

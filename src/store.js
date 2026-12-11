@@ -14,6 +14,7 @@ import { CHAVE_EDITADO, lerVersoes, salvarVersao, compararPlanos, maisAntigo } f
 import { isMobile } from './lib/useMobile.js'
 import { nomeDaParada, criarAtividade, ehAtividade, ENDERECO_MAX } from './lib/atividades.js'
 import { destinoDoDia, dentroDaArea } from './lib/destinos.js'
+import { usarPlanoB } from './lib/planoB.js'
 
 // ---------- catálogo ----------
 export const items = catalog.items
@@ -241,6 +242,42 @@ export function pararMarcacao() {
   if (isMobile.value) ui.folha = 'meio'
 }
 watch(() => ui.ficha?.stopUid, uid => { if (ui.marcarNoMapa && uid !== ui.marcarNoMapa) pararMarcacao() })
+
+// Plano B (chuva/cansaço) de uma parada de local do catálogo; id null tira
+export function definirPlanoB(stopUid, motivo, id) {
+  const p = localizarParada(stopUid)
+  if (!p) return
+  const s = plan.days[p.dayIdx].stops[p.stopIdx]
+  if (ehAtividade(s)) return
+  const pb = { ...(s.planoB || {}) }
+  if (id && byId[id] && id !== s.id) pb[motivo] = id
+  else delete pb[motivo]
+  if (Object.keys(pb).length) s.planoB = pb
+  else delete s.planoB
+}
+// Usa o plano B: a parada vira o local alternativo (o original fica como plano B de volta), com Desfazer
+export function aplicarPlanoB(stopUid, motivo) {
+  const p = localizarParada(stopUid)
+  if (!p) return
+  const s = plan.days[p.dayIdx].stops[p.stopIdx]
+  const novo = usarPlanoB(s, motivo, byId)
+  if (!novo) return
+  const antes = { id: s.id, dur: s.dur, planoB: { ...s.planoB } }
+  const nomeOriginal = byId[s.id].name
+  Object.assign(s, novo)
+  // a ficha aberta nesta parada passa a mostrar o novo local
+  const fichaSegue = localId => { if (ui.ficha?.stopUid === stopUid) ui.ficha = { ...ui.ficha, localId } }
+  fichaSegue(novo.id)
+  notify(`Plano B: ${byId[novo.id].name} no lugar de ${nomeOriginal}`, {
+    rotulo: 'Desfazer',
+    fn: () => {
+      const q = localizarParada(stopUid)
+      if (!q) return
+      Object.assign(plan.days[q.dayIdx].stops[q.stopIdx], antes)
+      fichaSegue(antes.id)
+    },
+  })
+}
 
 // Move uma parada para o fim de outro dia (alternativa ao arrastar, no celular)
 export function moveStop(from, idx, to) {
