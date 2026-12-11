@@ -5,7 +5,7 @@ import DistribuicaoTempo from './DistribuicaoTempo.vue'
 import { indicadoresDaViagem } from '../lib/indicadores.js'
 import { resumoGrupo } from '../lib/grupo.js'
 import { fmtKm, fmtMin, LIMITES_PADRAO, normalizarLimites } from '../lib/calculos.js'
-import { plan, byId, stats, ui, alertasDoDia, custos, estadoDetalhes } from '../store.js'
+import { plan, byId, stats, ui, alertasDoDia, custos, estadoDetalhes, lancamentosDoDia, lancamentosDaViagem } from '../store.js'
 import { blocoCusto } from '../lib/custosTexto.js'
 import { fmtUSD, normalizarCambio } from '../lib/custos.js'
 
@@ -26,7 +26,7 @@ const tiles = computed(() => [
   { rotulo: 'Dias pesados', valor: String(v.value.diasPesados), fonte: `acima de ${limites.value.moderado} pontos` },
   { rotulo: 'Alertas', valor: String(totalAlertas.value), fonte: `${conflitos.value} ${conflitos.value === 1 ? 'conflito' : 'conflitos'} · veja em cada dia` },
   { rotulo: 'Grupo', ...grupoTile.value },
-  { rotulo: 'Custo familiar', ...blocoCusto(custos.value, plan.cambio, estadoDetalhes.value) },
+  { rotulo: 'Custo familiar', ...blocoCusto(custos.value, plan.cambio, estadoDetalhes.value, lancamentosDaViagem.value) },
 ])
 // perfil do grupo (dado pessoal, só no aparelho e no plano exportado)
 const grupoTile = computed(() => {
@@ -119,7 +119,7 @@ function restaurar() {
               <td class="ind-min">{{ d.fim || '—' }}</td>
               <td class="ind-col-esf"><span v-if="d.level.label" class="esf" :class="NIVEL[d.level.cls]">{{ d.level.label }}</span></td>
               <td class="ind-min">{{ alertasPorDia[d.i].length || '—' }}</td>
-              <td class="ind-min">{{ custos.porDia[d.i] ? blocoCusto(custos.porDia[d.i], undefined, estadoDetalhes).valor : '—' }}</td>
+              <td class="ind-min">{{ custos.porDia[d.i] ? blocoCusto(custos.porDia[d.i], undefined, estadoDetalhes, lancamentosDoDia(plan.days[d.i].uid)).valor : '—' }}</td>
             </tr>
           </tbody>
         </table>

@@ -26,3 +26,45 @@ test('detalhes ainda carregando ou indisponíveis não viram "sem preço"', () =
   expect(blocoCusto(r, undefined, 'indisponivel').fonte).toContain('indisponível')
   expect(textoIngresso({ estado: 'nao_estimado', usd: null, notas: [] }, undefined, 'carregando')).toBe('carregando…')
 })
+
+// ---------- com lançamentos (#11 parte 2) ----------
+import { textoIngresso as tiBruto, blocoCusto as bcBruto } from '../../src/lib/custosTexto.js'
+// o Intl usa espaço inquebrável entre o símbolo e o número
+const ns = s => s.replace(/\u00a0/g, ' ')
+const ti = (...a) => ns(tiBruto(...a))
+const bc = (...a) => { const b = bcBruto(...a); return { valor: ns(b.valor), fonte: ns(b.fonte) } }
+const R = extra => ({ usd: 0, estimadas: 0, semPreco: 0, parcial: false, semGrupo: false, ...extra })
+
+test('bloco soma estimativa e lançamentos e diz de onde vem', () => {
+  const b = bc(R({ usd: 47, estimadas: 1 }), undefined, 'ok', { usd: 100, brlSemCambio: 0, n: 2 })
+  expect(b.valor).toBe('US$ 147,00')
+  expect(b.fonte).toContain('2 lançamentos')
+  expect(b.fonte).toContain('ingressos estimados')
+  // sem lançamentos: igual a antes
+  expect(bc(R({ usd: 47, estimadas: 1 }), undefined, 'ok', { usd: 0, brlSemCambio: 0, n: 0 })).toEqual(bc(R({ usd: 47, estimadas: 1 }), undefined, 'ok'))
+})
+
+test('bloco com lançamentos e estimativa incompleta, sem grupo ou carregando: "≥"', () => {
+  const l = { usd: 60, brlSemCambio: 0, n: 1 }
+  expect(bc(R({ semPreco: 2 }), undefined, 'ok', l)).toMatchObject({ valor: '≥ US$ 60,00' })
+  expect(bc(R({ semPreco: 2 }), undefined, 'ok', l).fonte).toContain('2 sem preço')
+  expect(bc(R({ semGrupo: true }), undefined, 'ok', l).valor).toBe('≥ US$ 60,00')
+  expect(bc(R({ semGrupo: true }), undefined, 'ok', l).fonte).toContain('configure o grupo')
+  expect(bc(R({ semPreco: 3 }), undefined, 'carregando', l).fonte).toContain('carregando')
+  // dia sem locais e só lançamentos: valor certo do que foi lançado
+  expect(bc(R(), undefined, 'carregando', l).valor).toBe('US$ 60,00')
+})
+
+test('real sem câmbio no bloco fica à parte', () => {
+  expect(bc(R(), undefined, 'ok', { usd: 0, brlSemCambio: 540, n: 1 })).toMatchObject({ valor: 'R$ 540,00' })
+  const b = bc(R(), undefined, 'ok', { usd: 100, brlSemCambio: 540, n: 2 })
+  expect(b.valor).toBe('US$ 100,00')
+  expect(b.fonte).toContain('+ R$ 540,00 sem câmbio')
+})
+
+test('ingresso lançado: valor real e situação, mesmo com os detalhes carregando', () => {
+  const c = { estado: 'lancado', usd: 0, notas: [] }
+  expect(ti(c, undefined, 'carregando', [{ valor: 60, moeda: 'USD', situacao: 'pago' }])).toBe('US$ 60,00 · pago (lançado)')
+  expect(ti(c, undefined, 'ok', [{ valor: 60, desconto: 10, moeda: 'USD', situacao: 'pendente' }, { valor: 100, moeda: 'BRL', situacao: 'pago' }]))
+    .toBe('US$ 50,00 + R$ 100,00 · pendente/pago (lançado)')
+})

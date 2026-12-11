@@ -2,6 +2,7 @@
 // sempre como estimativa; parcial ou com preço faltando = "pelo menos" (≥); detalhes ainda carregando
 // ou indisponíveis não viram "sem preço".
 import { fmtUSD, fmtBRL, emReais, normalizarCambio } from './custos.js'
+import { liquido } from './lancamentos.js'
 
 const dataBR = iso => iso.split('-').reverse().join('/')
 const reaisComData = (usd, cambio) => {
@@ -11,9 +12,18 @@ const reaisComData = (usd, cambio) => {
 const comReais = (usd, cambio) => { const r = reaisComData(usd, cambio); return r ? `${fmtUSD(usd)} (${r})` : fmtUSD(usd) }
 const ESTADO_DETALHES = { carregando: 'carregando…', indisponivel: 'indisponível (sem os detalhes turísticos)' }
 
-// linha "Ingresso" de uma parada
-export function textoIngresso(c, cambio, estadoDetalhes = 'ok') {
+// ingresso lançado à mão para a parada: valor real (por moeda) e situação
+function textoLancado(lancs, cambio) {
+  const usd = lancs.filter(l => l.moeda === 'USD').reduce((s, l) => s + liquido(l), 0)
+  const brl = lancs.filter(l => l.moeda === 'BRL').reduce((s, l) => s + liquido(l), 0)
+  const valores = [lancs.some(l => l.moeda === 'USD') && comReais(usd, cambio), lancs.some(l => l.moeda === 'BRL') && fmtBRL(brl)].filter(Boolean)
+  return `${valores.join(' + ')} · ${[...new Set(lancs.map(l => l.situacao))].join('/')} (lançado)`
+}
+
+// linha "Ingresso" de uma parada (lancs: lançamentos de ingresso ligados a ela)
+export function textoIngresso(c, cambio, estadoDetalhes = 'ok', lancs = []) {
   if (!c) return ''
+  if (c.estado === 'lancado') return textoLancado(lancs, cambio)
   if (estadoDetalhes !== 'ok') return ESTADO_DETALHES[estadoDetalhes] || ''
   if (c.estado === 'nao_estimado') return 'não estimado'
   if (c.estado === 'sem_grupo') return 'não estimado (configure o grupo)'
@@ -41,8 +51,32 @@ export function detalheIngresso(c) {
   return partes.join(' · ')
 }
 
-// bloco "Custo familiar" (dia ou viagem) e a célula da tabela por dia
-export function blocoCusto(r, cambio, estadoDetalhes = 'ok') {
+// bloco "Custo familiar" (dia ou viagem) e a célula da tabela por dia; lanc = somaLancamentos(...)
+export function blocoCusto(r, cambio, estadoDetalhes = 'ok', lanc) {
+  return lanc?.n ? blocoComLancamentos(r, cambio, estadoDetalhes, lanc) : blocoEstimativa(r, cambio, estadoDetalhes)
+}
+
+function blocoComLancamentos(r, cambio, estadoDetalhes, lanc) {
+  const usd = (estadoDetalhes === 'ok' && !r.semGrupo ? r.usd : 0) + lanc.usd
+  // a parte estimada está incompleta (sem grupo, sem preço, parcial ou ainda carregando): "pelo menos"
+  const incompleto = r.semGrupo || r.semPreco > 0 || r.parcial
+  const partes = [`${lanc.n} ${lanc.n === 1 ? 'lançamento' : 'lançamentos'}`]
+  if (r.semGrupo) partes.push('ingressos: configure o grupo')
+  else if (estadoDetalhes !== 'ok' && r.semPreco) partes.push(estadoDetalhes === 'carregando' ? 'ingressos: carregando' : 'ingressos: indisponível')
+  else {
+    if (r.estimadas) partes.push('ingressos estimados')
+    if (r.semPreco) partes.push(`${r.semPreco} sem preço`)
+    if (r.parcial) partes.push('parcial')
+  }
+  const soReais = !usd && lanc.brlSemCambio > 0
+  if (lanc.brlSemCambio && !soReais) partes.push(`+ ${fmtBRL(lanc.brlSemCambio)} sem câmbio`)
+  if (soReais) partes.push('sem câmbio')
+  const reais = reaisComData(usd, cambio)
+  if (reais && usd) partes.push(reais)
+  return { valor: `${incompleto ? '≥ ' : ''}${soReais ? fmtBRL(lanc.brlSemCambio) : fmtUSD(usd)}`, fonte: partes.join(' · ') }
+}
+
+function blocoEstimativa(r, cambio, estadoDetalhes) {
   if (estadoDetalhes === 'carregando') return { valor: '…', fonte: 'carregando os detalhes turísticos' }
   if (estadoDetalhes === 'indisponivel') return { valor: '—', fonte: 'indisponível (sem os detalhes turísticos)' }
   if (r.semGrupo) return { valor: '—', fonte: 'não estimado (configure o grupo)' }

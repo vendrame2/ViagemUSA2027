@@ -87,3 +87,11 @@ test('participantes que saíram do grupo: o lançamento volta a ser de todos', (
   const t = totais([L({ valor: 100, participantes: ['saiu'] })])
   expect(t.porPessoa.map(p => p.usd)).toEqual([30 + 50, 17 + 50])
 })
+
+import { somaLancamentos } from '../../src/lib/lancamentos.js'
+test('soma de lançamentos (com filtro)', () => {
+  const ls = [L({ valor: 100, dia: 'd1' }), L({ valor: 540, moeda: 'BRL' }), L({ valor: 50, desconto: 10, dia: 'd1' })]
+  expect(somaLancamentos(ls, undefined)).toEqual({ usd: 140, brlSemCambio: 540, n: 3 })
+  expect(somaLancamentos(ls, undefined, l => l.dia === 'd1')).toEqual({ usd: 140, brlSemCambio: 0, n: 2 })
+  expect(somaLancamentos(undefined, undefined)).toEqual({ usd: 0, brlSemCambio: 0, n: 0 })
+})

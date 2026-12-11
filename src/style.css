@@ -725,3 +725,38 @@ button.primary:hover{background:#1d4ed8}
 .ind-dias th.ind-num{text-align:right;padding-left:8px}
 .ind-dias td.ind-min{padding-left:8px}
 .ingresso-detalhe{margin:0 0 4px;font-size:12px;color:var(--cinza-1)}
+
+/* ---------- custos da viagem: lançamentos e totais (#11) ---------- */
+.custos-viagem{max-width:680px}
+.custos-total{display:flex;flex-direction:column;gap:2px;background:var(--cinza-4);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.custos-rot{font-size:12px;color:var(--cinza-1);font-weight:600}
+.custos-val{font-size:22px;font-weight:650;color:var(--tinta);font-variant-numeric:tabular-nums}
+.custos-sit{font-size:13px;color:var(--tinta)}
+.custos-nota{font-size:12px;color:var(--cinza-1)}
+.custos-acoes{display:flex;gap:8px;margin-bottom:8px}
+.custos-form{display:flex;flex-wrap:wrap;gap:8px 12px;border:1px solid var(--cinza-3);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.custos-form>label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--cinza-1);font-weight:600;min-width:120px;flex:1 1 120px}
+.custos-form>label.largo{flex-basis:100%}
+.custos-form input,.custos-form select{font:inherit;font-size:14px;font-weight:400;color:var(--tinta);border:1px solid var(--cinza-3);border-radius:8px;padding:5px 7px;min-width:0}
+.custos-quem{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+.custos-quem legend{font-size:12px;color:var(--cinza-1);font-weight:600;padding:0;margin-bottom:3px}
+.custos-quem label{display:inline-flex;align-items:center;gap:5px}
+.custos-erro{flex-basis:100%;margin:0;color:var(--pes-tx);font-weight:600;font-size:13px}
+.custos-form-acoes{flex-basis:100%;display:flex;gap:8px}
+.custos-lista{list-style:none;margin:0 0 6px;padding:0}
+.custos-lista li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--cinza-4);font-size:13px}
+.custos-item{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.custos-item span{font-size:12px;color:var(--cinza-1)}
+.custos-obs{font-style:italic}
+.custos-item-val{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.custos-item-val small{display:block;font-weight:400;font-size:12px;color:var(--cinza-1)}
+.custos-est{font-size:12px;color:var(--cinza-1)}
+.custos-viagem .ind-tabela .ind-min{width:auto;white-space:nowrap}
+@media (max-width:760px){
+  .modal .box.custos-viagem{width:100%;max-width:none}
+  .custos-form input,.custos-form select{min-height:44px;font-size:16px}
+  .custos-viagem button{min-height:44px}
+  .custos-lista button{min-width:44px;justify-content:center}
+  .custos-quem label{min-height:44px}
+  .custos-lista li{flex-wrap:wrap}
+}

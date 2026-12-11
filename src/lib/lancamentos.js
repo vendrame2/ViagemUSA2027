@@ -55,6 +55,17 @@ function emDolar(l, cambio) {
   return c ? { usd: v / c.brlPorUsd, brl: 0 } : { usd: 0, brl: v }
 }
 
+// soma em US$ (real convertido pelo câmbio; sem câmbio fica à parte) dos lançamentos que passam no filtro
+export function somaLancamentos(lancs, cambio, filtro = () => true) {
+  const r = { usd: 0, brlSemCambio: 0, n: 0 }
+  for (const l of lancs || []) {
+    if (!filtro(l)) continue
+    const v = emDolar(l, cambio)
+    r.usd += v.usd; r.brlSemCambio += v.brl; r.n++
+  }
+  return r
+}
+
 export function totaisDeCustos({ days, lancamentos, custosAuto, grupo, cambio }) {
   const lancs = lancamentos || []
   const zero = () => ({ usd: 0, brlSemCambio: 0 })
