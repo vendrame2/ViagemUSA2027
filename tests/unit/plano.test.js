@@ -1,7 +1,8 @@
 import { test, expect } from 'vitest'
 import fixture from '../fixtures/plano-exemplo.json'
 import catalogo from '../../src/data/locais.json'
-import { normalizarPlano } from '../../src/lib/plano.js'
+import { normalizarPlano, ehProposta } from '../../src/lib/plano.js'
+import referencia from '../fixtures/proposta-referencia.json'
 
 const byId = Object.fromEntries(catalogo.items.map(i => [i.id, i]))
 
@@ -42,4 +43,61 @@ test('curadoria ausente vira {} e a presente é normalizada', () => {
   expect(normalizarPlano(structuredClone(fixture), byId).curadoria).toEqual({})
   const p = normalizarPlano({ ...structuredClone(fixture), curadoria: { 'NYC-01-01': { c: 'quero' }, 'NYC-99-99': { c: 'quero' } } }, byId)
   expect(p.curadoria).toEqual({ 'NYC-01-01': { c: 'quero' } })
+})
+
+// ---------- atividades e horário fixo ----------
+const dia = stops => ({ days: [{ uid: 'd1', date: '17/05 seg', stops }] })
+const almoco = extra => ({ uid: 'a1', atividade: { tipo: 'almoco', titulo: 'Almoço no deli', onde: 'aqui' }, dur: 50, note: '', mode: 'auto', ...extra })
+
+test('mantém atividade válida e descarta tipo desconhecido', () => {
+  const p = normalizarPlano(dia([almoco(), { uid: 'a2', atividade: { tipo: 'xyz', titulo: 'X', onde: 'aqui' } }, { uid: 'l1', id: 'NYC-01-01' }]), byId)
+  expect(p.days[0].stops.map(s => s.uid)).toEqual(['a1', 'l1'])
+  expect(p.days[0].stops[0]).toEqual(almoco())
+})
+
+test('título inválido vira o rótulo do tipo e onde inválido vira o padrão', () => {
+  const p = normalizarPlano(dia([almoco({ atividade: { tipo: 'almoco', titulo: 'x'.repeat(61), onde: 'praia' } })]), byId)
+  expect(p.days[0].stops[0].atividade).toEqual({ tipo: 'almoco', titulo: 'Almoço', onde: 'aqui' })
+})
+
+test('id do catálogo vence: atividade some da parada', () => {
+  const p = normalizarPlano(dia([{ uid: 'l1', id: 'NYC-01-01', atividade: { tipo: 'almoco', titulo: 'A', onde: 'aqui' } }]), byId)
+  expect(p.days[0].stops[0].id).toBe('NYC-01-01')
+  expect('atividade' in p.days[0].stops[0]).toBe(false)
+})
+
+test('id desconhecido com atividade válida vira atividade sem id', () => {
+  const p = normalizarPlano(dia([almoco({ id: 'NAO-EXISTE' })]), byId)
+  expect(p.days[0].stops).toHaveLength(1)
+  expect('id' in p.days[0].stops[0]).toBe(false)
+})
+
+test('atividade sem dur recebe a do tipo', () => {
+  const s = almoco(); delete s.dur
+  expect(normalizarPlano(dia([s]), byId).days[0].stops[0].dur).toBe(60)
+})
+
+test('fixo inválido some e válido fica, em local e atividade', () => {
+  const p = normalizarPlano(dia([
+    { uid: 'l1', id: 'NYC-01-01', fixo: '25:99' }, { uid: 'l2', id: 'NYC-01-02', fixo: '10:30' },
+    almoco({ fixo: '9:00' }), almoco({ uid: 'a2', fixo: '13:00' }),
+  ]), byId)
+  const [l1, l2, a1, a2] = p.days[0].stops
+  expect('fixo' in l1).toBe(false)
+  expect(l2.fixo).toBe('10:30')
+  expect('fixo' in a1).toBe(false)
+  expect(a2.fixo).toBe('13:00')
+})
+
+test('fixo ou título de atividade tiram o plano da proposta', () => {
+  const base = structuredClone(referencia)
+  expect(ehProposta(structuredClone(base), base)).toBe(true)
+  const comFixo = structuredClone(base)
+  comFixo.days[1].stops[0].fixo = '10:00'
+  expect(ehProposta(comFixo, base)).toBe(false)
+  const comAtividade = structuredClone(base)
+  comAtividade.days[0].stops.push(almoco())
+  const outroTitulo = structuredClone(comAtividade)
+  outroTitulo.days[0].stops.at(-1).atividade.titulo = 'Outro'
+  expect(ehProposta(outroTitulo, comAtividade)).toBe(false)
 })

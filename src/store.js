@@ -12,6 +12,7 @@ import { storage } from './sync/index.js'
 import { NOTA_MAX, proximoNaoAvaliado, classeDe, contarClasses } from './lib/curadoria.js'
 import { CHAVE_EDITADO, lerVersoes, salvarVersao, compararPlanos, maisAntigo } from './lib/versoes.js'
 import { isMobile } from './lib/useMobile.js'
+import { nomeDaParada } from './lib/atividades.js'
 
 // ---------- catálogo ----------
 export const items = catalog.items
@@ -130,7 +131,8 @@ const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 // dias em que cada local aparece
 export const usage = computed(() => {
   const u = {}
-  plan.days.forEach((d, i) => d.stops.forEach(s => { (u[s.id] = u[s.id] || []).push({ color: color(i), label: d.date }) }))
+  // atividades (sem id) não são locais do catálogo
+  plan.days.forEach((d, i) => d.stops.forEach(s => { if (s.id) (u[s.id] = u[s.id] || []).push({ color: color(i), label: d.date }) }))
   return u
 })
 export const plannedCount = computed(() => Object.keys(usage.value).length)
@@ -198,7 +200,7 @@ export function moveStop(from, idx, to) {
   const [s] = plan.days[from].stops.splice(idx, 1)
   if (!s) return
   plan.days[to].stops.push(s)
-  notify(`${byId[s.id].name} → ${plan.days[to].date}`)
+  notify(`${nomeDaParada(s, byId)} → ${plan.days[to].date}`)
 }
 
 // Tira a parada do dia, com "Desfazer" no aviso (apagar com um toque é fácil de errar)
@@ -207,7 +209,7 @@ export function tirarParada(dayIdx, stopIdx) {
   const [s] = dia.stops.splice(stopIdx, 1)
   if (!s) return
   if (ui.ficha?.stopUid === s.uid) fecharFicha()
-  notify(`${byId[s.id].name} saiu de ${dia.date}`, {
+  notify(`${nomeDaParada(s, byId)} saiu de ${dia.date}`, {
     rotulo: 'Desfazer',
     fn: () => { const d = plan.days.find(x => x.uid === dia.uid); if (d) d.stops.splice(Math.min(stopIdx, d.stops.length), 0, s) },
   })

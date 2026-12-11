@@ -3,6 +3,25 @@
 // um novo quando o uid falta ou já apareceu antes no mesmo arquivo.
 import { uid, makeStop } from '../data/proposta.js'
 import { normalizarCuradoria } from './curadoria.js'
+import { TIPO, normalizarAtividade, fixoValido } from './atividades.js'
+
+// Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
+// O id do catálogo vence: uma parada com id válido é local e perde o campo atividade.
+function normalizarParada(s, byId, uidUnico) {
+  if (!s || typeof s !== 'object') return null
+  let base
+  if (byId[s.id]) {
+    const { atividade, ...resto } = s
+    base = { mode: 'auto', note: '', ...resto, dur: s.dur ?? makeStop(s.id).dur }
+  } else {
+    const atividade = normalizarAtividade(s.atividade)
+    if (!atividade) return null
+    const { id, ...resto } = s
+    base = { mode: 'auto', note: '', ...resto, atividade, dur: s.dur ?? TIPO[atividade.tipo].dur }
+  }
+  if (!fixoValido(base.fixo)) delete base.fixo
+  return { ...base, uid: uidUnico(s.uid) }
+}
 
 export function normalizarPlano(p, byId) {
   const vistos = new Set()
@@ -19,13 +38,7 @@ export function normalizarPlano(p, byId) {
     start: d.start || '09:00',
     back: d.back ?? true,
     note: d.note || '',
-    stops: (d.stops || []).filter(s => byId[s.id]).map(s => ({
-      mode: 'auto',
-      note: '',
-      ...s,
-      dur: s.dur ?? makeStop(s.id).dur,
-      uid: uidUnico(s.uid),
-    })),
+    stops: (d.stops || []).map(s => normalizarParada(s, byId, uidUnico)).filter(Boolean),
   }))
 
   const covers = Object.fromEntries(
@@ -38,6 +51,7 @@ export function normalizarPlano(p, byId) {
 // true se o plano ainda é a proposta inicial, sem nenhuma edição (uids e datas de exportação não contam)
 export function ehProposta(plano, proposta) {
   const essencia = p => JSON.stringify((p.days || []).map(d => [d.date, d.title, d.start, d.back, d.note,
-    (d.stops || []).map(s => [s.id, s.dur, s.note || '', s.mode || 'auto'])]))
+    (d.stops || []).map(s => [s.id ?? '', s.atividade ? [s.atividade.tipo, s.atividade.titulo, s.atividade.onde] : '',
+      s.dur, s.note || '', s.mode || 'auto', s.fixo || ''])]))
   return essencia(plano) === essencia(proposta)
 }

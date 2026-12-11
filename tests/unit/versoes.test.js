@@ -49,3 +49,8 @@ test('maisAntigo só com as duas datas válidas', () => {
   expect(maisAntigo(undefined, '2026-12-09T12:00:00Z')).toBe(false)
   expect(maisAntigo('2026-12-01T10:00:00Z', null)).toBe(false)
 })
+
+test('atividades contam em Paradas', () => {
+  const p = { days: [{ uid: 'd', stops: [{ uid: 's0', id: 'NYC-01-01' }, { uid: 's1', atividade: { tipo: 'almoco', titulo: 'Almoço', onde: 'aqui' } }] }] }
+  expect(resumoPlano(p).paradas).toBe(2)
+})
