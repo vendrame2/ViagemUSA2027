@@ -105,6 +105,10 @@ O dono quer que o roteiro mostre esse dia real. As atividades que não estão no
 - **Tipos e padrões:** os da tabela acima, decisão minha a partir da lista da SPEC. O dono pode ajustar.
 - **Numeração:** só locais recebem número, e as atividades usam ícone.
 - **Atraso:** o resto do dia segue da hora real, não da hora fixa.
+- **Tempo do dia e esforço** (decisão minha, depois da revisão do desenho; o dono pode mudar):
+  - O cabeçalho do dia e a impressão mostram o **tempo real** do início ao fim, com atividades e esperas.
+  - A pontuação de esforço (+2 acima de 9 h) usa só o **tempo ativo**: o tempo total menos as durações das atividades e as esperas por horário fixo. Assim, almoço, descanso ou uma espera para um ingresso com hora marcada não deixam o dia mais "pesado".
+  - A revisão completa da pontuação fica para a etapa de indicadores.
 
 ## Fica a critério de quem implementa
 
