@@ -364,3 +364,70 @@ test.describe('posição', () => {
     expect(ruins).toEqual([])
   })
 })
+
+// ---------- posição: pino e marcar no mapa (#6) ----------
+test.describe('posição no mapa', () => {
+  const B = { lat: 40.7536, lng: -73.9832 }
+  const noLocal = (titulo = 'Almoço') => ({ atividade: { tipo: 'almoco', titulo, onde: 'local', pos: { ...B } } })
+  const pontoLivre = async page => { const b = await page.locator('.leaflet-container').boundingBox(); return { x: b.width * 0.75, y: b.height * 0.4 } }
+
+  test('pino próprio para atividade com posição', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'mapa coberto no PC')
+    await abrirApp(page, { plano: comAlmoco(2, noLocal()) })
+    await page.locator('.seletor-dia button').nth(2).click()
+    await expect(page.locator('.pin')).toHaveText(['1', '2', '3', '4'])
+    await expect(page.locator('.pin-atividade')).toHaveCount(1)
+    await expect(page.locator('.pin-atividade svg')).toHaveCount(1)
+    await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(6)
+    await page.locator('.pin-atividade').click()
+    await expect(page.locator('.painel-atividade')).toBeVisible()
+  })
+
+  test('tooltip mostra o título como texto', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'tooltip coberto no PC')
+    const titulo = '<img src=x onerror="window.__xss=1">'
+    await abrirApp(page, { plano: comAlmoco(2, noLocal(titulo)) })
+    await page.locator('.seletor-dia button').nth(2).click()
+    await page.locator('.pin-atividade').hover()
+    await expect(page.locator('.leaflet-tooltip')).toContainText(titulo)
+    await expect(page.locator('.leaflet-tooltip img')).toHaveCount(0)
+    expect(await page.evaluate(() => window.__xss)).toBeUndefined()
+  })
+
+  test('marcar no mapa grava a posição', async ({ page, isMobile }) => {
+    await abrirApp(page, { plano: comAlmoco() })
+    await abrirParada(page, isMobile, 1, 'Almoço')
+    const painel = page.locator('.painel-atividade')
+    await painel.getByLabel('Num endereço').check()
+    await painel.getByRole('button', { name: 'Marcar no mapa' }).click()
+    await expect(page.locator('.faixa-marcar')).toContainText('Toque no mapa onde fica')
+    await page.locator('.leaflet-container').click({ position: await pontoLivre(page) })
+    await expect(page.locator('.faixa-marcar')).toHaveCount(0)
+    const { pos, onde } = (await planoSalvo(page)).days[1].stops[4].atividade
+    expect(onde).toBe('local')
+    expect(pos.lat > 40.45 && pos.lat < 41 && pos.lng > -74.3 && pos.lng < -73.65, JSON.stringify(pos)).toBe(true)
+    await expect(page.locator('.painel-atividade .pa-posicao')).toBeVisible()
+  })
+
+  test('cancelar a marcação', async ({ page, isMobile }) => {
+    await abrirApp(page, { plano: comAlmoco() })
+    await abrirParada(page, isMobile, 1, 'Almoço')
+    const painel = page.locator('.painel-atividade')
+    await painel.getByLabel('Num endereço').check()
+    await painel.getByRole('button', { name: 'Marcar no mapa' }).click()
+    await page.locator('.faixa-marcar').getByRole('button', { name: 'Cancelar' }).click()
+    await expect(page.locator('.faixa-marcar')).toHaveCount(0)
+    expect((await planoSalvo(page)).days[1].stops[4].atividade.pos).toBeUndefined()
+    await expect(page.locator('.painel-atividade')).toBeVisible()
+  })
+
+  test('faixa de marcar com alvo de 44 px', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'celular')
+    await abrirApp(page, { plano: comAlmoco() })
+    await abrirParada(page, isMobile, 1, 'Almoço')
+    await page.locator('.painel-atividade').getByLabel('Num endereço').check()
+    await page.locator('.painel-atividade').getByRole('button', { name: 'Marcar no mapa' }).click()
+    const b = await page.locator('.faixa-marcar').getByRole('button', { name: 'Cancelar' }).boundingBox()
+    expect(b.width >= 43.5 && b.height >= 43.5, `${b.width}x${b.height}`).toBe(true)
+  })
+})

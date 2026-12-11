@@ -1,14 +1,15 @@
 <script setup>
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import L from 'leaflet'
-import { Layers, LocateFixed, MapPin } from 'lucide-vue-next'
+import { Layers, LocateFixed, MapPin, Crosshair } from 'lucide-vue-next'
 import Ficha from './Ficha.vue'
 import { HOTEL, OSM_TILES, OSM_ATTRIBUTION } from '../lib/constantes.js'
 import { useGeolocalizacao } from '../lib/useGeolocalizacao.js'
 import { rotaAPe } from '../lib/rotas.js'
 import { trechosReais } from '../lib/calculos.js'
-import { ehAtividade, numerosDoDia } from '../lib/atividades.js'
-import { plan, byId, stats, usage, filtered, ui, color, sel, abrirFicha, notify } from '../store.js'
+import { ehAtividade, numerosDoDia, temPosicao } from '../lib/atividades.js'
+import { iconeAtividade, tooltipTexto } from '../lib/pinoAtividade.js'
+import { plan, byId, stats, usage, filtered, ui, color, sel, abrirFicha, notify, definirPosicao, localizarParada } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 import { classeDe } from '../lib/curadoria.js'
 
@@ -87,6 +88,17 @@ async function draw(fit) {
     // pinos só dos locais, com o mesmo número da linha do tempo
     const numeros = numerosDoDia(d.stops)
     d.stops.forEach((s, k) => {
+      // atividade num endereço: pino com o ícone do tipo, sem número; tooltip só com texto
+      if (temPosicao(s)) {
+        const { lat, lng } = s.atividade.pos
+        bounds.push([lat, lng])
+        const selecionado = ui.ficha?.stopUid === s.uid
+        L.marker([lat, lng], { icon: iconeAtividade(s.atividade.tipo, c, all ? 20 : 24, selecionado), zIndexOffset: selecionado ? 900 : 500 })
+          .bindTooltip(tooltipTexto([`${d.date} · ${s.atividade.titulo}`, stats.value[i].times[k]]))
+          .on('click', () => abrirFicha(null, s.uid))
+          .addTo(layerPlan)
+        return
+      }
       if (ehAtividade(s)) return
       const p = byId[s.id]
       bounds.push([p.lat, p.lng])
@@ -118,6 +130,18 @@ async function draw(fit) {
   }
 }
 
+// ---------- marcar no mapa a posição de uma atividade ----------
+function fimMarcacao() {
+  ui.marcarNoMapa = null
+  if (isMobile.value) ui.folha = 'meio'
+}
+function marcarPosicao(e) {
+  const uid = ui.marcarNoMapa
+  if (!uid) return
+  if (!localizarParada(uid)) { fimMarcacao(); return } // a atividade saiu do plano
+  if (definirPosicao(uid, e.latlng)) fimMarcacao() // fora da área: avisa e continua marcando
+}
+
 // ---------- minha localização ----------
 const geo = useGeolocalizacao()
 function botaoLocalizacao() {
@@ -147,6 +171,7 @@ onMounted(() => {
   layerCat = L.layerGroup().addTo(map)
   layerPlan = L.layerGroup().addTo(map)
   layerEu = L.layerGroup().addTo(map)
+  map.on('click', marcarPosicao)
   draw(true)
   document.addEventListener('visibilitychange', aoOcultar)
 })
@@ -167,7 +192,7 @@ watch(() => ui.focusSeq, () => nextTick(() => { const p = sel.value; if (p) cent
 </script>
 
 <template>
-  <section class="pane mapwrap" :class="{ 'mapa-neutro': ui.mapa.fundoNeutro }">
+  <section class="pane mapwrap" :class="{ 'mapa-neutro': ui.mapa.fundoNeutro, marcando: ui.marcarNoMapa }">
     <div ref="el" class="map"></div>
     <div class="mapa-botoes">
       <button type="button" class="mapa-btn" aria-label="Camadas" title="Camadas" :aria-expanded="camadas" @click="camadas = !camadas"><Layers class="ic" /></button>
@@ -183,6 +208,10 @@ watch(() => ui.focusSeq, () => nextTick(() => { const p = sel.value; if (p) cent
     <button type="button" class="chip mapa-chip" :class="{ on: ui.mapa.mostrarCatalogo }" @click="ui.mapa.mostrarCatalogo = !ui.mapa.mostrarCatalogo">
       <MapPin class="ic" aria-hidden="true" />{{ ui.mapa.mostrarCatalogo ? 'Esconder outros locais' : 'Mostrar outros locais' }}
     </button>
+    <div v-if="ui.marcarNoMapa" class="faixa-marcar" role="status">
+      <Crosshair class="ic" aria-hidden="true" /><span>Toque no mapa onde fica</span>
+      <button type="button" @click="fimMarcacao">Cancelar</button>
+    </div>
     <div class="mapnote" v-if="isFile">O OpenStreetMap não libera o mapa para arquivos abertos direto do disco (file://). Use <code>npm run dev</code> ou o site publicado.</div>
     <Ficha v-if="!isMobile && ui.ficha" class="ficha-painel" />
   </section>
