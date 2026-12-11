@@ -129,3 +129,51 @@ test('importar sem as reservas marca a perda', () => {
   const sem = { days: [dia([loc('s1', 'NYC-01-02')])] }
   expect(compararPlanos(com, sem).find(l => l.campo === 'reservas')).toMatchObject({ rotulo: 'Reservas', atual: 1, arquivo: 0, perde: true })
 })
+
+// ---------- correções da revisão ----------
+import { linkSeguro, reservaDaParada } from '../../src/lib/reservas.js'
+
+test('pareceSegredo pega cartão seguido da validade e CPF sem pontos; telefone passa', () => {
+  expect(pareceSegredo('cartão 4111 1111 1111 1111 12/28 123')).toBe('cartao')
+  expect(pareceSegredo('5555 5555 5555 4444 03/29')).toBe('cartao')
+  expect(pareceSegredo('4111111111111111 1228')).toBe('cartao')
+  expect(pareceSegredo('CPF 12345678909')).toBe('cpf')
+  expect(pareceSegredo('11111111111')).toBeNull() // dígitos iguais não são CPF
+  expect(pareceSegredo('+55 13 99123 4567 8')).toBeNull() // telefone com "+"
+  expect(pareceSegredo('reserva 12345678901')).toBeNull() // 11 dígitos sem os verificadores do CPF
+})
+
+test('link: sem usuário/senha embutidos; guarda o endereço normalizado', () => {
+  expect(linkSeguro('https://user:pw@exemplo.com/r')).toBeNull()
+  expect(linkSeguro(' https://exemplo.com/a b ')).toBe('https://exemplo.com/a%20b')
+  expect(linkSeguro('data:text/html,oi')).toBeNull()
+})
+
+test('a reserva é do local em que foi feita (plano B em uso não herda)', () => {
+  const r = R({ horario: '10:30', valor: 120, local: 'NYC-01-02' })
+  expect(reservaDaParada(loc('s1', 'NYC-01-02', { reserva: r }))).toBe(r)
+  expect(reservaDaParada(loc('s1', 'NYC-07-01', { reserva: r }))).toBeNull()
+  expect(reservaDaParada(at('a1', 'jantar', { reserva: R() }))).toMatchObject({ status: 'confirmada' })
+  // ao carregar: reserva antiga (sem local) adota o local da parada; com outro local, não manda no fixo
+  const p = normalizarPlano({ days: [dia([
+    loc('s1', 'NYC-01-02', { reserva: R({ horario: '10:30' }) }),
+    loc('s2', 'NYC-07-01', { reserva: R({ horario: '11:00', local: 'NYC-01-04' }) }),
+    loc('s3', 'NYC-01-05', { reserva: R({ local: 'NYC-99-99' }) }),
+  ])] }, byId)
+  const [s1, s2, s3] = p.days[0].stops
+  expect(s1.reserva.local).toBe('NYC-01-02')
+  expect(s2.reserva.local).toBe('NYC-01-04')
+  expect('fixo' in s2).toBe(false)
+  expect(s3.reserva.local).toBe('NYC-01-05')
+  // custos e alertas ignoram a reserva de outro local
+  const d = dia([loc('s2', 'NYC-07-01', { reserva: { status: 'pendente', valor: 50, local: 'NYC-01-04' } })])
+  expect(lancamentosDasReservas([d], byId)).toEqual([])
+  expect(deReserva(rodar([d])[0])).toEqual([])
+})
+
+test('"não necessária" não alerta data diferente; compra indisponível não supõe o motivo', () => {
+  const d = dia([loc('s1', 'NYC-01-02', { reserva: { status: 'nao_necessaria', data: '2027-05-20' } }), loc('s2', 'NYC-01-04', { reserva: { status: 'indisponivel' } })])
+  const a = rodar([d])[0]
+  expect(a.map(x => x.regra)).not.toContain('reserva-data')
+  expect(a.find(x => x.regra === 'reserva-indisponivel').motivo).toContain('indisponível no momento')
+})

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch, nextTick } from 'vue'
 import { X, Lock, Trash2 } from 'lucide-vue-next'
-import { STATUS_RESERVA, NECESSIDADES, normalizarReserva, linkSeguro, pareceSegredo, MSG_SEGREDO } from '../lib/reservas.js'
+import { STATUS_RESERVA, NECESSIDADES, normalizarReserva, linkSeguro, pareceSegredo, MSG_SEGREDO, reservaDaParada } from '../lib/reservas.js'
 import { lerDinheiro, escreverDinheiro } from '../lib/dinheiro.js'
 import { fmtUSD, fmtBRL } from '../lib/custos.js'
 import { MOEDAS } from '../lib/lancamentos.js'
@@ -15,6 +15,9 @@ const pos = computed(() => localizarParada(ui.reserva?.stopUid))
 const dia = computed(() => pos.value && plan.days[pos.value.dayIdx])
 const stop = computed(() => pos.value && dia.value.stops[pos.value.stopIdx])
 const nome = computed(() => (stop.value ? nomeDaParada(stop.value, byId) : ''))
+// a reserva deste local; a de outro local (plano B em uso) fica guardada e seria substituída ao salvar
+const reserva = computed(() => reservaDaParada(stop.value))
+const guardada = computed(() => (stop.value?.reserva && !reserva.value ? byId[stop.value.reserva.local]?.name || 'outro local' : ''))
 const pessoas = computed(() => plan.grupo?.pessoas || [])
 const rascunho = reactive({})
 const erro = ref('')
@@ -24,14 +27,14 @@ let gatilho = null
 function carregar() {
   const s = stop.value
   if (!s) return
-  const r = s.reserva
+  const r = reservaDaParada(s)
   const validos = (r?.participantes || []).filter(u => pessoas.value.some(p => p.uid === u))
   Object.keys(rascunho).forEach(k => delete rascunho[k])
   Object.assign(rascunho, {
     status: r?.status || 'pendente',
     necessidade: r?.necessidade || necessidadeDosDetalhes(s) || '',
     data: r?.data || dataISODoDia(dia.value.date) || '',
-    horario: r?.horario || s.fixo || '',
+    horario: r?.horario || '', // (não copia um horário fixo manual: ele sairia junto ao cancelar a reserva)
     valor: escreverDinheiro(r?.valor), moeda: r?.moeda || 'USD',
     participantes: validos.length ? validos : pessoas.value.map(p => p.uid),
     link: r?.link || '', prazoCancelamento: r?.prazoCancelamento || '', obs: r?.obs || '',
@@ -81,7 +84,7 @@ function salvar() {
 }
 function tirar() {
   const uid = ui.reserva.stopUid
-  const antiga = JSON.parse(JSON.stringify(stop.value.reserva))
+  const antiga = JSON.parse(JSON.stringify(reserva.value))
   definirReserva(uid, null)
   fechar()
   notify('Reserva tirada', { rotulo: 'Desfazer', fn: () => definirReserva(uid, antiga) })
@@ -118,12 +121,13 @@ function tirar() {
         </fieldset>
         <label class="largo">Observações <input v-model="rascunho.obs" maxlength="200" aria-label="Observações" placeholder="ex.: mesa para 4, entrada pelo lado"></label>
         <p class="custos-nota largo-nota">Reserva ativa com horário vira o horário fixo da parada; o valor entra nos custos (no lugar da estimativa do ingresso).</p>
+        <p v-if="guardada" class="custos-nota largo-nota">Esta parada guarda a reserva de {{ guardada }} (plano B em uso). Salvar aqui substitui aquela reserva.</p>
         <p v-if="lancadoAMao && previa" class="custos-nota largo-nota">Já há ingresso lançado à mão em Custos para este local neste dia: os dois valores somam.</p>
         <p v-if="erro" class="custos-erro" role="alert">{{ erro }}</p>
         <div class="custos-form-acoes">
           <button type="submit" class="primary">Salvar</button>
           <button type="button" @click="fechar">Cancelar</button>
-          <button v-if="stop.reserva" type="button" class="perigo reserva-tirar" @click="tirar"><Trash2 class="ic" aria-hidden="true" />Tirar reserva</button>
+          <button v-if="reserva" type="button" class="perigo reserva-tirar" @click="tirar"><Trash2 class="ic" aria-hidden="true" />Tirar reserva</button>
         </div>
       </form>
     </div>

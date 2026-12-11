@@ -10,7 +10,7 @@ import { normalizarPlanoB, normalizarDurPlanoB } from './planoB.js'
 import { normalizarLimites } from './calculos.js'
 import { normalizarGrupo } from './grupo.js'
 import { normalizarLancamentos, refsDoPlano } from './lancamentos.js'
-import { normalizarReserva, reservaAtiva } from './reservas.js'
+import { normalizarReserva, reservaAtiva, reservaDaParada } from './reservas.js'
 import { normalizarCambio } from './custos.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
@@ -40,8 +40,14 @@ function normalizarParada(s, byId, uidUnico, area, pessoas) {
   if (!prioridadeValida(base.prioridade)) delete base.prioridade
   // reserva: o horário de uma reserva ativa é o horário fixo da parada
   const reserva = normalizarReserva(base.reserva, pessoas)
-  if (reserva) { base.reserva = reserva; if (reservaAtiva(reserva) && reserva.horario) base.fixo = reserva.horario }
-  else delete base.reserva
+  if (reserva) {
+    // local da reserva: o do catálogo em que foi feita (reserva antiga ou local desconhecido: o da parada)
+    if (base.atividade) delete reserva.local
+    else if (!byId[reserva.local]) reserva.local = base.id
+    base.reserva = reserva
+    const valendo = reservaDaParada(base)
+    if (reservaAtiva(valendo) && valendo.horario) base.fixo = valendo.horario
+  } else delete base.reserva
   return { ...base, uid: uidUnico(s.uid) }
 }
 

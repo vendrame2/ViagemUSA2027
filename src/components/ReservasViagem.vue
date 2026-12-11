@@ -1,9 +1,9 @@
 <script setup>
 import { computed } from 'vue'
 import { X, Ticket } from 'lucide-vue-next'
-import { STATUS_RESERVA, resumoReserva } from '../lib/reservas.js'
+import { STATUS_RESERVA, resumoReserva, reservaDaParada } from '../lib/reservas.js'
 import { ehAtividade, nomeDaParada } from '../lib/atividades.js'
-import { plan, ui, byId, necessidadeDosDetalhes } from '../store.js'
+import { plan, ui, byId, necessidadeDosDetalhes, estadoDetalhes } from '../store.js'
 
 // "Reservas da viagem": por dia, as reservas registradas (com o status) e as paradas que os detalhes
 // turísticos dizem exigir ou recomendar reserva e que ainda não têm uma ("sem reserva registrada").
@@ -15,7 +15,8 @@ const dias = computed(() => plan.days.map((d, i) => {
   const vistos = new Set()
   const itens = []
   for (const s of d.stops) {
-    if (s.reserva) { itens.push({ s, nome: nomeDaParada(s, byId), texto: resumoReserva(s.reserva), status: s.reserva.status }); continue }
+    const r = reservaDaParada(s)
+    if (r) { itens.push({ s, r, nome: nomeDaParada(s, byId), texto: resumoReserva(r), status: r.status }); continue }
     if (ehAtividade(s) || vistos.has(s.id)) continue
     vistos.add(s.id)
     const nec = necessidadeDosDetalhes(s)
@@ -38,17 +39,18 @@ const resumo = computed(() => {
         <button class="x" type="button" aria-label="Fechar" @click="fechar"><X class="ic" /></button>
       </div>
       <p v-if="resumo" class="reservas-resumo">{{ resumo }}</p>
+      <p v-if="estadoDetalhes !== 'ok'" class="custos-nota">{{ estadoDetalhes === 'carregando' ? 'Detalhes turísticos carregando' : 'Detalhes turísticos indisponíveis agora' }}: as reservas exigidas ou recomendadas por eles não aparecem nesta lista.</p>
       <section v-for="d in dias" :key="d.uid" class="ind-secao">
         <h4>{{ d.rotulo }}</h4>
         <ul class="reservas-lista">
           <li v-for="it in d.itens" :key="it.s.uid" :class="{ 'reserva-falta': it.status === 'sem' }">
             <div class="custos-item"><b>{{ it.nome }}</b><span>{{ it.texto }}</span></div>
-            <button type="button" :aria-label="`${it.s.reserva ? 'Abrir' : 'Registrar'} reserva de ${it.nome}`" @click="ui.reserva = { stopUid: it.s.uid }">
-              <Ticket class="ic" aria-hidden="true" />{{ it.s.reserva ? 'Abrir' : 'Registrar' }}</button>
+            <button type="button" :aria-label="`${it.r ? 'Abrir' : 'Registrar'} reserva de ${it.nome}`" @click="ui.reserva = { stopUid: it.s.uid }">
+              <Ticket class="ic" aria-hidden="true" />{{ it.r ? 'Abrir' : 'Registrar' }}</button>
           </li>
         </ul>
       </section>
-      <p v-if="!dias.length" class="ind-vazio">Nenhuma reserva registrada, e os detalhes turísticos não apontam reservas exigidas nas paradas do roteiro.</p>
+      <p v-if="!dias.length" class="ind-vazio">{{ estadoDetalhes === 'ok' ? 'Nenhuma reserva registrada, e os detalhes turísticos não apontam reservas exigidas nas paradas do roteiro.' : 'Nenhuma reserva registrada.' }}</p>
       <p class="ind-nota">Registre ou edite a reserva pela ficha da parada (linha "Reserva") ou aqui.</p>
     </div>
   </div>

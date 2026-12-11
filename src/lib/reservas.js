@@ -14,12 +14,21 @@ const STATUS = new Set(STATUS_RESERVA.map(s => s.k)), NEC = new Set(NECESSIDADES
 export const rotuloStatus = k => STATUS_RESERVA.find(s => s.k === k)?.rotulo || k
 // ativa: ainda vai acontecer (o horário dela manda no horário fixo da parada)
 export const reservaAtiva = r => ['pendente', 'indisponivel', 'confirmada', 'paga'].includes(r?.status)
+// a reserva vale só para o local em que foi feita: com o plano B em uso (outro local na parada) ela
+// fica guardada, sem efeito, até a parada voltar ao local original
+export const reservaDaParada = s => {
+  const r = s?.reserva
+  return r && (ehAtividade(s) || !r.local || r.local === s.id) ? r : null
+}
 
 const isoValido = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z'))
-// link só https, até 500 caracteres; null se não serve
+// link só https, até 500 caracteres, sem usuário/senha embutidos; guarda o endereço normalizado
 export function linkSeguro(s) {
   if (typeof s !== 'string' || s.trim().length > 500) return null
-  try { const u = new URL(s.trim()); return u.protocol === 'https:' ? s.trim() : null } catch { return null }
+  try {
+    const u = new URL(s.trim())
+    return u.protocol === 'https:' && !u.username && !u.password && u.href.length <= 500 ? u.href : null
+  } catch { return null }
 }
 
 export function normalizarReserva(r, pessoas = new Set()) {
@@ -34,6 +43,7 @@ export function normalizarReserva(r, pessoas = new Set()) {
   if (link) x.link = link
   if (isoValido(r.prazoCancelamento)) x.prazoCancelamento = r.prazoCancelamento
   if (typeof r.obs === 'string' && r.obs.trim()) x.obs = r.obs.trim().slice(0, 200)
+  if (typeof r.local === 'string' && r.local) x.local = r.local // conferido com o catálogo em normalizarParada
   return x
 }
 
@@ -47,13 +57,29 @@ function luhn(d) {
   }
   return soma % 10 === 0
 }
+function cpfValido(d) {
+  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false
+  const dv = n => { let s = 0; for (let i = 0; i < n; i++) s += +d[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r }
+  return dv(9) === +d[9] && dv(10) === +d[10]
+}
+// sequências de dígitos separadas por espaço ou hífen (ex.: "4111 1111 1111 1111 12/28" → grupos);
+// cartão: grupos consecutivos (a partir de qualquer grupo) com 13 a 19 dígitos, começando em 2–6, que
+// passam no Luhn — assim a validade/CVV colados depois não escondem o número. Depois de "+" é telefone.
 export function pareceSegredo(texto) {
   const s = String(texto || '')
   if (/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/.test(s)) return 'cpf'
   if (/\bsenha\s*[:=]/i.test(s)) return 'senha'
-  for (const m of s.matchAll(/\d(?:[ -]?\d){12,18}/g)) {
-    const d = m[0].replace(/\D/g, '')
-    if (d.length >= 13 && d.length <= 19 && luhn(d)) return 'cartao'
+  for (const m of s.matchAll(/\d+(?:[ -]\d+)*/g)) {
+    if (s[m.index - 1] === '+') continue
+    const grupos = m[0].split(/[ -]/)
+    if (grupos.some(cpfValido)) return 'cpf'
+    for (let i = 0; i < grupos.length; i++) {
+      let d = ''
+      for (let j = i; j < grupos.length && d.length < 19; j++) {
+        d += grupos[j]
+        if (d.length >= 13 && d.length <= 19 && /^[2-6]/.test(d) && luhn(d)) return 'cartao'
+      }
+    }
   }
   return null
 }
@@ -72,7 +98,7 @@ const SITUACAO = { paga: 'pago', confirmada: 'confirmado', pendente: 'pendente' 
 export function lancamentosDasReservas(days, byId) {
   const out = []
   for (const d of days) for (const s of d.stops) {
-    const r = s.reserva
+    const r = reservaDaParada(s)
     if (!r || typeof r.valor !== 'number' || r.status === 'cancelada') continue
     out.push({
       uid: `reserva:${s.uid}`, origem: 'reserva',

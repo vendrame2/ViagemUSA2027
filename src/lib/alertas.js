@@ -3,7 +3,7 @@
 import { ehAtividade, nomeDaParada, temPosicao } from './atividades.js'
 import { toMin, hhmm, fmtKm, fmtMin } from './calculos.js'
 import { dataISODoDia } from './datas.js'
-import { reservaAtiva } from './reservas.js'
+import { reservaAtiva, reservaDaParada } from './reservas.js'
 
 export const NIVEIS = [
   { k: 'conflito', rotulo: 'Conflito' },
@@ -97,13 +97,13 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo) {
     day.stops.forEach((s, k) => {
       if (st.atrasos[k] > 0) add('fixo', 'conflito', 'Conflito de horário', `${nome(s)}: chega ${st.atrasos[k]} min depois do horário fixo (${s.fixo}).`, 'roteiro', s, k)
       // reservas registradas pela família (locais e atividades)
-      const rv = s.reserva
+      const rv = reservaDaParada(s)
       if (rv) {
         if (rv.status === 'pendente') add('reserva-pendente', 'atencao', 'Reserva pendente', `${nome(s)}: reserva necessária e ainda pendente.`, 'reserva', s, k)
-        else if (rv.status === 'indisponivel') add('reserva-indisponivel', 'atencao', 'Compra da reserva indisponível', `${nome(s)}: a compra ainda não abriu — acompanhe a abertura das vendas.`, 'reserva', s, k)
+        else if (rv.status === 'indisponivel') add('reserva-indisponivel', 'atencao', 'Compra da reserva indisponível', `${nome(s)}: compra indisponível no momento — acompanhe as vendas ou veja uma alternativa.`, 'reserva', s, k)
         else if (rv.status === 'cancelada') add('reserva-cancelada', 'verificar', 'Reserva cancelada', `${nome(s)} continua no roteiro com a reserva cancelada.`, 'reserva', s, k)
         const isoDia = dataISODoDia(day.date)
-        if (rv.data && isoDia && rv.data !== isoDia && rv.status !== 'cancelada')
+        if (rv.data && isoDia && rv.data !== isoDia && reservaAtiva(rv))
           add('reserva-data', 'verificar', 'Data da reserva diferente do dia', `${nome(s)}: reserva para ${dataBR(rv.data)}, e a parada está em ${dataBR(isoDia)}.`, 'reserva', s, k)
         const faltam = rv.prazoCancelamento && hojeISO && reservaAtiva(rv) ? diasEntre(hojeISO, rv.prazoCancelamento) : -1
         if (faltam >= 0 && faltam <= L.prazoCancelamentoDias)
@@ -140,7 +140,7 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo) {
       }
       if (jaAvaliado.has(s.id)) return
       jaAvaliado.add(s.id)
-      if (valor(r, 'reserva')?.tipo === 'obrigatoria' && !s.reserva) add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', s, k)
+      if (valor(r, 'reserva')?.tipo === 'obrigatoria' && !reservaDaParada(s)) add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', s, k)
       const rest = valor(r, 'restricoes')
       const avaliada = rest && textoRestricao(rest) ? avaliarRestricao(rest, grupo) : null
       if (avaliada) {

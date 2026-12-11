@@ -31,7 +31,7 @@ test('reserva confirmada com horário vira horário fixo e entra no custo', asyn
   await abrirApp(page)
   await abrirFicha(page, false)
   await expect(linhaReserva(page)).toContainText('nenhuma')
-  await linhaReserva(page).getByRole('button', { name: 'Adicionar reserva' }).click()
+  await linhaReserva(page).getByRole('button', { name: 'Registrar reserva' }).click()
   await expect(form(page)).toContainText('Não guarde cartão, documentos ou senhas')
   await form(page).getByLabel('Status').selectOption('confirmada')
   await form(page).getByLabel('Horário').fill('10:30')
@@ -74,7 +74,7 @@ test('não guarda cartão nem link sem https', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   await abrirApp(page)
   await abrirFicha(page, false)
-  await linhaReserva(page).getByRole('button', { name: 'Adicionar reserva' }).click()
+  await linhaReserva(page).getByRole('button', { name: 'Registrar reserva' }).click()
   await form(page).getByLabel('Observações').fill('pago com 4111 1111 1111 1111')
   await form(page).getByRole('button', { name: 'Salvar' }).click()
   await expect(form(page).locator('.custos-erro')).toContainText('cartão')
@@ -134,6 +134,7 @@ test('celular: formulário e lista com 44 px e 16 px', async ({ page, isMobile }
   const botao = linhaReserva(page).getByRole('button', { name: 'Editar reserva' })
   expect((await botao.boundingBox()).height).toBeGreaterThanOrEqual(43.5)
   await botao.click()
+  await expect(form(page).locator('h3')).toContainText('Reserva') // a janela carrega sob demanda
   const campos = form(page).locator('input:not([type=checkbox]), select')
   expect(await campos.count()).toBeGreaterThanOrEqual(8)
   for (const c of await campos.all()) {
@@ -150,4 +151,53 @@ test('celular: formulário e lista com 44 px e 16 px', async ({ page, isMobile }
   expect(menu.y + menu.height).toBeLessThanOrEqual(page.viewportSize().height)
   await page.locator('.menu-lista').getByRole('button', { name: 'Reservas da viagem' }).click()
   await expect(page.locator('.reservas-viagem li', { hasText: 'Rockefeller' })).toContainText('Necessária e pendente')
+})
+
+// ---------- correções da revisão ----------
+test('plano B em uso não leva a reserva do local original; Desfazer devolve', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page, { plano: comReserva({ status: 'confirmada', horario: '10:30', valor: 120, local: 'NYC-01-02' }, { fixo: '10:30', planoB: { chuva: 'NYC-07-01' } }) })
+  await abrirFicha(page, false)
+  await page.locator('.ficha').getByRole('button', { name: 'Usar' }).click()
+  await expect(linhaReserva(page)).not.toContainText('Confirmada')
+  await expect(page.locator('.ficha .neste-dia').getByLabel('Horário fixo')).toBeEnabled()
+  await expect(page.locator('.ficha .neste-dia').getByLabel('Horário fixo')).toHaveValue('')
+  let s = (await planoSalvo(page)).days[1].stops[0]
+  expect(s.id).toBe('NYC-07-01')
+  expect('fixo' in s).toBe(false)
+  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+  s = (await planoSalvo(page)).days[1].stops[0]
+  expect(s.id).toBe('NYC-01-02')
+  expect(s.fixo).toBe('10:30')
+  await expect(linhaReserva(page)).toContainText('Confirmada · 10:30')
+})
+
+test('lista de reservas não afirma nada quando os detalhes estão indisponíveis', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await abrirApp(page, { detalhes: '404' })
+  await page.waitForTimeout(1700) // a carga dos detalhes começa 1,5 s depois de abrir
+  await page.locator('header').getByRole('button', { name: 'Reservas' }).click()
+  const lista = page.locator('.reservas-viagem')
+  await expect(lista).toContainText('Detalhes turísticos indisponíveis')
+  await expect(lista).not.toContainText('não apontam reservas exigidas')
+})
+
+test('janela que não carrega (app atualizado no servidor) recarrega uma vez e reabre', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  let falhas = 0
+  await page.route(/\/assets\/CustosViagem-[^/]+\.js$/, r => (falhas++ === 0 ? r.fulfill({ status: 404, body: 'not found' }) : r.continue()))
+  await abrirApp(page)
+  await page.locator('header').getByRole('button', { name: 'Custos' }).click()
+  await expect(page.locator('.custos-viagem h3')).toHaveText('Custos da viagem', { timeout: 15000 })
+  expect(falhas).toBe(2)
+})
+
+test('janela que segue sem carregar não recarrega em ciclo: avisa', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC')
+  await page.route(/\/assets\/CustosViagem-[^/]+\.js$/, r => r.fulfill({ status: 404, body: 'not found' }))
+  await abrirApp(page)
+  await page.locator('header').getByRole('button', { name: 'Custos' }).click()
+  await expect(page.locator('.toast')).toContainText('Não foi possível abrir', { timeout: 15000 })
+  await page.locator('header').getByRole('button', { name: 'Custos' }).click() // dá para tentar de novo (sem ficar travado)
+  await expect(page.locator('.toast')).toContainText('Não foi possível abrir')
 })

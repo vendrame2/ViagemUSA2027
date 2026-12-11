@@ -15,18 +15,25 @@ import IndicadoresDia from './components/IndicadoresDia.vue'
 import { defineAsyncComponent } from 'vue'
 import ImprimirModal from './components/ImprimirModal.vue'
 import ImpressaoPlano from './components/ImpressaoPlano.vue'
-import { items, plannedCount, ui, exportJson, resetPlan, clearPlan, fecharFicha, executarAcaoToast, mostrarAvisoImportar, dispensarAvisoImportar } from './store.js'
+import { items, plannedCount, ui, notify, exportJson, resetPlan, clearPlan, fecharFicha, executarAcaoToast, mostrarAvisoImportar, dispensarAvisoImportar } from './store.js'
 import { isMobile } from './lib/useMobile.js'
 import { useOnline } from './lib/useOnline.js'
+import { recarregarParaAtualizar, reabrirDepoisDaRecarga } from './lib/recarga.js'
 
-// janelas carregadas sob demanda (fora do JS inicial; o service worker guarda os chunks para o uso offline)
-const IndicadoresViagem = defineAsyncComponent(() => import('./components/IndicadoresViagem.vue'))
-const GrupoViagem = defineAsyncComponent(() => import('./components/GrupoViagem.vue'))
-const CustosViagem = defineAsyncComponent(() => import('./components/CustosViagem.vue'))
-const ImportarModal = defineAsyncComponent(() => import('./components/ImportarModal.vue'))
-const VersoesModal = defineAsyncComponent(() => import('./components/VersoesModal.vue'))
-const ReservasViagem = defineAsyncComponent(() => import('./components/ReservasViagem.vue'))
-const ReservaParada = defineAsyncComponent(() => import('./components/ReservaParada.vue'))
+// janelas carregadas sob demanda (fora do JS inicial; o service worker guarda os chunks para o uso offline).
+// Se o arquivo da janela não carrega (app atualizado no servidor), recarrega uma vez e reabre a janela.
+const janela = (loader, flag) => defineAsyncComponent({
+  loader,
+  onError() { if (!recarregarParaAtualizar(ui, flag)) notify('Não foi possível abrir agora: verifique a conexão e tente de novo.') },
+})
+const IndicadoresViagem = janela(() => import('./components/IndicadoresViagem.vue'), 'indicadoresViagem')
+const GrupoViagem = janela(() => import('./components/GrupoViagem.vue'), 'grupo')
+const CustosViagem = janela(() => import('./components/CustosViagem.vue'), 'custos')
+const ImportarModal = janela(() => import('./components/ImportarModal.vue'), 'showImport')
+const VersoesModal = janela(() => import('./components/VersoesModal.vue'), 'showVersoes')
+const ReservasViagem = janela(() => import('./components/ReservasViagem.vue'), 'reservas')
+const ReservaParada = janela(() => import('./components/ReservaParada.vue'), 'reserva')
+reabrirDepoisDaRecarga(ui)
 
 const online = useOnline()
 

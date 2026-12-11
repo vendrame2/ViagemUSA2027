@@ -784,6 +784,7 @@ button.primary:hover{background:#1d4ed8}
 .custos-da-reserva .custos-item b{font-weight:600}
 @media (max-width:760px){
   .modal .box.reserva-parada,.modal .box.reservas-viagem{width:100%;max-width:none}
+  .reserva-form>label{flex-basis:100%} /* no celular, um campo por linha (o status cabe inteiro) */
   .reserva-parada button,.reservas-viagem button,.reserva-abrir{min-height:44px}
   .reserva-link{min-width:44px;min-height:44px;align-items:center;justify-content:center;margin:-12px -10px -12px 0}
 }

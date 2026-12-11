@@ -6,7 +6,7 @@ import { MODES } from '../lib/constantes.js'
 import { ehAtividade, fixoValido, temPosicao } from '../lib/atividades.js'
 import { PRIORIDADES } from '../lib/prioridade.js'
 import PlanoB from './PlanoB.vue'
-import { reservaAtiva, resumoReserva } from '../lib/reservas.js'
+import { reservaAtiva, resumoReserva, reservaDaParada } from '../lib/reservas.js'
 import { textoIngresso, detalheIngresso } from '../lib/custosTexto.js'
 import { fmtKm } from '../lib/calculos.js'
 import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe, custoParada, estadoDetalhes, ingressosDaParada, necessidadeDosDetalhes } from '../store.js'
@@ -39,9 +39,11 @@ function marcarPrioridade(k) {
   else stop.value.prioridade = k
 }
 // reserva: o horário de uma reserva ativa manda no horário fixo (o campo fica travado)
-const fixoPelaReserva = computed(() => Boolean(reservaAtiva(stop.value?.reserva) && stop.value.reserva.horario))
+// (só a reserva deste local: com o plano B em uso, a do local original fica guardada sem efeito)
+const reserva = computed(() => reservaDaParada(stop.value))
+const fixoPelaReserva = computed(() => Boolean(reservaAtiva(reserva.value) && reserva.value.horario))
 const DICA_RESERVA = { obrigatoria: 'exige reserva (detalhes turísticos)', recomendada: 'reserva recomendada (detalhes turísticos)' }
-const textoReserva = computed(() => stop.value?.reserva ? resumoReserva(stop.value.reserva) : DICA_RESERVA[necessidadeDosDetalhes(stop.value)] || 'nenhuma')
+const textoReserva = computed(() => reserva.value ? resumoReserva(reserva.value) : DICA_RESERVA[necessidadeDosDetalhes(stop.value)] || 'nenhuma')
 // horário fixo: vazio tira; só guarda HH:MM válido
 function definirFixo(v) {
   if (!v) delete stop.value.fixo
@@ -110,8 +112,8 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
     <div class="row reserva">
       <span>Reserva</span>
       <span class="v">
-        <span>{{ textoReserva }}<a v-if="stop.reserva?.link" class="reserva-link" :href="stop.reserva.link" target="_blank" rel="noopener noreferrer" aria-label="Abrir o link da reserva"><ExternalLink class="ic" aria-hidden="true" /></a></span>
-        <button type="button" class="reserva-abrir" :aria-label="stop.reserva ? 'Editar reserva' : 'Adicionar reserva'" @click="ui.reserva = { stopUid }"><Ticket class="ic" aria-hidden="true" />{{ stop.reserva ? 'Editar' : 'Registrar' }}</button>
+        <span>{{ textoReserva }}<a v-if="reserva?.link" class="reserva-link" :href="reserva.link" target="_blank" rel="noopener noreferrer" aria-label="Abrir o link da reserva"><ExternalLink class="ic" aria-hidden="true" /></a></span>
+        <button type="button" class="reserva-abrir" :aria-label="reserva ? 'Editar reserva' : 'Registrar reserva'" @click="ui.reserva = { stopUid }"><Ticket class="ic" aria-hidden="true" />{{ reserva ? 'Editar' : 'Registrar' }}</button>
       </span>
     </div>
     <div v-if="ingresso" class="row ingresso">
