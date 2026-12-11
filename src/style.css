@@ -472,3 +472,12 @@ button.primary:hover{background:#1d4ed8}
 .fc-titulo .avaliados{font-weight:500;color:var(--cinza-1)}
 .il-meta{flex-wrap:wrap;row-gap:2px}
 .il-meta > span{white-space:nowrap}
+
+/* importação: comparação Atual × Arquivo */
+.comparacao{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 4px}
+.comparacao th,.comparacao td{padding:4px 8px;text-align:left;border-bottom:1px solid var(--cinza-4)}
+.comparacao th{font-weight:600;color:var(--cinza-1);font-size:12px}
+.comparacao tr.perde td{background:var(--pes-bg);color:var(--pes-tx)}
+.perde-aviso{font-weight:600}
+.aviso-antigo{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--mod-tx);background:var(--mod-bg);border-radius:8px;padding:6px 9px}
+.nota-copia{margin:6px 0 0;font-size:12px;color:var(--cinza-1)}

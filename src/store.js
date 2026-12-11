@@ -1,5 +1,5 @@
 // Estado compartilhado do app: catálogo, plano (dias e paradas), filtros e UI.
-import { reactive, computed, watch } from 'vue'
+import { reactive, computed, watch, ref } from 'vue'
 import catalog from './data/locais.json'
 import { proposal, makeStop, makeDay } from './data/proposta.js'
 import { normalizarPlano, ehProposta } from './lib/plano.js'
@@ -10,6 +10,7 @@ import { proximaData } from './lib/datas.js'
 import { lerSimulacao, agoraNY, indiceDoDia } from './lib/hoje.js'
 import { storage } from './sync/index.js'
 import { NOTA_MAX, proximoNaoAvaliado, classeDe, contarClasses } from './lib/curadoria.js'
+import { CHAVE_EDITADO, lerVersoes, salvarVersao, compararPlanos, maisAntigo } from './lib/versoes.js'
 import { isMobile } from './lib/useMobile.js'
 
 // ---------- catálogo ----------
@@ -28,6 +29,33 @@ export const plan = reactive(normalizarPlano(saved && Array.isArray(saved.days) 
 // immediate: grava já na abertura — senão a proposta inicial ganharia uids novos a cada
 // carga até a 1ª edição, e as marcações de "Feito" (por uid) se perderiam
 watch(plan, v => storage.save(v), { deep: true, immediate: true })
+
+// Última alteração local do plano (para avisar quando um arquivo importado é mais antigo).
+// A gravação da abertura não conta; ao importar vale o "exported" do arquivo.
+let editadoForcado = null
+watch(plan, () => {
+  const em = editadoForcado || new Date().toISOString()
+  editadoForcado = null
+  try { localStorage.setItem(CHAVE_EDITADO, em) } catch { /* opcional */ }
+}, { deep: true })
+
+// ---------- cópias de segurança (antes de importar, proposta inicial, limpar e restaurar) ----------
+const lerVersoesLocais = () => { try { return lerVersoes(localStorage) } catch { return [] } }
+export const versoes = ref(lerVersoesLocais())
+const copiaDoPlano = () => JSON.parse(JSON.stringify(plan))
+// Guarda uma cópia do plano atual e a devolve (para o Desfazer). Sem espaço no navegador,
+// pergunta antes de seguir; null = a pessoa cancelou.
+export function prepararTroca(motivo) {
+  const copia = copiaDoPlano()
+  let ok = false
+  try { ok = salvarVersao(localStorage, { em: new Date().toISOString(), motivo, plano: copia }) } catch { ok = false }
+  versoes.value = lerVersoesLocais()
+  if (!ok && !confirm('Não consegui guardar uma cópia do plano atual (sem espaço no navegador). Continuar mesmo assim?')) return null
+  return copia
+}
+// Volta um plano guardado (cópia ou versão), curadoria inclusive
+export function restaurarPlano(p) { replacePlan(normalizarPlano(p, byId), { keepActive: true }) }
+const avisoComDesfazer = (msg, copia) => notify(msg, { rotulo: 'Desfazer', fn: () => restaurarPlano(copia) })
 
 // ---------- UI ----------
 const PREFS_KEY = 'nyc2027-prefs-v1'
@@ -184,8 +212,20 @@ function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
   else if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length ? plan.days.length - 1 : 'all'
 }
 
-export function resetPlan() { if (confirm('Substituir o plano atual pela proposta inicial do roteiro?')) replacePlan(normalizarPlano(proposal(), byId), { manterCuradoria: true }) }
-export function clearPlan() { if (confirm('Esvaziar todos os dias?')) plan.days.forEach(d => d.stops.splice(0)) }
+export function resetPlan() {
+  if (!confirm('Substituir o plano atual pela proposta inicial do roteiro?')) return
+  const copia = prepararTroca('antes da proposta inicial')
+  if (!copia) return
+  replacePlan(normalizarPlano(proposal(), byId), { manterCuradoria: true })
+  avisoComDesfazer('Proposta inicial aplicada', copia)
+}
+export function clearPlan() {
+  if (!confirm('Esvaziar todos os dias?')) return
+  const copia = prepararTroca('antes de limpar')
+  if (!copia) return
+  plan.days.forEach(d => d.stops.splice(0))
+  avisoComDesfazer('Dias esvaziados', copia)
+}
 
 // ---------- Exportar / Importar (compartilhamento via OneDrive) ----------
 export async function exportJson() {
@@ -305,10 +345,27 @@ export function irParaProximoNaoAvaliado(atualId) {
 }
 
 // Lança erro se o texto não for um plano válido
+// Devolve false se a pessoa cancelou (sem espaço para a cópia)
 export function importPlan(txt) {
-  const p = JSON.parse(txt)
-  if (!p || !Array.isArray(p.days)) throw new Error('formato')
+  const p = lerPlanoTexto(txt)
+  if (!p) throw new Error('formato')
+  const copia = prepararTroca('antes de importar')
+  if (!copia) return false
+  editadoForcado = Number.isNaN(Date.parse(p.exported)) ? null : p.exported
   replacePlan(normalizarPlano(p, byId))
+  avisoComDesfazer('Plano importado', copia)
+  return true
+}
+function lerPlanoTexto(txt) {
+  try { const p = JSON.parse(txt); return p && Array.isArray(p.days) ? p : null } catch { return null }
+}
+// Comparação Atual × Arquivo para o modal de importação; null se o texto não é um plano
+export function comparacaoImportacao(txt) {
+  const p = lerPlanoTexto(txt)
+  if (!p) return null
+  let editadoEm = null
+  try { editadoEm = localStorage.getItem(CHAVE_EDITADO) } catch { /* sem registro */ }
+  return { linhas: compararPlanos(plan, normalizarPlano(p, byId)), maisAntigo: maisAntigo(p.exported, editadoEm), editadoEm }
 }
 
 // ---------- sync futuro (no-op com o adaptador local) ----------
