@@ -188,7 +188,7 @@ export const stats = computed(() => plan.days.map(d => dayStats(d, byId, plan.li
 export const detalhesLocais = detalhesDados
 export const estadoDetalhes = detalhesEstado
 setTimeout(() => carregarDetalhes(), 1500)
-export const alertas = computed(() => alertasDaViagem(plan.days, stats.value, byId, detalhesLocais.value, relogio.data, plan.grupo))
+export const alertas = computed(() => alertasDaViagem(plan.days, stats.value, byId, detalhesLocais.value, relogio.data, plan.grupo, plan.eventos))
 // custos estimados dos ingressos (detalhes × perfil do grupo)
 // (paradas com ingresso lançado saem da estimativa: o lançamento substitui)
 // ingressos lançados por "dia|local" (valem para o local naquele dia, mesmo repetido ou movido)
@@ -465,6 +465,8 @@ function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
     else delete plan.cambio
     if (p.lancamentos) plan.lancamentos = p.lancamentos
     else delete plan.lancamentos
+    if (p.eventos) plan.eventos = p.eventos
+    else delete plan.eventos
   }
   // "Proposta inicial" troca os dias: lançamentos perdem o dia/parada que sumiu (viram da viagem inteira)
   const lancs = normalizarLancamentos(plan.lancamentos, refsDoPlano(plan.days, plan.grupo))

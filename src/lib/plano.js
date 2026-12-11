@@ -11,12 +11,14 @@ import { normalizarLimites } from './calculos.js'
 import { normalizarGrupo } from './grupo.js'
 import { normalizarLancamentos, refsDoPlano } from './lancamentos.js'
 import { normalizarReserva, reservaAtiva, reservaDaParada } from './reservas.js'
+import { normalizarEventos } from './eventos.js'
 import { normalizarCambio } from './custos.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
 // O id do catálogo vence: uma parada com id válido é local e perde o campo atividade.
-// area: a do destino do dia (valida a posição de uma atividade num endereço); pessoas: uids do grupo
-function normalizarParada(s, byId, uidUnico, area, pessoas) {
+// area: a do destino do dia (valida a posição de uma atividade num endereço); pessoas: uids do grupo;
+// eventos: uids dos eventos do plano (a atividade de um evento guarda a ligação só se ele existe)
+function normalizarParada(s, byId, uidUnico, area, pessoas, eventos = new Set()) {
   if (!s || typeof s !== 'object') return null
   let base
   if (byId[s.id]) {
@@ -38,6 +40,7 @@ function normalizarParada(s, byId, uidUnico, area, pessoas) {
   }
   if (!fixoValido(base.fixo)) delete base.fixo
   if (!prioridadeValida(base.prioridade)) delete base.prioridade
+  if (!base.atividade || !eventos.has(base.evento)) delete base.evento
   // reserva: o horário de uma reserva ativa é o horário fixo da parada
   const reserva = normalizarReserva(base.reserva, pessoas)
   if (reserva) {
@@ -61,6 +64,8 @@ export function normalizarPlano(p, byId) {
 
   const grupo = normalizarGrupo(p.grupo)
   const pessoas = new Set((grupo?.pessoas || []).map(x => x.uid))
+  const eventos = normalizarEventos(p.eventos)
+  const eventosUids = new Set((eventos || []).map(e => e.uid))
   const days = (p.days || []).map(d => ({
     uid: uidUnico(d.uid),
     date: d.date || '',
@@ -70,7 +75,7 @@ export function normalizarPlano(p, byId) {
     note: d.note || '',
     // folga entre atividades (min): inteiro de 0 a 120; sem o campo = 0
     ...(Number.isInteger(d.folga) && d.folga >= 0 && d.folga <= 120 && { folga: d.folga }),
-    stops: (d.stops || []).map(s => normalizarParada(s, byId, uidUnico, destinoDoDia(d).area, pessoas)).filter(Boolean),
+    stops: (d.stops || []).map(s => normalizarParada(s, byId, uidUnico, destinoDoDia(d).area, pessoas, eventosUids)).filter(Boolean),
   }))
 
   const covers = Object.fromEntries(
@@ -89,6 +94,9 @@ export function normalizarPlano(p, byId) {
   const cambio = normalizarCambio(p.cambio)
   if (cambio) plano.cambio = cambio
   else delete plano.cambio
+  // eventos do período (datas confirmadas ou previstas)
+  if (eventos) plano.eventos = eventos
+  else delete plano.eventos
   // lançamentos de custos: referências a dia, parada e pessoa conferidas com o próprio plano
   const lancamentos = normalizarLancamentos(p.lancamentos, refsDoPlano(days, grupo))
   if (lancamentos) plano.lancamentos = lancamentos

@@ -4,6 +4,7 @@ import { ehAtividade, nomeDaParada, temPosicao } from './atividades.js'
 import { toMin, hhmm, fmtKm, fmtMin } from './calculos.js'
 import { dataISODoDia } from './datas.js'
 import { reservaAtiva, reservaDaParada } from './reservas.js'
+import { dentroDoEvento, textoDatas } from './eventos.js'
 
 export const NIVEIS = [
   { k: 'conflito', rotulo: 'Conflito' },
@@ -80,8 +81,9 @@ function textoRestricao(r) {
 // local de gastronomia ou mercado (detalhes turísticos) também conta como refeição
 const ehLocalDeComer = (s, detalhes) => ['gastronomia', 'mercado'].includes(detalhes?.[s.id]?.categoria)
 
-export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo) {
+export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo, eventos) {
   const L = LIMITES_ALERTA
+  const eventosPorUid = new Map((eventos || []).map(e => [e.uid, e]))
   const vistos = new Map() // local → data do primeiro dia em que aparece
   return days.map((day, i) => {
     const st = stats[i]
@@ -97,6 +99,16 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo) {
     day.stops.forEach((s, k) => {
       if (st.atrasos[k] > 0) add('fixo', 'conflito', 'Conflito de horário', `${nome(s)}: chega ${st.atrasos[k]} min depois do horário fixo (${s.fixo}).`, 'roteiro', s, k)
       // reservas registradas pela família (locais e atividades)
+      // atividade ligada a um evento do período
+      const ev = s.evento && eventosPorUid.get(s.evento)
+      if (ev) {
+        const isoEv = dataISODoDia(day.date)
+        if (ev.status === 'cancelado') add('evento-cancelado', 'atencao', 'Evento cancelado', `${nome(s)} está no roteiro, mas o evento foi cancelado.`, 'eventos', s, k)
+        else {
+          if (ev.status === 'previsao') add('evento-previsao', 'verificar', 'Evento sem confirmação', `${ev.nome}: datas previstas por edições anteriores — confirme na fonte oficial.`, 'eventos', s, k)
+          if (isoEv && !dentroDoEvento(ev, isoEv)) add('evento-data', 'verificar', 'Evento fora das datas', `${ev.nome}: ${textoDatas(ev)}; este dia é ${dataBR(isoEv)}.`, 'eventos', s, k)
+        }
+      }
       const rv = reservaDaParada(s)
       if (rv) {
         if (rv.status === 'pendente') add('reserva-pendente', 'atencao', 'Reserva pendente', `${nome(s)}: reserva necessária e ainda pendente.`, 'reserva', s, k)
@@ -173,6 +185,16 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo) {
     }
     const g = maiorIntervalo(day, st, s => (ehAtividade(s) ? PAUSAS.has(s.atividade.tipo) : Boolean(byId[s.id]?.flags.includes('🪑')) || ehLocalDeComer(s, detalhes)))
     if (g.min > L.pausaMin) add('pausa', 'atencao', 'Programar pausa', `Nenhuma pausa no roteiro entre ${hhmm(g.de)} e ${hhmm(g.ate)} (${fmtMin(g.min)}).`, 'roteiro')
+
+    // evento do período com impacto alto (lotação ou mobilidade) neste dia: um alerta por evento
+    const isoDia = dataISODoDia(day.date)
+    for (const ev of eventos || []) {
+      if (ev.status === 'cancelado' || !dentroDoEvento(ev, isoDia)) continue
+      const impacto = [ev.lotacao === 'alto' && 'lotação alta', ev.mobilidade === 'alto' && 'impacto alto na mobilidade'].filter(Boolean)
+      if (!impacto.length) continue
+      lista.push({ regra: 'evento-periodo', nivel: 'verificar', titulo: 'Evento no período', fonte: 'eventos', chave: `evento-periodo:${day.uid}:${ev.uid}`, k: -1,
+        motivo: `${ev.nome}${ev.status === 'previsao' ? ' (previsão)' : ''}: ${impacto.join(', ')} — considere no roteiro.` })
+    }
 
     return lista.sort((a, b) => ORDEM[a.nivel] - ORDEM[b.nivel] || a.k - b.k).map(({ k, ...a }) => a)
   })

@@ -9,12 +9,12 @@ const memoria = (limite = Infinity) => { const m = new Map(); return {
 const plano = (n = 1) => ({ version: 1, days: [{ uid: 'd', note: 'n', stops: Array.from({ length: n }, (_, i) => ({ uid: 's' + i, id: 'NYC-01-01', note: i ? '' : 'x' })) }], covers: { a: {} }, curadoria: { 'NYC-01-01': { c: 'quero', nota: 'y' }, 'NYC-01-02': { nota: 'z' } } })
 
 test('resumoPlano conta dias, paradas, avaliações, notas e capas', () => {
-  expect(resumoPlano(plano(3))).toEqual({ dias: 1, paradas: 3, avaliacoes: 1, notas: 4, capas: 1, pessoas: 0, lancamentos: 0, reservas: 0 })
-  expect(resumoPlano({})).toEqual({ dias: 0, paradas: 0, avaliacoes: 0, notas: 0, capas: 0, pessoas: 0, lancamentos: 0, reservas: 0 })
+  expect(resumoPlano(plano(3))).toEqual({ dias: 1, paradas: 3, avaliacoes: 1, notas: 4, capas: 1, pessoas: 0, lancamentos: 0, eventos: 0, reservas: 0 })
+  expect(resumoPlano({})).toEqual({ dias: 0, paradas: 0, avaliacoes: 0, notas: 0, capas: 0, pessoas: 0, lancamentos: 0, eventos: 0, reservas: 0 })
 })
 test('compararPlanos marca perda de paradas, avaliações e notas', () => {
   const linhas = compararPlanos(plano(3), { version: 1, days: [] })
-  expect(linhas.map(l => l.rotulo)).toEqual(['Dias', 'Paradas', 'Avaliações', 'Notas', 'Capas escolhidas', 'Grupo (pessoas)', 'Lançamentos de custos', 'Reservas'])
+  expect(linhas.map(l => l.rotulo)).toEqual(['Dias', 'Paradas', 'Avaliações', 'Notas', 'Capas escolhidas', 'Grupo (pessoas)', 'Lançamentos de custos', 'Reservas', 'Eventos'])
   expect(linhas.filter(l => l.perde).map(l => l.campo)).toEqual(['paradas', 'avaliacoes', 'notas'])
 })
 test('salvarVersao põe a nova primeiro e guarda no máximo 10', () => {
