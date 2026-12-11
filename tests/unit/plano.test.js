@@ -109,3 +109,20 @@ test('normalização usa a área do destino do dia', () => {
   const ok = normalizarPlano(dia([almoco({ atividade: { tipo: 'almoco', titulo: 'A', onde: 'local', pos: { lat: 40.72244, lng: -73.98733 } } })]), byId)
   expect(ok.days[0].stops[0].atividade).toMatchObject({ onde: 'local', pos: { lat: 40.72244, lng: -73.98733 } })
 })
+
+// ---------- prioridade da parada (#7) ----------
+test('prioridade inválida some e válida fica', () => {
+  const p = normalizarPlano(dia([
+    { uid: 'l1', id: 'NYC-01-01', prioridade: 'alta' }, { uid: 'l2', id: 'NYC-01-02', prioridade: 3 }, { uid: 'l3', id: 'NYC-01-03', prioridade: '' },
+    { uid: 'l4', id: 'NYC-01-04', prioridade: 'opcional' }, almoco({ prioridade: 'opcional' }),
+  ]), byId)
+  expect(p.days[0].stops.map(s => s.prioridade)).toEqual([undefined, undefined, undefined, 'opcional', 'opcional'])
+  expect(p.days[0].stops.slice(0, 3).every(s => !('prioridade' in s))).toBe(true)
+})
+
+test('prioridade tira o plano da proposta', () => {
+  const base = structuredClone(referencia)
+  const comPrioridade = structuredClone(base)
+  comPrioridade.days[1].stops[0].prioridade = 'essencial'
+  expect(ehProposta(comPrioridade, base)).toBe(false)
+})
