@@ -22,6 +22,7 @@ const presenteV = v => v !== undefined && v !== null && v !== ''
 // campos que existiam (com valor) na entrada e sumiram na saída: "campos ignorados" dentro de uma entrada
 const perdeuCampos = (bruto, normal, ignorar = []) => ehObj(bruto) && Object.entries(bruto).some(([k, v]) => !ignorar.includes(k) && presenteV(v) && !(k in normal))
 import { normalizarCambio } from './custos.js'
+import { limparDispensados } from './alertas.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
 // O id do catálogo vence: uma parada com id válido é local e perde o campo atividade.
@@ -181,8 +182,10 @@ export function normalizarPlano(p, byId, A = null) {
   }
   if (lancamentos) plano.lancamentos = lancamentos
   else delete plano.lancamentos
-  // alertas dispensados pela família: chaves de texto, sem repetidas, no máximo 500
-  if (Array.isArray(p.alertasDispensados)) plano.alertasDispensados = [...new Set(p.alertasDispensados.filter(k => typeof k === 'string' && k))].slice(0, 500)
+  // alertas dispensados pela família: só de dias, paradas e eventos que existem, sem repetidas, as 500
+  // mais recentes (a limpeza é silenciosa: dispensar é uma preferência, não um dado da viagem)
+  const dispensados = Array.isArray(p.alertasDispensados) ? limparDispensados(p.alertasDispensados, days, eventos) : []
+  if (dispensados.length) plano.alertasDispensados = dispensados
   else delete plano.alertasDispensados
   return plano
 }
@@ -204,6 +207,53 @@ export function prepararPlano(p, byId, A = null, opcoes) {
   const m = migrarPlano(p, opcoes)
   if (A) A.versao = m.versaoInvalida
   return normalizarPlano(m.plano, byId, A)
+}
+
+// Coletor de avisos da leitura de um plano: conta o que foi ignorado (mensagens em validacao.js)
+export const novosAvisos = () => ({ completados: { dias: 0, paradas: 0 }, versao: false, dias: 0, desconhecidos: [], atividades: 0, paradas: 0, campos: {}, posicoes: 0, uids: 0, uidsInvalidos: 0,
+  capas: 0, curadoria: 0, limites: false, grupo: 0, cambio: false, eventos: 0, lancamentos: 0, blocos: [],
+  internos: { reserva: 0, atividade: 0, evento: 0, lancamento: 0, pessoa: 0, avaliacao: 0 } })
+
+// Plano guardado neste aparelho, ao abrir o app: perdas = algo foi ignorado na leitura (ex.: data
+// 2027-02-30 de um JSON editado à mão), para o app guardar o plano como estava antes de sobrescrevê-lo.
+// completados só existe ao importar "Só o roteiro".
+const algum = v => (typeof v === 'number' ? v > 0 : typeof v === 'boolean' ? v : Array.isArray(v) ? v.length > 0
+  : v && typeof v === 'object' ? Object.values(v).some(algum) : false)
+// Referências que o próprio app deixa penduradas de propósito (o Desfazer as recupera): atividade
+// ligada a um evento removido, lançamento de uma parada ou dia removidos, participante tirado do grupo.
+// Saem em silêncio antes da leitura que conta as perdas (um evento ignorado por data inválida continua
+// contando: ele está no arquivo, só não é válido).
+function soltarReferencias(p) {
+  if (!ehObj(p) || !Array.isArray(p.days)) return p
+  const c = JSON.parse(JSON.stringify(p))
+  const lista = v => (Array.isArray(v) ? v.filter(ehObj) : [])
+  const dias = lista(c.days)
+  const diasUids = new Set(dias.map(d => d.uid))
+  const paradas = dias.flatMap(d => lista(d.stops))
+  const paradasUids = new Set(paradas.map(s => s.uid))
+  const eventos = new Set(lista(c.eventos).map(e => e.uid))
+  const pessoas = new Set(lista(c.grupo?.pessoas).map(x => x.uid))
+  const soDoGrupo = o => {
+    if (!ehObj(o) || !Array.isArray(o.participantes)) return
+    o.participantes = o.participantes.filter(u => pessoas.has(u))
+    if (!o.participantes.length) delete o.participantes // ninguém = todos (como na leitura)
+  }
+  for (const s of paradas) {
+    if (presenteV(s.evento) && !eventos.has(s.evento)) delete s.evento
+    soDoGrupo(s.reserva)
+  }
+  for (const l of lista(c.lancamentos)) {
+    if (presenteV(l.parada) && !paradasUids.has(l.parada)) delete l.parada
+    if (presenteV(l.dia) && !diasUids.has(l.dia)) delete l.dia
+    soDoGrupo(l)
+  }
+  return c
+}
+
+export function prepararSalvo(salvo, byId) {
+  const A = novosAvisos()
+  const plano = prepararPlano(soltarReferencias(salvo), byId, A)
+  return { plano, perdas: algum({ ...A, completados: 0 }) }
 }
 
 // true se o plano ainda é a proposta inicial, sem nenhuma edição (uids e datas de exportação não contam)

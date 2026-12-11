@@ -129,5 +129,13 @@ export function trechosReais(d, st, byId) {
   return trechos
 }
 
+// De onde sai o trecho de cada parada (a posição real antes dela: o hotel no início ou depois de uma
+// atividade "no hotel"), para os textos dos alertas
+export function origensDoDia(d, byId) {
+  const origens = []
+  percorrer(d, byId, (s, k, l, de) => origens.push(de))
+  return origens
+}
+
 export const fmtKm = k => (k < 1 ? Math.round(k * 1000 / 10) * 10 + ' m' : k.toFixed(1).replace('.', ',') + ' km')
 export const fmtMin = m => (m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'))

@@ -1,7 +1,7 @@
 // Leitura de um plano importado: JSON → formato mínimo → migração → normalização, com mensagens
 // compreensíveis. Nada é descartado em silêncio: o normalizador conta o que ignora (avisos), e a tela
 // de importação mostra antes de importar.
-import { normalizarPlano } from './plano.js'
+import { normalizarPlano, novosAvisos } from './plano.js'
 import { migrarPlano, ErroPlano, versaoMaisNova } from './versao.js'
 
 export const MSG_INESPERADO = 'Não foi possível ler este plano (formato inesperado).'
@@ -9,9 +9,8 @@ export const MSG_INESPERADO = 'Não foi possível ler este plano (formato inespe
 export const MSG_JSON = 'O arquivo não é um JSON válido (pode ter sido cortado ou editado à mão).'
 export const MSG_FORMATO = 'Este JSON não é um plano do app: falta a lista de dias (days).'
 
-export const novosAvisos = () => ({ completados: { dias: 0, paradas: 0 }, versao: false, dias: 0, desconhecidos: [], atividades: 0, paradas: 0, campos: {}, posicoes: 0, uids: 0, uidsInvalidos: 0,
-  capas: 0, curadoria: 0, limites: false, grupo: 0, cambio: false, eventos: 0, lancamentos: 0, blocos: [],
-  internos: { reserva: 0, atividade: 0, evento: 0, lancamento: 0, pessoa: 0, avaliacao: 0 } })
+// coletor de avisos da leitura (definido em plano.js, que também o usa ao abrir o plano salvo)
+export { novosAvisos }
 
 const pl = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
 const CAMPOS = [['data', 'data do dia'], ['tema', 'tema do dia'], ['inicio', 'início do dia'], ['volta', 'volta ao hotel'], ['notaDia', 'nota do dia'],

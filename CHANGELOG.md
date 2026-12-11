@@ -37,6 +37,14 @@ Tudo isto está na `main` local e nas branches de cada funcionalidade no GitHub,
 - Janelas (custos, grupo, indicadores da viagem, importar, versões, reservas, eventos) carregadas sob demanda. Se o app foi atualizado no servidor, a janela recarrega a página uma vez e reabre.
 - Menu "⋯" do celular rola dentro da tela.
 - Importar mostra o erro na própria janela, sem caixa de alerta.
+- Todas as janelas fecham com Esc (só a de cima), levam o foco para dentro, prendem o Tab e devolvem o foco ao botão que abriu. Com um formulário alterado (evento, reserva, texto colado em Importar), fechar pergunta antes de descartar.
+- A posição de uma atividade aceita coordenadas em graus, minutos e segundos (40°44'54"N 73°59'08"W), e o mapa vai até o pino ao abrir a atividade ou definir a posição.
+
+### Corrigido
+
+- Plano salvo com algo inválido (ex.: data 2027-02-30 de um JSON editado à mão) não perde mais o item em silêncio ao abrir o app: o plano como estava fica em Versões, e o app avisa.
+- Alertas: visita que passa da meia-noite confere o horário do dia seguinte; "Rever sequência" cita a origem real do trecho (o hotel depois de uma atividade no hotel); alertas dispensados de dias e paradas apagados são limpos.
+- Modo Agora: parada já feita sem o chip de espera; duplicar ou remover um dia anterior não leva mais a tela para hoje; sem "Como chegar" para uma atividade no hotel já estando no hotel.
 
 ## 2026-12-10 — publicado
 

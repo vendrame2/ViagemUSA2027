@@ -92,7 +92,7 @@ O plano é um objeto JSON na **versão 1**. Os campos opcionais ausentes valem o
 | `cambio` | `brlPorUsd` (de 0,5 a 20) e `data` (AAAA-MM-DD), informados à mão |
 | `eventos` | eventos do período (4.5) |
 | `lancamentos` | lançamentos de custos (4.6) |
-| `alertasDispensados` | chaves de alertas dispensados, até 500: `regra:dia:parada`, `restricao:atencao:dia:parada` ou `evento-periodo:dia:evento` |
+| `alertasDispensados` | chaves de alertas dispensados, até 500 (ficam as mais recentes): `regra:dia:parada`, `restricao:atencao:dia:parada` ou `evento-periodo:dia:evento`. Chaves de dias, paradas ou eventos que não existem mais são descartadas |
 
 ### 4.2 Dia
 
@@ -278,7 +278,7 @@ Ao aplicar o plano, ele inteiro segue o arquivo ou a cópia, inclusive campos qu
   - uma parada com `id` válido e `atividade` perde a `atividade`; um `id` desconhecido com `atividade` válida vira atividade;
   - uids repetidos ou inválidos em eventos, lançamentos e pessoas são refeitos;
   - chaves desconhecidas dentro de `grupo` são descartadas, e `alertasDispensados` é filtrado;
-  - **ao abrir o app**, o plano guardado é normalizado sem lista de avisos. Se o catálogo de uma nova versão do app tirou um local, a parada desaparece sem mensagem.
+  - **ao abrir o app**, o plano guardado é normalizado sem a lista de avisos. Se algo foi ignorado (ex.: um local que saiu do catálogo, uma data `2027-02-30` de um JSON editado à mão), o plano como estava é guardado em Versões antes de ser sobrescrito, e o app avisa com um atalho para Versões. A limpeza de `alertasDispensados` não conta.
 - **Comparação Atual × Arquivo**, com cópia automática em Versões e Desfazer.
 
 **Validação formal:** o JSON Schema descreve o plano normalizado. Os testes validam com ele:

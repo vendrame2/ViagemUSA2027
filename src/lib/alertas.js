@@ -1,7 +1,8 @@
 // Alertas do roteiro (validação inteligente): regras fixas, sem IA, que só alertam — nunca impedem.
 // Cada alerta diz o motivo e a fonte; só há alerta quando o dado é suficiente. Função pura.
-import { ehAtividade, nomeDaParada, temPosicao } from './atividades.js'
-import { toMin, hhmm, fmtKm, fmtMin } from './calculos.js'
+import { ehAtividade, nomeDaParada } from './atividades.js'
+import { toMin, hhmm, fmtKm, fmtMin, origensDoDia } from './calculos.js'
+import { HOTEL } from './constantes.js'
 import { dataISODoDia } from './datas.js'
 import { reservaAtiva, reservaDaParada } from './reservas.js'
 import { dentroDoEvento, textoDatas } from './eventos.js'
@@ -28,6 +29,7 @@ function diaDaSemana(day) {
   const [a, m, d] = iso.split('-').map(Number)
   return SEMANA[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]
 }
+const SEGUINTE = Object.fromEntries(SEMANA.map((d, i) => [d, SEMANA[(i + 1) % 7]]))
 const diasEntre = (de, ate) => (Date.parse(ate + 'T00:00:00Z') - Date.parse(de + 'T00:00:00Z')) / 86400000
 const dataBR = iso => iso.split('-').reverse().join('/')
 
@@ -70,6 +72,25 @@ function avaliarRestricao(rest, grupo) {
   return null
 }
 
+// Horário de funcionamento x visita (minutos desde 00:00 do dia; depois da meia-noite passa de 1440).
+// A parte da visita depois da meia-noite confere com o dia seguinte da semana (intervalos vão até 24:00
+// e recomeçam em 00:00). Dia sem a lista = desconhecido (sem alerta); lista vazia = fechado.
+// Devolve null (ok ou sem dado) ou { fechado, dias } com os dias da semana conferidos.
+function conferirHorario(semana, dia, ini, fim) {
+  const partes = fim <= 1440 ? [[dia, ini, fim]]
+    : ini >= 1440 ? [[SEGUINTE[dia], ini - 1440, fim - 1440]]
+      : [[dia, ini, 1440], [SEGUINTE[dia], 0, fim - 1440]]
+  // só as partes de dias conhecidos são conferidas (a outra não esconde o problema desta)
+  const conhecidas = partes.filter(([d]) => Array.isArray(semana[d]))
+  const ok = ([d, a, b]) => semana[d].some(iv => { const [x, y] = iv.split('-').map(toMin); return a >= x && b <= y })
+  const fora = conhecidas.filter(pt => !ok(pt))
+  if (!fora.length) return null
+  // fechado: todas as partes conhecidas caem em dias sem horário
+  const fechado = fora.length === conhecidas.length && fora.every(([d]) => !semana[d].length)
+  return { fechado, dias: conhecidas.map(([d]) => d) }
+}
+const textoHorarios = (semana, d) => (semana[d].length ? `aberto ${semana[d].join(', ')} ${NOME_DIA[d]}` : `fechado ${NOME_DIA[d]}`)
+
 function textoRestricao(r) {
   const partes = []
   if (r.idade_minima) partes.push(`idade mínima de ${r.idade_minima} anos`)
@@ -95,6 +116,7 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo, eve
     const semana = diaDaSemana(day)
     const noDia = new Set()
     const jaAvaliado = new Set() // regras do local (reserva, restrição, informação antiga): uma vez por local no dia
+    let origens = null // calculadas só quando há trecho longo
 
     day.stops.forEach((s, k) => {
       if (st.atrasos[k] > 0) add('fixo', 'conflito', 'Conflito de horário', `${nome(s)}: chega ${st.atrasos[k]} min depois do horário fixo (${s.fixo}).`, 'roteiro', s, k)
@@ -126,10 +148,9 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo, eve
           add('reserva-prazo', 'atencao', 'Prazo de cancelamento', `${nome(s)}: cancelar sem custo até ${dataBR(rv.prazoCancelamento)} (${faltam === 0 ? 'hoje' : `em ${faltam} ${faltam === 1 ? 'dia' : 'dias'}`}).`, 'reserva', s, k)
       }
       if (k >= 1 && st.legs[k].mode && st.legs[k].min >= L.trechoMin) {
-        // origem: a última parada com posição antes desta (ou o hotel)
-        let j = k - 1
-        while (j >= 0 && ehAtividade(day.stops[j]) && !temPosicao(day.stops[j])) j--
-        const de = j >= 0 ? `de ${nome(day.stops[j])}` : 'do hotel'
+        // origem: a posição real antes desta parada (o hotel depois de uma atividade "no hotel")
+        const o = (origens ||= origensDoDia(day, byId))[k]
+        const de = o === HOTEL ? 'do hotel' : `de ${o.name}`
         add('sequencia', 'verificar', 'Rever sequência', `Trecho de ${st.legs[k].min} min ${de} até ${nome(s)}.`, 'roteiro (estimado)', s, k)
       }
       if (ehAtividade(s)) return
@@ -145,15 +166,12 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo, eve
       if (!detalhes) return
       const r = detalhes[s.id]
       const sem = valor(r, 'horarios')?.semana
-      if (semana && sem && Array.isArray(sem[semana])) {
-        const intervalos = sem[semana]
-        if (!intervalos.length) add('fechado', 'conflito', 'Fechado neste dia', `${nome(s)} não abre ${NOME_DIA[semana]}.`, 'detalhes turísticos', s, k)
-        else {
-          const dentro = intervalos.some(iv => { const [x, y] = iv.split('-').map(toMin); return st.inicios[k] >= x && st.fins[k] <= y })
-          if (!dentro) add('fechado', 'conflito', 'Fora do horário de funcionamento',
-            `${nome(s)}: visita ${hhmm(st.inicios[k])}–${hhmm(st.fins[k])}; aberto ${intervalos.join(', ')} ${NOME_DIA[semana]}.`, 'detalhes turísticos', s, k)
-        }
-      }
+      const conf = semana && sem && typeof sem === 'object' ? conferirHorario(sem, semana, st.inicios[k], st.fins[k]) : null
+      if (conf?.fechado) {
+        const depois = !conf.dias.includes(semana) ? ' (a visita é depois da meia-noite)' : ''
+        add('fechado', 'conflito', 'Fechado neste dia', `${nome(s)} não abre ${conf.dias.map(d => NOME_DIA[d]).join(' nem ')}${depois}.`, 'detalhes turísticos', s, k)
+      } else if (conf) add('fechado', 'conflito', 'Fora do horário de funcionamento',
+        `${nome(s)}: visita ${hhmm(st.inicios[k])}–${hhmm(st.fins[k])}; ${conf.dias.map(d => textoHorarios(sem, d)).join('; ')}.`, 'detalhes turísticos', s, k)
       if (jaAvaliado.has(s.id)) return
       jaAvaliado.add(s.id)
       if (valor(r, 'reserva')?.tipo === 'obrigatoria' && !reservaDaParada(s)) add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', s, k)
@@ -202,4 +220,20 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo, eve
 
     return lista.sort((a, b) => ORDEM[a.nivel] - ORDEM[b.nivel] || a.k - b.k).map(({ k, ...a }) => a)
   })
+}
+
+// Alertas dispensados: só chaves de dias, paradas e eventos que ainda existem (as de um dia apagado ou de
+// uma parada tirada nunca mais aparecem), sem repetidas, no máximo DISPENSADOS_MAX — as mais recentes.
+// Chaves: regra:dia:parada (parada vazia = alerta do dia), restricao:atencao:dia:parada, evento-periodo:dia:evento
+export const DISPENSADOS_MAX = 500
+export function limparDispensados(chaves, days, eventos) {
+  const dias = new Map((days || []).map(d => [d.uid, new Set((d.stops || []).map(s => s.uid))]))
+  const evs = new Set((eventos || []).map(e => e.uid))
+  const vale = k => {
+    const p = k.split(':')
+    const [dia, ref] = p[0] === 'restricao' && p[1] === 'atencao' ? [p[2], p[3]] : [p[1], p[2]]
+    const paradas = dias.get(dia)
+    return Boolean(paradas) && typeof ref === 'string' && (ref === '' || paradas.has(ref) || evs.has(ref))
+  }
+  return [...new Set((chaves || []).filter(k => typeof k === 'string' && k && vale(k)))].slice(-DISPENSADOS_MAX)
 }

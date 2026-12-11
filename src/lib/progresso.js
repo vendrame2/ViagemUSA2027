@@ -9,7 +9,8 @@ export function progressoDoDia(day, st, feitos, agoraMin) {
   const feita = day.stops.map(s => Boolean(feitos[s.uid]))
   const paradas = day.stops.map((s, i) => ({
     ini: st.inicios[i], fim: st.fins[i], iniPrevisto: st.inicios[i], fimPrevisto: st.fins[i], feita: feita[i],
-    espera: st.esperas[i], atraso: st.atrasos[i],
+    // parada já feita: a espera/atraso planejados do horário fixo não valem mais
+    espera: feita[i] ? 0 : st.esperas[i], atraso: feita[i] ? 0 : st.atrasos[i],
   }))
   const volta = fim => (day.back && n ? fim + st.backLeg.min : null)
   const vazio = { atual: null, proxima: null, atrasoMin: 0, paradas, voltaAjustada: n ? volta(st.fins[n - 1]) : null }

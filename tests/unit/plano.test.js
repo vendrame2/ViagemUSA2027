@@ -196,11 +196,16 @@ test('limites do esforço no plano: válido fica, inválido some', () => {
   expect('limitesEsforco' in normalizarPlano({ days: [], limitesEsforco: { leve: 9, moderado: 3 } }, byId)).toBe(false)
 })
 
-test('alertas dispensados: só textos, sem repetidos, no máximo 500', () => {
-  const p = normalizarPlano({ days: [], alertasDispensados: ['fixo:d:s', 'fixo:d:s', 3, null, 'pausa:d:'] }, byId)
-  expect(p.alertasDispensados).toEqual(['fixo:d:s', 'pausa:d:'])
+test('alertas dispensados: só textos de dias/paradas existentes, sem repetidos, as 500 mais recentes', () => {
+  const stops = Array.from({ length: 600 }, (_, i) => ({ uid: 's' + i, id: 'NYC-01-02', dur: 30 }))
+  const dia = { uid: 'd', date: '17/05 seg', stops: stops.slice(0, 1) }
+  const p = normalizarPlano({ days: [dia], alertasDispensados: ['fixo:d:s0', 'fixo:d:s0', 3, null, 'pausa:d:', 'fixo:outro:s0'] }, byId)
+  expect(p.alertasDispensados).toEqual(['fixo:d:s0', 'pausa:d:'])
   expect('alertasDispensados' in normalizarPlano({ days: [], alertasDispensados: 'x' }, byId)).toBe(false)
-  expect(normalizarPlano({ days: [], alertasDispensados: Array.from({ length: 600 }, (_, i) => 'k' + i) }, byId).alertasDispensados).toHaveLength(500)
+  expect('alertasDispensados' in normalizarPlano({ days: [], alertasDispensados: ['fixo:d:s0'] }, byId)).toBe(false)
+  const muitos = normalizarPlano({ days: [{ ...dia, stops }], alertasDispensados: stops.map(s => 'fixo:d:' + s.uid) }, byId).alertasDispensados
+  expect(muitos).toHaveLength(500)
+  expect(muitos[0]).toBe('fixo:d:s100')
 })
 
 test('grupo no plano: válido fica, vazio some', () => {

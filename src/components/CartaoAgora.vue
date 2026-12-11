@@ -13,8 +13,9 @@ const st = computed(() => stats.value[props.index])
 const atual = computed(() => props.progresso.atual !== null ? props.day.stops[props.progresso.atual] : null)
 const proxima = computed(() => props.progresso.proxima !== null ? props.day.stops[props.progresso.proxima] : null)
 const trecho = computed(() => proxima.value ? st.value.legs[props.progresso.proxima] : null)
-// "Como chegar": ao local, ao hotel (atividade no hotel) ou nenhum (atividade "aqui")
-const destino = computed(() => proxima.value ? destinoDaParada(proxima.value, byId) : null)
+// "Como chegar": ao local, ao hotel (atividade no hotel) ou nenhum (atividade "aqui", ou "no hotel" já
+// estando no hotel: sem trecho)
+const destino = computed(() => proxima.value && trecho.value?.mode ? destinoDaParada(proxima.value, byId) : null)
 </script>
 
 <template>

@@ -15,8 +15,18 @@ const LINKS = [
   new RegExp(`[?&](?:q|query|ll)=${N}(?:,|%2C)\\s*${N}`, 'i'),
   new RegExp(`@${N},${N}`),
 ]
-// "40.7484, -73.9857", "40.7484 -73.9857" ou "40.7484° N, 73.9857° W"
-const COORDENADAS = new RegExp(`^${N}\\s*°?\\s*([NS])?\\s*(?:,\\s*|\\s+)${N}\\s*°?\\s*([EW])?$`, 'i')
+// "40.7484, -73.9857", "40.7484 -73.9857" ou "40.7484° N, 73.9857° W" (º do teclado brasileiro também)
+const COORDENADAS = new RegExp(`^${N}\\s*[°º]?\\s*([NS])?\\s*(?:,\\s*|\\s+)${N}\\s*[°º]?\\s*([EW])?$`, 'i')
+// Graus, minutos e segundos, como o Google Maps mostra: 40°44'54.4"N 73°59'08.5"W (ou graus e minutos
+// decimais: 40°44.906'N). Aceita º, as aspas "inteligentes" do iPhone (’ ”) e os símbolos ′ ″.
+const MIN = "['’′]", SEG = `(?:["”″]|${MIN}{2})`
+const GMS = `(\\d{1,3})\\s*[°º]\\s*(\\d{1,2}(?:\\.\\d+)?)\\s*${MIN}\\s*(?:(\\d{1,2}(?:\\.\\d+)?)\\s*${SEG})?\\s*`
+const COORDENADAS_GMS = new RegExp(`^${GMS}([NS])\\s*,?\\s*${GMS}([EW])$`, 'i')
+function grausDe(g, m, s, hemisferio) {
+  const min = Number(m), seg = s === undefined ? 0 : Number(s)
+  if (min >= 60 || seg >= 60 || (s !== undefined && !Number.isInteger(min))) return NaN
+  return (Number(g) + min / 60 + seg / 3600) * (/[sw]/i.test(hemisferio) ? -1 : 1)
+}
 const LINK_CURTO = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\//i
 const QUALQUER_LINK = /https?:\/\/\S+/g
 
@@ -43,6 +53,12 @@ export function lerTexto(texto) {
     const lat = c[2] ? Math.abs(Number(c[1])) * (/s/i.test(c[2]) ? -1 : 1) : Number(c[1])
     const lng = c[4] ? Math.abs(Number(c[3])) * (/w/i.test(c[4]) ? -1 : 1) : Number(c[3])
     const r = comPos(par(lat, lng))
+    if (r) return r
+  }
+  const g = t.match(COORDENADAS_GMS)
+  if (g) {
+    const lat = grausDe(g[1], g[2], g[3], g[4]), lng = grausDe(g[5], g[6], g[7], g[8])
+    const r = Number.isFinite(lat) && Number.isFinite(lng) && comPos(par(lat, lng))
     if (r) return r
   }
   const linhas = t.replace(QUALQUER_LINK, '').split('\n').map(l => l.trim()).filter(Boolean)

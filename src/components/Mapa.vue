@@ -139,6 +139,13 @@ function marcarPosicao(e) {
   if (!localizarParada(uid) || ui.ficha?.stopUid !== uid) { pararMarcacao(); return }
   definirPosicao(uid, e.latlng, ui.marcarEndereco) // ao gravar, termina; fora da área: avisa e continua
 }
+// ponto em foco: o local da ficha ou a posição da atividade aberta (ao abrir e ao definir a posição)
+const posAtividade = computed(() => {
+  const p = !ui.ficha?.localId && localizarParada(ui.ficha?.stopUid)
+  const s = p && plan.days[p.dayIdx].stops[p.stopIdx]
+  return s && temPosicao(s) ? s.atividade.pos : null
+})
+const emFoco = () => sel.value || posAtividade.value
 const tituloMarcando = computed(() => {
   const p = localizarParada(ui.marcarNoMapa)
   return p ? plan.days[p.dayIdx].stops[p.stopIdx].atividade?.titulo || '' : ''
@@ -183,14 +190,18 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', aoOcult
 watch(() => props.visible, v => {
   if (!map) return
   if (!v) { geo.desligar(); return }
-  nextTick(() => { map.invalidateSize(); if (pendingFit) draw(true); else if (sel.value) centralizar(sel.value.lat, sel.value.lng) })
+  nextTick(() => { map.invalidateSize(); if (pendingFit) draw(true); else { const p = emFoco(); if (p) centralizar(p.lat, p.lng) } })
 })
 watch(() => ui.active, () => nextTick(() => draw(true)))
 // a altura da folha só chega depois do 1º desenho: reenquadra quando ela passa a ser conhecida
 let enquadrouComFolha = false
 watch(() => props.paddingInferior, n => { if (n && !enquadrouComFolha) { enquadrouComFolha = true; nextTick(() => draw(true)) } })
 watch([plan, filtered, () => ui.mapa.mostrarCatalogo, () => ui.mapa.trajetoRuas, () => ui.ficha], () => draw(false), { deep: true })
-watch(() => ui.focusSeq, () => nextTick(() => { const p = sel.value; if (p) centralizar(p.lat, p.lng) }))
+watch(() => ui.focusSeq, () => nextTick(() => { const p = emFoco(); if (p) centralizar(p.lat, p.lng) }))
+// posição da atividade aberta definida agora (Localizar, colar coordenadas, marcar no mapa): vai até o pino
+watch(() => posAtividade.value && `${posAtividade.value.lat},${posAtividade.value.lng}`, k => {
+  if (k) nextTick(() => { const p = posAtividade.value; if (p) centralizar(p.lat, p.lng) })
+})
 </script>
 
 <template>

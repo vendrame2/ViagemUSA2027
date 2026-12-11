@@ -8,10 +8,20 @@ import { dentroDaArea } from './destinos.js'
 export const CHAVE_GEO = 'nyc2027-geo-v1'
 const URL_NOMINATIM = 'https://nominatim.openstreetmap.org/search'
 
-function lerCache() { try { return JSON.parse(localStorage.getItem(CHAVE_GEO)) || {} } catch { return {} } }
-const cache = lerCache()
+// no máximo GEO_MAX consultas guardadas: sai a mais antiga (a ordem das chaves é a de gravação)
+export const GEO_MAX = 100
+export function aparar(c, max = GEO_MAX) {
+  const chaves = Object.keys(c)
+  return chaves.length <= max ? c : Object.fromEntries(chaves.slice(-max).map(k => [k, c[k]]))
+}
+function lerCache() {
+  try { const c = JSON.parse(localStorage.getItem(CHAVE_GEO)); return c && typeof c === 'object' && !Array.isArray(c) ? aparar(c) : {} } catch { return {} }
+}
+let cache = lerCache()
 function guardar(chave, lista) {
+  delete cache[chave]
   cache[chave] = lista
+  cache = aparar(cache)
   try { localStorage.setItem(CHAVE_GEO, JSON.stringify(cache)) } catch { /* sem espaço: fica só na memória */ }
 }
 

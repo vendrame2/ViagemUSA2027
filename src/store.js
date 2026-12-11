@@ -2,7 +2,7 @@
 import { reactive, computed, watch, ref } from 'vue'
 import catalog from './data/locais.json'
 import { proposal, makeStop, makeDay } from './data/proposta.js'
-import { normalizarPlano, prepararPlano, ehProposta, copiaDoDia } from './lib/plano.js'
+import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia } from './lib/plano.js'
 import { ErroPlano, versaoMaisNova } from './lib/versao.js'
 import { COLORS, MODES } from './lib/constantes.js'
 import { dayStats, hhmm } from './lib/calculos.js'
@@ -16,7 +16,7 @@ import { isMobile } from './lib/useMobile.js'
 import { nomeDaParada, criarAtividade, ehAtividade, ENDERECO_MAX } from './lib/atividades.js'
 import { destinoDoDia, dentroDaArea } from './lib/destinos.js'
 import { usarPlanoB, normalizarDurPlanoB } from './lib/planoB.js'
-import { alertasDaViagem } from './lib/alertas.js'
+import { alertasDaViagem, DISPENSADOS_MAX } from './lib/alertas.js'
 import { carregarDetalhes, detalhesDados, detalhesEstado } from './lib/detalhes.js'
 import { custoDaViagem, custoDaParada } from './lib/custos.js'
 import { lancamentosDasReservas, reservaAtiva, reservaDaParada } from './lib/reservas.js'
@@ -38,6 +38,9 @@ const saved = storage.load()
 // plano guardado por uma versão mais nova do app (ex.: este aparelho abriu uma versão antiga em cache):
 // não é aberto nem sobrescrito — o app avisa e não salva até a página ser atualizada
 let bloqueioInicial = ''
+// itens ignorados ao ler o plano salvo (ex.: data 2027-02-30 de um JSON editado à mão): o plano como
+// estava vai para Versões antes de ser sobrescrito, e o app avisa (ver avisarAbertura)
+let perdasNaAbertura = false
 function planoInicial() {
   // a versão vem antes do formato: uma versão futura pode ter mudado "days" (e não pode ser sobrescrita)
   const nova = saved && typeof saved === 'object' ? versaoMaisNova(saved) : 0
@@ -46,7 +49,14 @@ function planoInicial() {
     return normalizarPlano(proposal(), byId)
   }
   if (!saved || !Array.isArray(saved.days)) return normalizarPlano(proposal(), byId)
-  try { return prepararPlano(saved, byId) } catch (e) {
+  try {
+    const { plano, perdas } = prepararSalvo(saved, byId)
+    if (perdas) {
+      perdasNaAbertura = true
+      try { salvarVersao(localStorage, { em: new Date().toISOString(), motivo: 'antes de abrir (itens inválidos ignorados)', plano: saved }) } catch { /* sem espaço: segue */ }
+    }
+    return plano
+  } catch (e) {
     if (!(e instanceof ErroPlano)) throw e
     bloqueioInicial = `Este aparelho guarda um plano de uma versão mais nova do app (v${e.versao}). Atualize a página para abri-lo; até lá, nada é salvo.`
     return normalizarPlano(proposal(), byId)
@@ -153,6 +163,8 @@ export function notify(msg, acao = null) {
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => { ui.toast = ''; ui.toastAcao = null }, acao ? 6000 : 2200)
 }
+// plano salvo com itens ignorados na abertura: avisa, com atalho para Versões (onde está o plano como estava)
+if (perdasNaAbertura) notify('Itens inválidos do plano salvo foram ignorados ao abrir. O plano como estava ficou em Versões.', { rotulo: 'Ver versões', fn: () => { ui.showVersoes = true } })
 export function executarAcaoToast() {
   const a = ui.toastAcao
   ui.toast = ''; ui.toastAcao = null
@@ -235,9 +247,11 @@ export const totaisCustos = computed(() => totaisDeCustos({ days: plan.days, lan
 const dispensados = computed(() => new Set(plan.alertasDispensados || []))
 export const alertasDoDia = i => (alertas.value[i] || []).filter(a => !dispensados.value.has(a.chave))
 export const dispensadosDoDia = i => (alertas.value[i] || []).filter(a => dispensados.value.has(a.chave))
+// ficam as 500 mais recentes; as chaves de dias/paradas/eventos apagados saem ao abrir o plano
+// (normalizarPlano), não aqui: o Desfazer de uma remoção traz de volta os alertas dispensados dela
 export function dispensarAlerta(chave) {
   const l = plan.alertasDispensados || []
-  if (!l.includes(chave)) plan.alertasDispensados = [...l, chave].slice(-500)
+  if (!l.includes(chave)) plan.alertasDispensados = [...l, chave].slice(-DISPENSADOS_MAX)
 }
 export function restaurarAlerta(chave) {
   const l = (plan.alertasDispensados || []).filter(k => k !== chave)
@@ -504,8 +518,19 @@ export function removeDay(i) {
   const nome = d.date || `Dia ${i + 1}`
   if (d.stops.length && !confirm(`Remover o dia ${nome}${d.title ? ` («${d.title}»)` : ''} e as paradas dele?`)) return
   const [tirado] = plan.days.splice(i, 1)
-  ui.active = plan.days.length ? Math.min(i, plan.days.length - 1) : 'all'
-  notify(`Dia ${nome} removido`, { rotulo: 'Desfazer', fn: () => { plan.days.splice(Math.min(i, plan.days.length), 0, tirado); ui.active = Math.min(i, plan.days.length - 1) } })
+  // a tela continua no dia em que estava (um dia depois do removido sobe um índice)
+  const ativo = ui.active
+  if (!plan.days.length) ui.active = 'all'
+  else if (typeof ativo === 'number' && ativo > i) ui.active = ativo - 1
+  else if (ativo === i) ui.active = Math.min(i, plan.days.length - 1)
+  notify(`Dia ${nome} removido`, { rotulo: 'Desfazer', fn: () => {
+    const k = Math.min(i, plan.days.length)
+    plan.days.splice(k, 0, tirado)
+    // estava no dia removido: volta a ele; um dia depois dele volta ao índice de antes; "Todos" continua
+    const a = ui.active
+    if (ativo === i) ui.active = k
+    else if (typeof a === 'number' && a >= k) ui.active = a + 1
+  } })
 }
 
 // manterCuradoria: "Proposta inicial" troca só os dias; importar substitui tudo
@@ -637,7 +662,9 @@ export function progressoDe(dayIdx) {
 
 // Durante a viagem o app abre no dia de hoje, na aba Roteiro — e acompanha a virada do dia
 if (diaHojeIdx.value >= 0) { ui.active = diaHojeIdx.value; ui.tab = 'roteiro' }
-watch(diaHojeIdx, i => { if (i >= 0) ui.active = i })
+// pelo uid do dia de hoje, não pelo índice: duplicar ou remover um dia anterior muda o índice, mas a
+// tela deve ficar onde a pessoa está (a virada do dia, importar e trocar a data levam ao novo "hoje")
+watch(() => plan.days[diaHojeIdx.value]?.uid, u => { if (u) ui.active = diaHojeIdx.value })
 
 // ---------- app instalado (tela inicial) ----------
 // No iPhone o app instalado tem armazenamento próprio, separado do Safari: abre só com a proposta.
