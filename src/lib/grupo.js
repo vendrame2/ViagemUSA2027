@@ -1,0 +1,40 @@
+// Perfil do grupo: uma linha por pessoa, sem nome ("Pessoa 1", "Pessoa 2"… pela ordem), com faixa e
+// idade/altura opcionais. Dado pessoal: fica só no navegador e no plano exportado (OneDrive), nunca no
+// código, nos testes ou nos documentos do repositório. Funções puras.
+import { uid } from '../data/proposta.js'
+
+export const FAIXAS = [
+  { k: 'adulto', rotulo: 'Adulto', plural: 'adultos' },
+  { k: 'crianca', rotulo: 'Criança', plural: 'crianças' },
+  { k: 'idoso', rotulo: 'Idoso', plural: 'idosos' },
+]
+const FAIXA = Object.fromEntries(FAIXAS.map(f => [f.k, f]))
+export const PESSOAS_MAX = 20
+const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
+
+export const novaPessoa = (faixa = 'adulto') => ({ uid: uid(), faixa })
+
+// grupo válido ou undefined (não configurado): faixa obrigatória; idade 0–120 e altura 40–250 cm inteiras
+export function normalizarGrupo(g) {
+  if (!g || typeof g !== 'object' || !Array.isArray(g.pessoas)) return undefined
+  const pessoas = g.pessoas
+    .filter(p => p && typeof p === 'object' && FAIXA[p.faixa])
+    .slice(0, PESSOAS_MAX)
+    .map(p => ({
+      uid: typeof p.uid === 'string' && p.uid ? p.uid : uid(),
+      faixa: p.faixa,
+      ...(inteiro(p.idade, 0, 120) && { idade: p.idade }),
+      ...(inteiro(p.alturaCm, 40, 250) && { alturaCm: p.alturaCm }),
+    }))
+  if (!pessoas.length) return undefined
+  return { pessoas, ...(g.contextoIA === true && { contextoIA: true }) }
+}
+
+export function resumoGrupo(g) {
+  const r = { total: 0, adulto: 0, crianca: 0, idoso: 0, texto: '' }
+  for (const p of g?.pessoas || []) if (FAIXA[p.faixa]) { r[p.faixa]++; r.total++ }
+  if (!r.total) return r
+  const partes = FAIXAS.filter(f => r[f.k]).map(f => `${r[f.k]} ${r[f.k] === 1 ? f.rotulo.toLowerCase() : f.plural}`)
+  r.texto = `${r.total} ${r.total === 1 ? 'pessoa' : 'pessoas'}: ${partes.join(', ')}`
+  return r
+}

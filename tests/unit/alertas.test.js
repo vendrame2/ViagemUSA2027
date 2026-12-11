@@ -177,3 +177,40 @@ test('textos: "do hotel" e dia sem data', () => {
   const [, b] = rodar([dia([loc('NYC-01-02')], { date: '' }), dia([loc('NYC-01-02', 31)], { date: '18/05 ter' })])
   expect(b.find(a => a.regra === 'duplicado').motivo).toContain('outro dia')
 })
+
+// ---------- restrição comparada com o perfil do grupo (#10) ----------
+const restr = valorR => ({ 'NYC-01-11': { restricoes: env(valorR) } })
+const comGrupo = (days, det, grupo) => alertasDaViagem(days, days.map(d => dayStats(d, byId)), byId, det, HOJE, grupo)
+const pessoa = (faixa, extra = {}) => ({ uid: 'g' + Math.random().toString(36).slice(2, 7), faixa, ...extra })
+
+test('restrição com o grupo: abaixo da idade mínima é atenção', () => {
+  const grupo = { pessoas: [pessoa('adulto', { idade: 40 }), pessoa('crianca', { idade: 5 })] }
+  const a = comGrupo([dia([loc('NYC-01-11')])], restr({ idade_minima: 6 }), grupo)[0].find(x => x.regra === 'restricao')
+  expect(a).toMatchObject({ nivel: 'atencao', titulo: 'Restrição de idade ou altura' })
+  expect(a.motivo).toContain('Pessoa 2 (5 anos) abaixo da idade mínima de 6 anos')
+})
+
+test('restrição com o grupo: todos atendem, sem alerta', () => {
+  const grupo = { pessoas: [pessoa('adulto', { idade: 40 }), pessoa('crianca', { idade: 8 })] }
+  expect(regras(comGrupo([dia([loc('NYC-01-11')])], restr({ idade_minima: 6 }), grupo)[0])).not.toContain('restricao')
+})
+
+test('restrição com o grupo: alguém sem idade continua verificar', () => {
+  const grupo = { pessoas: [pessoa('adulto', { idade: 40 }), pessoa('crianca')] }
+  const a = comGrupo([dia([loc('NYC-01-11')])], restr({ idade_minima: 6 }), grupo)[0].find(x => x.regra === 'restricao')
+  expect(a.nivel).toBe('verificar')
+  expect(a.motivo).toContain('1 pessoa sem idade')
+})
+
+test('restrição com o grupo: altura mínima', () => {
+  const grupo = { pessoas: [pessoa('crianca', { idade: 9, alturaCm: 95 })] }
+  const a = comGrupo([dia([loc('NYC-01-11')])], restr({ altura_minima_cm: 102 }), grupo)[0].find(x => x.regra === 'restricao')
+  expect(a).toMatchObject({ nivel: 'atencao' })
+  expect(a.motivo).toContain('Pessoa 1 (95 cm) abaixo da altura mínima de 102 cm')
+})
+
+test('sem grupo: verificar como antes', () => {
+  const a = comGrupo([dia([loc('NYC-01-11')])], restr({ idade_minima: 6, texto: 'Com acompanhante.' }), undefined)[0].find(x => x.regra === 'restricao')
+  expect(a.nivel).toBe('verificar')
+  expect(a.motivo).toContain('idade mínima de 6 anos')
+})

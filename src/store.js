@@ -179,7 +179,7 @@ export const stats = computed(() => plan.days.map(d => dayStats(d, byId, plan.li
 // para as regras que dependem deles; sem eles, valem só as regras do roteiro
 export const detalhesLocais = ref(null)
 setTimeout(() => carregarDetalhes().then(d => { if (d) detalhesLocais.value = d.locais }), 1500)
-export const alertas = computed(() => alertasDaViagem(plan.days, stats.value, byId, detalhesLocais.value, relogio.data))
+export const alertas = computed(() => alertasDaViagem(plan.days, stats.value, byId, detalhesLocais.value, relogio.data, plan.grupo))
 const dispensados = computed(() => new Set(plan.alertasDispensados || []))
 export const alertasDoDia = i => (alertas.value[i] || []).filter(a => !dispensados.value.has(a.chave))
 export const dispensadosDoDia = i => (alertas.value[i] || []).filter(a => dispensados.value.has(a.chave))
@@ -397,6 +397,8 @@ function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
     else delete plan.limitesEsforco
     if (p.alertasDispensados) plan.alertasDispensados = p.alertasDispensados
     else delete plan.alertasDispensados
+    if (p.grupo) plan.grupo = p.grupo
+    else delete plan.grupo
   }
   if (!keepActive) ui.active = 0
   else if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length ? plan.days.length - 1 : 'all'

@@ -202,3 +202,8 @@ test('alertas dispensados: só textos, sem repetidos, no máximo 500', () => {
   expect('alertasDispensados' in normalizarPlano({ days: [], alertasDispensados: 'x' }, byId)).toBe(false)
   expect(normalizarPlano({ days: [], alertasDispensados: Array.from({ length: 600 }, (_, i) => 'k' + i) }, byId).alertasDispensados).toHaveLength(500)
 })
+
+test('grupo no plano: válido fica, vazio some', () => {
+  expect(normalizarPlano({ days: [], grupo: { pessoas: [{ uid: 'a', faixa: 'adulto' }] } }, byId).grupo.pessoas).toHaveLength(1)
+  expect('grupo' in normalizarPlano({ days: [], grupo: { pessoas: [] } }, byId)).toBe(false)
+})

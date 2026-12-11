@@ -43,6 +43,30 @@ function maiorIntervalo(day, st, serve) {
   return maior
 }
 
+// Restrição comparada com o perfil do grupo: alguém abaixo do mínimo → atenção; todos atendem → sem
+// alerta; falta idade/altura de alguém → verificar. Adulto/idoso sem idade conta como acima de 18 anos e
+// sem altura como acima de 140 cm (as restrições do catálogo são para crianças).
+function avaliarRestricao(rest, grupo) {
+  const base = textoRestricao(rest)
+  const pessoas = grupo?.pessoas || []
+  const criterios = []
+  if (rest.idade_minima) criterios.push({ campo: 'idade', min: rest.idade_minima, un: 'anos', nome: 'idade mínima', falta: 'sem idade', adultoOk: rest.idade_minima <= 18 })
+  if (rest.altura_minima_cm) criterios.push({ campo: 'alturaCm', min: rest.altura_minima_cm, un: 'cm', nome: 'altura mínima', falta: 'sem altura', adultoOk: rest.altura_minima_cm <= 140 })
+  if (!pessoas.length || !criterios.length) return { nivel: 'verificar', motivo: base }
+  const abaixo = [], faltas = {}
+  for (const c of criterios) {
+    pessoas.forEach((p, i) => {
+      const v = p[c.campo]
+      if (v === undefined) { if (!(p.faixa !== 'crianca' && c.adultoOk)) faltas[c.falta] = (faltas[c.falta] || 0) + 1 }
+      else if (v < c.min) abaixo.push(`Pessoa ${i + 1} (${v} ${c.un}) abaixo da ${c.nome} de ${c.min} ${c.un}`)
+    })
+  }
+  if (abaixo.length) return { nivel: 'atencao', motivo: abaixo.join('; ') + (rest.texto ? `. ${rest.texto}` : '') }
+  const ff = Object.entries(faltas).map(([k, n]) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'} ${k}`)
+  if (ff.length) return { nivel: 'verificar', motivo: `${base} — ${ff.join(', ')} no perfil do grupo` }
+  return null
+}
+
 function textoRestricao(r) {
   const partes = []
   if (r.idade_minima) partes.push(`idade mínima de ${r.idade_minima} anos`)
@@ -54,7 +78,7 @@ function textoRestricao(r) {
 // local de gastronomia ou mercado (detalhes turísticos) também conta como refeição
 const ehLocalDeComer = (s, detalhes) => ['gastronomia', 'mercado'].includes(detalhes?.[s.id]?.categoria)
 
-export function alertasDaViagem(days, stats, byId, detalhes, hojeISO) {
+export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo) {
   const L = LIMITES_ALERTA
   const vistos = new Map() // local → data do primeiro dia em que aparece
   return days.map((day, i) => {
@@ -103,7 +127,9 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO) {
       jaAvaliado.add(s.id)
       if (valor(r, 'reserva')?.tipo === 'obrigatoria') add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', s, k)
       const rest = valor(r, 'restricoes')
-      if (rest && textoRestricao(rest)) add('restricao', 'verificar', 'Restrição de idade ou altura', `${nome(s)}: ${textoRestricao(rest)}`, 'detalhes turísticos', s, k)
+      const avaliada = rest && textoRestricao(rest) ? avaliarRestricao(rest, grupo) : null
+      if (avaliada) add('restricao', avaliada.nivel, 'Restrição de idade ou altura', `${nome(s)}: ${avaliada.motivo}`,
+        grupo?.pessoas?.length ? 'detalhes turísticos + perfil do grupo' : 'detalhes turísticos', s, k)
       if (typeof r?.verificado_em === 'string' && hojeISO && diasEntre(r.verificado_em, hojeISO) > L.antigoDias)
         add('antigo', 'verificar', 'Informações antigas', `${nome(s)}: detalhes verificados em ${dataBR(r.verificado_em)}.`, 'detalhes turísticos', s, k)
     })

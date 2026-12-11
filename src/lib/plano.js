@@ -8,6 +8,7 @@ import { destinoDoDia } from './destinos.js'
 import { prioridadeValida } from './prioridade.js'
 import { normalizarPlanoB, normalizarDurPlanoB } from './planoB.js'
 import { normalizarLimites } from './calculos.js'
+import { normalizarGrupo } from './grupo.js'
 
 // Parada do catálogo (id conhecido) ou atividade própria (sem id, tipo conhecido); null = descartar.
 // O id do catálogo vence: uma parada com id válido é local e perde o campo atividade.
@@ -66,6 +67,10 @@ export function normalizarPlano(p, byId) {
   const limites = normalizarLimites(p.limitesEsforco)
   if (limites) plano.limitesEsforco = limites
   else delete plano.limitesEsforco
+  // perfil do grupo (dado pessoal: só no aparelho e no plano exportado)
+  const grupo = normalizarGrupo(p.grupo)
+  if (grupo) plano.grupo = grupo
+  else delete plano.grupo
   // alertas dispensados pela família: chaves de texto, sem repetidas, no máximo 500
   if (Array.isArray(p.alertasDispensados)) plano.alertasDispensados = [...new Set(p.alertasDispensados.filter(k => typeof k === 'string' && k))].slice(0, 500)
   else delete plano.alertasDispensados
