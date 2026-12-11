@@ -1,5 +1,6 @@
 // Distâncias, tempos de deslocamento e resumo de cada dia.
 import { HOTEL } from './constantes.js'
+import { ehAtividade, fixoValido } from './atividades.js'
 
 // Distância em linha reta (km)
 export function hav(a, b) {
@@ -32,36 +33,76 @@ export const hhmm = m => { m = Math.round(m); return String(Math.floor(m / 60) %
 
 const EW = { Baixo: 1, Moderado: 2, Alto: 3, 'Variável': 2 }
 
-// Resumo do dia: trechos, horários, km a pé, volta ao hotel e nível de esforço para os avós
+// Trecho sem deslocamento: atividade "aqui" ou atividade "no hotel" já estando no hotel (sem linha no mapa)
+const SEM_TRECHO = () => ({ km: 0, min: 0, mode: null })
+
+// Início de uma parada com horário fixo: chegou antes → espera até o fixo; chegou depois → começa
+// na hora real (atraso). Sem fixo (ou fixo inválido) começa na chegada.
+export function aplicarFixo(chegada, fixo) {
+  if (!fixoValido(fixo)) return { ini: chegada, espera: 0, atraso: 0 }
+  const f = toMin(fixo)
+  return chegada < f ? { ini: f, espera: f - chegada, atraso: 0 } : { ini: chegada, espera: 0, atraso: chegada - f }
+}
+
+// Posição real depois de cada parada (o hotel no início) e o trecho até ela.
+// Local: trecho até o local. Atividade "aqui": fica onde está. "No hotel": trecho real até o hotel.
+function percorrer(d, byId, fn) {
+  let pos = HOTEL
+  d.stops.forEach((s, k) => {
+    let l, destino = pos
+    if (!ehAtividade(s)) { destino = byId[s.id]; l = leg(pos, destino, s.mode) }
+    else if (s.atividade.onde === 'hotel' && pos !== HOTEL) { destino = HOTEL; l = leg(pos, HOTEL, 'auto') }
+    else l = SEM_TRECHO()
+    fn(s, k, l, pos, destino)
+    pos = destino
+  })
+  return pos
+}
+
+// Resumo do dia: trechos, horários (com espera/atraso de horário fixo), km a pé, volta ao hotel,
+// tempo total (real, com atividades e esperas), tempo ativo e nível de esforço
 export function dayStats(d, byId) {
-  let prev = HOTEL, t = toMin(d.start), walkKm = 0, eff = 0
-  const legs = [], times = [], inicios = [], fins = []
-  d.stops.forEach(s => {
-    const p = byId[s.id]
-    const l = leg(prev, p, s.mode)
+  let t = toMin(d.start), walkKm = 0, eff = 0, pausaMin = 0
+  const legs = [], times = [], inicios = [], fins = [], esperas = [], atrasos = []
+  const fim = percorrer(d, byId, (s, k, l) => {
     legs.push(l)
     if (l.mode === 'walk') walkKm += l.km
-    t += l.min
+    const { ini, espera, atraso } = aplicarFixo(t + l.min, s.fixo)
+    t = ini
+    esperas.push(espera)
+    atrasos.push(atraso)
     inicios.push(t)
     times.push(hhmm(t) + '–' + hhmm(t + (s.dur || 0)))
     t += (s.dur || 0)
     fins.push(t)
-    eff += EW[p.effort] || 1
-    prev = p
+    // atividades não somam esforço; a duração delas e as esperas não contam como tempo ativo
+    if (ehAtividade(s)) pausaMin += (s.dur || 0)
+    else eff += EW[byId[s.id].effort] || 1
+    pausaMin += espera
   })
   let backLeg = { km: 0, min: 0, mode: 'walk' }
   if (d.back && d.stops.length) {
-    backLeg = leg(prev, HOTEL, 'auto')
+    backLeg = fim === HOTEL ? SEM_TRECHO() : leg(fim, HOTEL, 'auto')
     if (backLeg.mode === 'walk') walkKm += backLeg.km
     t += backLeg.min
   }
   const totalMin = t - toMin(d.start)
-  const score = eff + walkKm * 1.5 + (totalMin > 540 ? 2 : 0)
+  const ativoMin = totalMin - pausaMin
+  const score = eff + walkKm * 1.5 + (ativoMin > 540 ? 2 : 0)
   const level = !d.stops.length ? { label: '', cls: '' }
     : score <= 5 ? { label: 'leve', cls: '' }
       : score <= 9 ? { label: 'moderado', cls: 'warn' }
         : { label: 'pesado p/ os avós', cls: 'bad' }
-  return { legs, times, inicios, fins, walkKm, totalMin, backLeg, end: d.stops.length ? hhmm(t) : '', level }
+  return { legs, times, inicios, fins, esperas, atrasos, walkKm, totalMin, ativoMin, backLeg, end: d.stops.length ? hhmm(t) : '', level }
+}
+
+// Trechos com deslocamento real, em ordem (a volta ao hotel inclusa), para as linhas dos mapas e
+// as rotas a pé: { a, b, leg } com a e b = { lat, lng, name }
+export function trechosReais(d, st, byId) {
+  const trechos = []
+  const fim = percorrer(d, byId, (s, k, l, de, para) => { if (st.legs[k].mode) trechos.push({ a: de, b: para, leg: st.legs[k] }) })
+  if (d.back && d.stops.length && st.backLeg.mode) trechos.push({ a: fim, b: HOTEL, leg: st.backLeg })
+  return trechos
 }
 
 export const fmtKm = k => (k < 1 ? Math.round(k * 1000 / 10) * 10 + ' m' : k.toFixed(1).replace('.', ',') + ' km')
