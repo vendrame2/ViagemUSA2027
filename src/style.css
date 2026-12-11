@@ -443,3 +443,27 @@ button.primary:hover{background:#1d4ed8}
 .ficha-detalhes summary::-webkit-details-marker{display:none}
 .ficha-detalhes summary::after{content:"+";margin-left:auto;color:var(--cinza-1);font-weight:700;font-size:16px}
 .ficha-detalhes .secao[open] summary::after{content:"–"}
+
+/* curadoria pessoal: selo na lista e avaliação na ficha (sem as cores dos dias) */
+.selo-cur{display:inline-block;font-size:11px;font-weight:650;line-height:1.5;border-radius:99px;padding:0 7px;border:1px solid transparent;white-space:nowrap}
+.selo-cur.cur-imperdivel,.aval-btn.cur-imperdivel[aria-pressed="true"]{background:var(--tinta);color:#fcd34d;border-color:var(--tinta)}
+.selo-cur.cur-quero,.aval-btn.cur-quero[aria-pressed="true"]{background:#fff;color:var(--tinta);border-color:var(--tinta)}
+.selo-cur.cur-talvez,.aval-btn.cur-talvez[aria-pressed="true"]{background:var(--mod-bg);color:var(--mod-tx);border-color:var(--mod-bg)}
+.selo-cur.cur-alternativa,.aval-btn.cur-alternativa[aria-pressed="true"]{background:var(--cinza-4);color:var(--cinza-1);border-color:var(--cinza-2);border-style:dashed}
+.selo-cur.cur-descartado,.aval-btn.cur-descartado[aria-pressed="true"]{background:var(--cinza-3);color:var(--cinza-2);border-color:var(--cinza-3)}
+.item-local.descartado{opacity:.5}
+.item-local.descartado:hover,.item-local.descartado.sel{opacity:1}
+.avaliacao{display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--cinza-3);padding-top:9px}
+.avaliacao h4{margin:0;font-size:13px;font-weight:650}
+.aval-classes{display:flex;flex-wrap:wrap;gap:6px}
+.aval-btn{border:1px solid var(--cinza-3);background:#fff;color:var(--cinza-1);border-radius:99px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.aval-btn[aria-pressed="true"]{box-shadow:0 0 0 1px currentColor inset}
+.aval-btn.cur-quero[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--tinta)}
+.aval-nota{font:inherit;font-size:13px;border:1px solid var(--cinza-3);border-radius:8px;padding:7px 9px;resize:vertical;min-height:2.6em;color:var(--tinta)}
+.aval-proximo{align-self:flex-end;display:inline-flex;align-items:center;gap:4px;border:none;background:none;color:var(--destaque);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 2px}
+.aval-proximo .ic{width:15px;height:15px}
+@media (max-width:768px){
+  .aval-btn{min-height:44px;padding:0 14px;font-size:13.5px}
+  .aval-proximo{min-height:44px}
+  .selo-cur{font-size:11.5px}
+}

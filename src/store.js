@@ -9,6 +9,7 @@ import { progressoDoDia } from './lib/progresso.js'
 import { proximaData } from './lib/datas.js'
 import { lerSimulacao, agoraNY, indiceDoDia } from './lib/hoje.js'
 import { storage } from './sync/index.js'
+import { NOTA_MAX, proximoNaoAvaliado } from './lib/curadoria.js'
 import { isMobile } from './lib/useMobile.js'
 
 // ---------- catálogo ----------
@@ -166,14 +167,16 @@ export function removeDay(i) {
   ui.active = plan.days.length ? Math.min(i, plan.days.length - 1) : 'all'
 }
 
-function replacePlan(p, { keepActive = false } = {}) {
+// manterCuradoria: "Proposta inicial" troca só os dias; importar substitui tudo
+function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
   plan.days.splice(0, plan.days.length, ...p.days)
   plan.covers = p.covers || {}
+  if (!manterCuradoria) plan.curadoria = p.curadoria || {}
   if (!keepActive) ui.active = 0
   else if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length ? plan.days.length - 1 : 'all'
 }
 
-export function resetPlan() { if (confirm('Substituir o plano atual pela proposta inicial do roteiro?')) replacePlan(normalizarPlano(proposal(), byId)) }
+export function resetPlan() { if (confirm('Substituir o plano atual pela proposta inicial do roteiro?')) replacePlan(normalizarPlano(proposal(), byId), { manterCuradoria: true }) }
 export function clearPlan() { if (confirm('Esvaziar todos os dias?')) plan.days.forEach(d => d.stops.splice(0)) }
 
 // ---------- Exportar / Importar (compartilhamento via OneDrive) ----------
@@ -269,6 +272,29 @@ export function dispensarAvisoImportar() {
 // Capa escolhida na galeria; vai no JSON exportado, então a família vê a mesma foto
 export function definirCapa(localId, capa) { plan.covers[localId] = capa }
 export const capaEscolhida = localId => plan.covers?.[localId] || null
+
+// ---------- curadoria (classificação pessoal de cada local) ----------
+function entradaCuradoria(id) { return (plan.curadoria[id] = plan.curadoria[id] || {}) }
+function limparEntrada(id) { if (plan.curadoria[id] && !Object.keys(plan.curadoria[id]).length) delete plan.curadoria[id] }
+// escolher a classe já marcada volta para "não avaliado" (a nota fica)
+export function classificar(id, classe) {
+  const e = entradaCuradoria(id)
+  if (e.c === classe) delete e.c
+  else e.c = classe
+  limparEntrada(id)
+}
+export function anotar(id, nota) {
+  const e = entradaCuradoria(id)
+  const t = String(nota ?? '').slice(0, NOTA_MAX)
+  if (t.trim()) e.nota = t
+  else delete e.nota
+  limparEntrada(id)
+}
+export function irParaProximoNaoAvaliado(atualId) {
+  const id = proximoNaoAvaliado(filtered.value.map(i => i.id), plan.curadoria, atualId)
+  if (id) abrirFicha(id)
+  else notify('Nenhum outro local não avaliado na lista')
+}
 
 // Lança erro se o texto não for um plano válido
 export function importPlan(txt) {

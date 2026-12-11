@@ -5,6 +5,7 @@ import Capa from './Capa.vue'
 import Marcas from './Marcas.vue'
 import NesteDia from './NesteDia.vue'
 import FichaDetalhes from './FichaDetalhes.vue'
+import AvaliacaoLocal from './AvaliacaoLocal.vue'
 import { useDetalhes } from '../lib/detalhes.js'
 import { ROTULOS } from '../lib/detalhesFormato.js'
 import { buscarFotos } from '../lib/fotos.js'
@@ -59,6 +60,7 @@ const abrirFotos = () => { ui.fotoItem = local.value }
       <div v-if="usage[local.id]" class="count">Já em {{ usage[local.id].map(u => u.label).join(', ') }}</div>
       <button v-if="isMobile && ui.tab === 'locais'" type="button" @click="ui.tab = 'roteiro'"><MapIcon class="ic" aria-hidden="true" />Ver no mapa</button>
     </div>
+    <AvaliacaoLocal :local-id="local.id" />
     <FichaDetalhes v-if="det.estado.value === 'ok'" :local-id="local.id" :registro="det.registro.value" :fontes="det.fontes.value" :locais="det.locais.value" />
   </aside>
 </template>
