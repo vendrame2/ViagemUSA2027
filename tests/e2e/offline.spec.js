@@ -16,6 +16,8 @@ test('abre offline depois da 1ª visita', async ({ page, context }) => {
   await page.reload()
   await expect(page.locator('.day')).toHaveCount(6)
   await expect(page.locator('.item-local')).toHaveCount(186)
+  // o mapa (carregado sob demanda) também vem do cache do service worker
+  await expect(page.locator('.leaflet-container')).toBeVisible()
   await context.setOffline(false)
   await expect(page.locator('.faixa-offline')).toHaveCount(0)
 })

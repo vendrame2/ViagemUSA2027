@@ -84,23 +84,27 @@ test('mapa que chega depois do "Ver no mapa" (carregado sob demanda) vai até o 
   expect(pin.y + pin.height).toBeLessThan(folha.y)
 })
 
-test('arquivo do mapa não carrega (PC): a ficha do local abre mesmo assim, e o app avisa', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'no celular a ficha fica na folha, fora do mapa')
-  await page.route(/\/assets\/Mapa-[\w-]+\.js$/, r => r.abort())
-  await abrirApp(page)
-  await expect(page.locator('.toast')).toContainText('Não foi possível carregar o mapa')
-  await page.locator('.day').first().locator('.stop').first().locator('.t').click()
-  await expect(page.locator('.ficha-painel .ficha-nome')).toBeVisible()
-})
+test.describe('arquivo sob demanda que não baixa', () => {
+  test.use({ importFalhaEsperada: true })
 
-test('arquivo do mapa da impressão não carrega: imprime sem os mapas, avisando', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'impressão coberta no PC')
-  await page.addInitScript(() => { window.__imprimiu = 0; window.print = () => { window.__imprimiu++ } })
-  await page.route(/\/assets\/MapaImpressao-[\w-]+\.js$/, r => r.abort())
-  await abrirApp(page)
-  await page.getByRole('button', { name: 'Imprimir' }).click()
-  await page.locator('.imprimir-box').getByLabel('Mapa do trajeto').check()
-  await page.locator('.imprimir-box').getByRole('button', { name: 'Imprimir' }).click()
-  await expect.poll(() => page.evaluate(() => window.__imprimiu)).toBe(1)
-  await expect(page.locator('.toast')).toContainText('a impressão sai sem eles')
+  test('arquivo do mapa não carrega (PC): a ficha do local abre mesmo assim, e o app avisa', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'no celular a ficha fica na folha, fora do mapa')
+    await page.route(/\/assets\/Mapa-[\w-]+\.js$/, r => r.abort())
+    await abrirApp(page)
+    await expect(page.locator('.toast')).toContainText('Não foi possível carregar o mapa')
+    await page.locator('.day').first().locator('.stop').first().locator('.t').click()
+    await expect(page.locator('.ficha-painel .ficha-nome')).toBeVisible()
+  })
+
+  test('arquivo do mapa da impressão não carrega: imprime sem os mapas, avisando', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'impressão coberta no PC')
+    await page.addInitScript(() => { window.__imprimiu = 0; window.print = () => { window.__imprimiu++ } })
+    await page.route(/\/assets\/MapaImpressao-[\w-]+\.js$/, r => r.abort())
+    await abrirApp(page)
+    await page.getByRole('button', { name: 'Imprimir' }).click()
+    await page.locator('.imprimir-box').getByLabel('Mapa do trajeto').check()
+    await page.locator('.imprimir-box').getByRole('button', { name: 'Imprimir' }).click()
+    await expect.poll(() => page.evaluate(() => window.__imprimiu)).toBe(1)
+    await expect(page.locator('.toast')).toContainText('a impressão sai sem eles')
+  })
 })
