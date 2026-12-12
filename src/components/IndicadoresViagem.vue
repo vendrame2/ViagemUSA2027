@@ -6,7 +6,7 @@ import DistribuicaoTempo from './DistribuicaoTempo.vue'
 import { indicadoresDaViagem } from '../lib/indicadores.js'
 import { resumoGrupo } from '../lib/grupo.js'
 import { fmtKm, fmtMin, LIMITES_PADRAO, normalizarLimites } from '../lib/calculos.js'
-import { plan, byId, stats, ui, alertasDoDia, custos, estadoDetalhes, lancamentosDoDia, lancamentosDaViagem } from '../store.js'
+import { plan, byId, stats, ui, alertasDoDia, custos, estadoDetalhes, lancamentosDoDia, lancamentosDaViagem, caminhadas } from '../store.js'
 import { blocoCusto } from '../lib/custosTexto.js'
 import { fmtUSD, normalizarCambio } from '../lib/custos.js'
 import { lerTaxa, escreverDinheiro } from '../lib/dinheiro.js'
@@ -20,11 +20,17 @@ const v = computed(() => (ui.indicadoresViagem ? indicadoresDaViagem(plan.days, 
 const NIVEL = { '': 'esf-leve', warn: 'esf-mod', bad: 'esf-pes' }
 const tempoOuTraco = m => (m ? fmtMin(m) : '—')
 
+// caminhada pelas ruas onde a rota já está guardada (#8); de onde vem o total
+const camTotal = computed(() => {
+  const cs = caminhadas.value, trechos = cs.reduce((s, c) => s + c.trechos, 0), pelasRuas = cs.reduce((s, c) => s + c.pelasRuas, 0)
+  const km = cs.reduce((s, c) => s + c.km, 0)
+  return { km, origem: !trechos || !pelasRuas ? 'estimado' : pelasRuas === trechos ? 'pelas ruas' : 'parcial pelas ruas' }
+})
 const tiles = computed(() => [
   { rotulo: 'Dias', valor: `${v.value.diasComParadas} de ${v.value.dias}`, fonte: 'com paradas' },
   { rotulo: 'Atrações', valor: String(v.value.paradasLocais), fonte: `${v.value.locaisDiferentes} locais diferentes` },
   { rotulo: 'Atividades', valor: String(v.value.atividades), fonte: 'refeições, descanso…' },
-  { rotulo: 'Caminhada', valor: fmtKm(v.value.caminhadaKm), fonte: `média ${fmtKm(v.value.mediaKm)} por dia com paradas · estimado` },
+  { rotulo: 'Caminhada', valor: fmtKm(camTotal.value.km), fonte: `média ${fmtKm(v.value.diasComParadas ? camTotal.value.km / v.value.diasComParadas : 0)} por dia com paradas · ${camTotal.value.origem}` },
   { rotulo: 'Tempo total', valor: tempoOuTraco(v.value.totalMin), fonte: 'soma dos dias' },
   { rotulo: 'Deslocamentos', valor: tempoOuTraco(v.value.deslocamentoMin), fonte: 'estimado por trecho' },
   { rotulo: 'Dias pesados', valor: String(v.value.diasPesados), fonte: `acima de ${limites.value.moderado} pontos` },
@@ -122,7 +128,7 @@ function restaurar() {
           <tbody>
             <tr v-for="d in v.porDia" :key="d.i">
               <td><b>{{ d.date }}</b> <span class="ind-dia-tema">{{ d.title }}</span></td>
-              <td class="ind-min">{{ d.paradas ? fmtKm(d.km) : '—' }}</td>
+              <td class="ind-min">{{ d.paradas ? fmtKm(caminhadas[d.i]?.km ?? d.km) : '—' }}</td>
               <td class="ind-min">{{ tempoOuTraco(d.totalMin) }}</td>
               <td class="ind-min">{{ d.fim || '—' }}</td>
               <td class="ind-col-esf"><span v-if="d.level.label" class="esf" :class="NIVEL[d.level.cls]">{{ d.level.label }}</span></td>

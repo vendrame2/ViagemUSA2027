@@ -363,6 +363,9 @@ button.primary:hover{background:#1d4ed8}
 .dif-resto{font-size:12.5px;margin:0 0 8px;color:var(--cinza-1)}
 .aviso-novo{display:flex;gap:6px;align-items:flex-start;color:var(--bad);font-weight:600;font-size:13px}
 .aviso-novo .ic{width:15px;height:15px;flex:none;margin-top:1px}
+.ind-rotas{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.ind-rotas button{min-height:36px}
+.ind-rotas-erro{color:var(--bad);font-weight:600}
 .ca-perto{display:flex;flex-direction:column;gap:4px;margin-top:4px}
 .ca-perto-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1f2937;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px 10px;min-height:44px;text-align:left;font-size:14px}
 .ca-perto-item small{color:#d1d5db;flex:none}
@@ -404,6 +407,7 @@ button.primary:hover{background:#1d4ed8}
 .reg-n{margin-left:auto;font-weight:600;color:var(--cinza-2);background:var(--cinza-4);border-radius:99px;padding:0 7px;letter-spacing:0}
 @media (max-width:768px){
   .dif-secao summary{min-height:44px}
+  .ind-rotas button{min-height:44px}
   .import-datas,.dif-resto{font-size:13px}
   .stop .tirar{opacity:1;padding:10px;margin:-6px -8px 0 0}
   .stop .tirar .ic{width:18px;height:18px}

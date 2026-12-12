@@ -6,8 +6,8 @@ import DistribuicaoTempo from './DistribuicaoTempo.vue'
 import AlertasDia from './AlertasDia.vue'
 import { indicadoresDoDia } from '../lib/indicadores.js'
 import { carregarDetalhes } from '../lib/detalhes.js'
-import { fmtKm, fmtMin } from '../lib/calculos.js'
-import { plan, byId, stats, ui, custos, estadoDetalhes, lancamentosDoDia } from '../store.js'
+import { fmtKm, fmtMin, origemCaminhada } from '../lib/calculos.js'
+import { plan, byId, stats, ui, custos, estadoDetalhes, lancamentosDoDia, caminhadas, calcularPelasRuas } from '../store.js'
 import { blocoCusto } from '../lib/custosTexto.js'
 import { eventosDoDia, rotuloStatusEvento, textoDatas, textoImpacto } from '../lib/eventos.js'
 
@@ -29,6 +29,17 @@ watch(dia, async d => {
 }, { immediate: true })
 
 const ind = computed(() => dia.value && indicadoresDoDia(dia.value, stats.value[ui.indicadoresDia], byId, detalhes.value || null))
+// caminhada pelas ruas (#8): soma a rota onde ela já está guardada; o botão busca as que faltam
+const cam = computed(() => caminhadas.value[ui.indicadoresDia] || { km: 0, trechos: 0, pelasRuas: 0 })
+const progressoRotas = ref('')
+const erroRotas = ref('')
+async function pelasRuas() {
+  erroRotas.value = ''
+  const r = await calcularPelasRuas(ui.indicadoresDia, (n, m) => { progressoRotas.value = n < m ? `calculando ${n + 1} de ${m}…` : '' })
+  progressoRotas.value = ''
+  if (!r.ok) erroRotas.value = 'Sem conexão com o serviço de rotas: fica a estimativa'
+}
+watch(() => ui.indicadoresDia, () => { progressoRotas.value = ''; erroRotas.value = '' })
 const carregando = computed(() => detalhes.value === undefined)
 const tempoOuTraco = m => (m ? fmtMin(m) : '—')
 const virgula = s => s.replace('.', ',')
@@ -56,7 +67,7 @@ const tiles = computed(() => {
         fonte: (i.reservas.recomendada ? `${plural(i.reservas.recomendada, 'recomendada', 'recomendadas')} · ` : '')
           + (i.reservas.semInfo ? `parcial: ${plural(i.reservas.semInfo, 'local sem informação', 'locais sem informação')}` : 'detalhes turísticos') }
   return [
-    { rotulo: 'Caminhada', valor: fmtKm(i.caminhadaKm), fonte: 'estimado (linha reta × 1,3)' },
+    { rotulo: 'Caminhada', valor: fmtKm(cam.value.km), fonte: origemCaminhada(cam.value) },
     { rotulo: 'Tempo total', valor: tempoOuTraco(i.totalMin), fonte: 'da saída ao fim' },
     { rotulo: 'Fim previsto', valor: i.fim ? '~' + i.fim : '—', fonte: dia.value.back ? 'com a volta ao hotel' : 'última parada' },
     { rotulo: 'Atrações', valor: String(i.atracoes), fonte: 'locais do catálogo' },
@@ -98,6 +109,12 @@ const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
           <small class="ind-fonte">{{ t.fonte }}</small>
         </div>
       </div>
+      <div v-if="cam.trechos && cam.pelasRuas < cam.trechos" class="ind-rotas">
+        <button type="button" :disabled="Boolean(progressoRotas)" @click="pelasRuas">Calcular pelas ruas</button>
+        <small v-if="progressoRotas" role="status">{{ progressoRotas }}</small>
+        <small v-else-if="erroRotas" class="ind-rotas-erro" role="alert">{{ erroRotas }}</small>
+      </div>
+      <p v-else-if="erroRotas" class="ind-rotas-erro" role="alert">{{ erroRotas }}</p>
 
       <DistribuicaoTempo :tempo="ind.tempo" vazio="Nenhuma parada neste dia." />
 

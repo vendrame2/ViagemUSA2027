@@ -10,14 +10,17 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 - **Comparação detalhada na importação (#15):** a janela de importação mostra, item a item, os dias e as paradas que entram, saem ou mudam (inclusive de dia e de ordem), e as avaliações novas, trocadas ou removidas; o que só existe neste aparelho fica marcado, mesmo quando o arquivo é mais novo ("O arquivo é mais novo, mas não tem coisas deste aparelho: …"). A última alteração, a última importação e a data do arquivo aparecem na importação e em Versões.
 
-### Corrigido
-
-- Modo Agora: depois de um "Feito", o "Como chegar" levava à parada seguinte da seguinte; agora leva à parada para onde o grupo vai.
-- Desfazer uma importação devolve também as datas: reimportar o mesmo arquivo não acusa mais "arquivo mais antigo" à toa.
+- **Caminhada pelas ruas (#8):** os painéis do dia e da viagem somam a rota pelas ruas onde ela já é conhecida e dizem de onde vem o número ("pelas ruas", "estimado" ou "parcial"); "Calcular pelas ruas" busca as rotas que faltam no dia. Horários e esforço seguem a estimativa.
 
 ### Alterado
 
 - O mapa (Leaflet) carrega sob demanda, logo depois da abertura: o JS inicial caiu de 195 para 150 KB (gzip), abrindo espaço para as próximas funcionalidades. A verificação de tamanho recusa o Leaflet no JS inicial; se o mapa não carregar, o app avisa, e a impressão sai sem os mapas.
+- Atividades paralelas de parte do grupo ficaram fora do escopo (#7): o grupo viaja junto; alternativas para todos seguem no plano B.
+
+### Corrigido
+
+- Modo Agora: depois de um "Feito", o "Como chegar" levava à parada seguinte da seguinte; agora leva à parada para onde o grupo vai.
+- Desfazer uma importação devolve também as datas: reimportar o mesmo arquivo não acusa mais "arquivo mais antigo" à toa.
 
 ## 2026-12-12 — publicado
 

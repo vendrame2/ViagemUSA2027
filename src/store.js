@@ -5,7 +5,8 @@ import { proposal, makeStop, makeDay } from './data/proposta.js'
 import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia, paraExportar } from './lib/plano.js'
 import { ErroPlano, versaoMaisNova } from './lib/versao.js'
 import { COLORS, MODES } from './lib/constantes.js'
-import { dayStats, hhmm } from './lib/calculos.js'
+import { dayStats, hhmm, caminhadaDoDia, trechosReais } from './lib/calculos.js'
+import { rotaGuardada, rotaAPe, versaoRotas } from './lib/rotas.js'
 import { progressoDoDia } from './lib/progresso.js'
 import { migrarAndamento, fimsDoAndamento, durEfetiva, comChegada, comSaida, comPulo, comAjuste, comHorarios } from './lib/andamento.js'
 import { proximaData } from './lib/datas.js'
@@ -230,6 +231,22 @@ export const groupedCatalog = computed(() => {
 })
 
 export const stats = computed(() => plan.days.map(d => dayStats(d, byId, plan.limitesEsforco)))
+// caminhada de cada dia pelas ruas onde a rota já está guardada (só para mostrar; horários e esforço
+// seguem a estimativa). versaoRotas faz recalcular quando chega uma rota nova.
+export const caminhadas = computed(() => { versaoRotas.value; return plan.days.map((d, i) => caminhadaDoDia(d, stats.value[i], byId, rotaGuardada)) })
+// busca, uma a uma (fila de rotaAPe), as rotas a pé que faltam no dia; aoAvancar(feitas, total)
+export async function calcularPelasRuas(dayIdx, aoAvancar = () => {}) {
+  const d = plan.days[dayIdx]
+  if (!d) return { ok: true, faltaram: 0 }
+  const faltam = trechosReais(d, stats.value[dayIdx], byId).filter(t => t.leg.mode === 'walk' && !rotaGuardada(t.a, t.b))
+  let faltaram = 0
+  for (let k = 0; k < faltam.length; k++) {
+    aoAvancar(k, faltam.length)
+    if (!(await rotaAPe(faltam[k].a, faltam[k].b))) faltaram++
+  }
+  aoAvancar(faltam.length, faltam.length)
+  return { ok: faltaram === 0, faltaram }
+}
 
 // ---------- alertas do roteiro ----------
 // detalhes turísticos baixados em segundo plano logo depois da abertura (dados, fora do JS inicial),
