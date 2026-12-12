@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc } from './helpers.js'
 
 // Cartão do modo Agora (#14). Dia 17/05 da proposta de referência: Rockefeller 09:18–10:03, St. Patrick's
 // 10:08–10:38, FAO Schwarz 10:44–11:44, Top of the Rock 11:45–13:00. Dados FICTÍCIOS.
@@ -152,6 +152,6 @@ test('"atrasado" só a partir de 5 min, também na linha do tempo', async ({ pag
   await abrirApp(page, { url: '?hoje=2027-05-17&hora=10:11' })
   await botao(page, 'Cheguei').click() // 3 min depois do previsto (10:08)
   await expect(topo(page)).toContainText('Agora')
-  await expect(page.locator('.day').nth(1).locator('.stop.agora .atraso')).toHaveCount(0)
+  await expect((await diaPc(page, 1)).locator('.stop.agora .atraso')).toHaveCount(0)
   await expect(topo(page).locator('.ca-atraso')).toHaveCount(0)
 })

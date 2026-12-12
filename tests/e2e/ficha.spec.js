@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, diaEmFoco } from './helpers.js'
 
 test.skip(({ isMobile }) => isMobile, 'layout de celular coberto em celular.spec.js')
 
@@ -20,7 +20,7 @@ test('ficha pela lista: capa, marcas com nome e Adicionar', async ({ page }) => 
 
 test('ficha pela parada: Neste dia altera duração e Como chegar tem walking', async ({ page }) => {
   await abrirApp(page)
-  await page.locator('.day').nth(1).locator('.stop', { hasText: "St. Patrick's" }).locator('.t').click()
+  await (await diaPc(page, 1)).locator('.stop', { hasText: "St. Patrick's" }).locator('.t').click()
   const f = page.locator('.ficha')
   await f.getByRole('button', { name: '+15 min' }).click()
   await expect(f.getByLabel('Duração (min)')).toHaveValue('45')
@@ -35,14 +35,14 @@ test('mesmo local duas vezes no dia: edita só a ocorrência aberta', async ({ p
     { uid: 'dup2', id: 'NYC-01-01', dur: 40, note: '', mode: 'auto' },
   ]
   await abrirApp(page, { plano })
-  await page.locator('.day').nth(0).locator('.stop', { hasText: 'Times Square' }).nth(1).locator('.t').click()
+  await (await diaPc(page, 0)).locator('.stop', { hasText: 'Times Square' }).nth(1).locator('.t').click()
   await page.locator('.ficha').getByRole('button', { name: '+15 min' }).click()
   expect((await planoSalvo(page)).days[0].stops.map(s => s.dur)).toEqual([40, 55])
 })
 
 test('Tirar do dia remove a parada e fecha a ficha', async ({ page }) => {
   await abrirApp(page)
-  const dia = page.locator('.day').nth(1)
+  const dia = (await diaPc(page, 1))
   await dia.locator('.stop', { hasText: 'FAO Schwarz' }).locator('.t').click()
   await page.locator('.ficha').getByRole('button', { name: 'Tirar do dia' }).click()
   await expect(dia.locator('.stop')).toHaveCount(3)
@@ -65,8 +65,8 @@ test('Usar como capa persiste e sai no Exportar', async ({ page }) => {
 
 test('abrir a ficha por uma parada ativa o dia dela no mapa', async ({ page }) => {
   await abrirApp(page)
-  await page.locator('.day').nth(1).locator('.stop', { hasText: "St. Patrick's" }).locator('.t').click()
-  await expect(page.locator('.seletor-dia [aria-selected="true"]')).toContainText('17/05')
+  await (await diaPc(page, 1)).locator('.stop', { hasText: "St. Patrick's" }).locator('.t').click()
+  await expect(diaEmFoco(page)).toContainText('17/05')
   await expect(page.locator('.pin.sel')).toHaveText('2')
   await expect(page.locator('.pin-local')).toHaveCount(0)
 })

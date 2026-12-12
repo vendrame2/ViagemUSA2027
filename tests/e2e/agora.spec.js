@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc } from './helpers.js'
 
 const URL_17 = '?hoje=2027-05-17&hora=10:30'
 const fixturePath = new URL('../fixtures/plano-exemplo.json', import.meta.url)
@@ -46,7 +46,7 @@ test('volta ao hotel ajustada aparece no resumo do dia', async ({ page, isMobile
   await abrirApp(page, { url: '?hoje=2027-05-17&hora=10:50' })
   await page.locator('.cartao-agora').getByRole('button', { name: 'Feito' }).click()
   // FAO feita às 10:50 → Top of the Rock 10:51–12:06 → volta 12:23
-  const resumo = isMobile ? page.locator('.folha-resumo') : page.locator('.day').nth(1).locator('.stats')
+  const resumo = isMobile ? page.locator('.folha-resumo') : (await diaPc(page, 1)).locator('.stats')
   await expect(resumo).toContainText('12:23')
 })
 

@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, selecionarDia } from './helpers.js'
 
 // Controle de reservas (#12). Grupo, valores e links FICTÍCIOS de teste.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -18,11 +18,11 @@ const form = page => page.locator('.reserva-parada')
 const linhaReserva = page => page.locator('.ficha .neste-dia .reserva')
 
 async function abrirFicha(page, isMobile, nome = 'Rockefeller') {
-  if (isMobile) { await page.locator('.seletor-dia button').nth(2).click(); await page.locator('.folha .stop', { hasText: nome }).locator('.t').click() }
-  else await page.locator('.day').nth(1).locator('.stop', { hasText: nome }).locator('.t').click()
+  if (isMobile) { await selecionarDia(page, 1); await page.locator('.folha .stop', { hasText: nome }).locator('.t').click() }
+  else await (await diaPc(page, 1)).locator('.stop', { hasText: nome }).locator('.t').click()
 }
 async function alertasDoDia(page) {
-  await page.locator('.day').nth(1).getByRole('button', { name: /Indicadores do dia|alertas neste dia/ }).first().click()
+  await (await diaPc(page, 1)).getByRole('button', { name: /Indicadores do dia|alertas neste dia/ }).first().click()
   return page.locator('.indicadores:not(.ind-viagem)')
 }
 

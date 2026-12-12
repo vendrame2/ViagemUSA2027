@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp, arrastar } from './helpers.js'
+import { abrirApp, arrastar, diaPc, selecionarDia } from './helpers.js'
 
 // Atividades próprias (refeições, descanso, check-in…) e horário fixo.
 // Proposta de referência: 17/05 = Rockefeller 09:18, St. Patrick's 10:08, FAO 10:44, Top of the Rock 11:45–13:00.
@@ -18,8 +18,8 @@ function comAlmoco(pos = null, extra = {}) {
 
 // O dia i na tela: coluna no PC; no celular, escolhe o dia no seletor e usa a folha
 async function diaNaTela(page, isMobile, i) {
-  if (!isMobile) return page.locator('.day').nth(i)
-  await page.locator('.seletor-dia button').nth(i + 1).click()
+  if (!isMobile) return (await diaPc(page, i))
+  await selecionarDia(page, i)
   return page.locator('.folha .day')
 }
 
@@ -56,7 +56,7 @@ test('atividade no hotel mostra a marca e o trecho até o hotel', async ({ page,
 test('arrastar a atividade para o meio do dia', async ({ page, isMobile }) => {
   test.skip(isMobile, 'arrastar com toque coberto em celular.spec.js')
   await abrirApp(page, { plano: comAlmoco() })
-  const dia = page.locator('.day').nth(1)
+  const dia = (await diaPc(page, 1))
   await arrastar(page, dia.locator('.stop').nth(4), dia.locator('.stop').nth(1))
   const nums = await dia.locator('.stop .num').allInnerTexts()
   expect(nums.filter(Boolean)).toEqual(['1', '2', '3', '4'])
@@ -96,7 +96,7 @@ test('painel da atividade: título, horário fixo e onde', async ({ page, isMobi
   await expect(painel.locator('.neste-dia')).toContainText('espera 30 min')
   await painel.getByLabel('No hotel').check()
   if (!isMobile) {
-    const stop = page.locator('.day').nth(1).locator('.stop').last()
+    const stop = (await diaPc(page, 1)).locator('.stop').last()
     await expect(stop.locator('.t')).toContainText('Almoço no deli')
     await expect(stop).toContainText('no hotel')
   }
@@ -130,7 +130,7 @@ test('horário fixo num local: espera, atraso e tirar', async ({ page, isMobile 
   await abrirApp(page)
   await abrirParada(page, false, 1, "St. Patrick's")
   const ficha = page.locator('.ficha')
-  const stop = page.locator('.day').nth(1).locator('.stop', { hasText: "St. Patrick's" })
+  const stop = (await diaPc(page, 1)).locator('.stop', { hasText: "St. Patrick's" })
   await ficha.getByLabel('Horário fixo', { exact: true }).fill('10:30')
   await expect(stop.locator('.chip-espera')).toHaveText('espera 22 min')
   await expect(stop).toContainText('10:30')
@@ -150,7 +150,7 @@ test('mover a atividade e tirar com Desfazer', async ({ page, isMobile }) => {
   const d0 = REFERENCIA.days[0]
   await page.locator('.painel-atividade').getByLabel('Mover para outro dia').selectOption({ label: `${d0.date} ${d0.title}` })
   await expect(page.locator('.toast')).toContainText(`Almoço → ${d0.date}`)
-  const dia0 = page.locator('.day').nth(0)
+  const dia0 = (await diaPc(page, 0))
   await expect(dia0.locator('.stop').last()).toContainText('Almoço')
   await dia0.locator('.stop').last().getByRole('button', { name: 'Tirar do dia' }).click()
   await expect(dia0.locator('.stop', { hasText: 'Almoço' })).toHaveCount(0)
@@ -190,7 +190,7 @@ test('mapa liga só posições reais', async ({ page, isMobile }) => {
   const p = comAlmoco(1)
   p.days[1].stops.splice(3, 0, structuredClone(desc))
   await abrirApp(page, { plano: p })
-  await page.locator('.seletor-dia button').nth(2).click()
+  await selecionarDia(page, 1)
   await expect(page.locator('.pin')).toHaveText(['1', '2', '3', '4'])
   await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(6)
 })
@@ -198,12 +198,12 @@ test('mapa liga só posições reais', async ({ page, isMobile }) => {
 test('dia só com atividade: sem pino nem linha', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mapa coberto no PC')
   await abrirApp(page)
-  const dia = page.locator('.day').nth(5)
+  const dia = (await diaPc(page, 5))
   await dia.scrollIntoViewIfNeeded()
   await dia.getByRole('button', { name: 'Adicionar atividade' }).click()
   await page.locator('.modal .chip-tipo', { hasText: 'Check-out' }).click()
   await expect(dia.locator('.stop')).toHaveCount(1)
-  await page.locator('.seletor-dia button').nth(6).click()
+  await selecionarDia(page, 5)
   await expect(page.locator('.pin')).toHaveCount(0)
   await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(0)
 })
@@ -266,7 +266,7 @@ test('exportar e importar mantém atividades e horário fixo', async ({ page, is
   await page.locator('.modal').getByRole('button', { name: 'Importar' }).click()
   await expect(page.locator('.modal')).toHaveCount(0)
   expect((await planoSalvo(page)).days[1].stops[2]).toMatchObject({ atividade: { tipo: 'almoco', titulo: 'Almoço', onde: 'aqui' }, fixo: '11:30', dur: 60 })
-  await expect(page.locator('.day').nth(1).locator('.stop').nth(2)).toContainText('Almoço')
+  await expect((await diaPc(page, 1)).locator('.stop').nth(2)).toContainText('Almoço')
 })
 
 // ---------- posição: atividade num endereço (#6) ----------
@@ -289,11 +289,11 @@ test.describe('posição', () => {
 
   test('colar coordenadas grava a posição', async ({ page, isMobile }) => {
     const painel = await abrirAlmoco(page, isMobile)
-    const trechos = isMobile ? 0 : await page.locator('.day').nth(1).locator('.leg:not(.volta)').count()
+    const trechos = isMobile ? 0 : await (await diaPc(page, 1)).locator('.leg:not(.volta)').count()
     await localizar(painel, '40.7536, -73.9832')
     await expect(painel.locator('.pa-posicao')).toContainText('Posição: 40.75360, -73.98320')
     expect((await planoSalvo(page)).days[1].stops[4].atividade).toMatchObject({ onde: 'local', pos: { lat: 40.7536, lng: -73.9832 } })
-    if (!isMobile) await expect(page.locator('.day').nth(1).locator('.leg:not(.volta)')).toHaveCount(trechos + 1)
+    if (!isMobile) await expect((await diaPc(page, 1)).locator('.leg:not(.volta)')).toHaveCount(trechos + 1)
   })
 
   test('coordenadas fora da área são recusadas', async ({ page, isMobile }) => {
@@ -375,7 +375,7 @@ test.describe('posição no mapa', () => {
   test('pino próprio para atividade com posição', async ({ page, isMobile }) => {
     test.skip(isMobile, 'mapa coberto no PC')
     await abrirApp(page, { plano: comAlmoco(2, noLocal()) })
-    await page.locator('.seletor-dia button').nth(2).click()
+    await selecionarDia(page, 1)
     await expect(page.locator('.pin')).toHaveText(['1', '2', '3', '4'])
     await expect(page.locator('.pin-atividade')).toHaveCount(1)
     await expect(page.locator('.pin-atividade svg')).toHaveCount(1)
@@ -388,7 +388,7 @@ test.describe('posição no mapa', () => {
     test.skip(isMobile, 'tooltip coberto no PC')
     const titulo = '<img src=x onerror="window.__xss=1">'
     await abrirApp(page, { plano: comAlmoco(2, noLocal(titulo)) })
-    await page.locator('.seletor-dia button').nth(2).click()
+    await selecionarDia(page, 1)
     await page.locator('.pin-atividade').hover()
     await expect(page.locator('.leaflet-tooltip')).toContainText(titulo)
     await expect(page.locator('.leaflet-tooltip img')).toHaveCount(0)
@@ -507,7 +507,7 @@ test.describe('posição: revisão', () => {
     await painel.getByLabel('Num endereço').check()
     await painel.getByRole('button', { name: 'Marcar no mapa' }).click()
     await expect(page.locator('.faixa-marcar')).toContainText('Toque no mapa onde fica: Almoço')
-    await page.locator('.day').nth(1).locator('.stop', { hasText: 'Jantar' }).locator('.t').click()
+    await (await diaPc(page, 1)).locator('.stop', { hasText: 'Jantar' }).locator('.t').click()
     await expect(page.locator('.faixa-marcar')).toHaveCount(0)
   })
 

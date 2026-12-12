@@ -1,7 +1,7 @@
 // Correções da revisão independente (itens 1–10, exceto o 7, coberto em impressao.spec.js)
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaEmFoco } from './helpers.js'
 
 const URL_17 = '?hoje=2027-05-17&hora=10:30'
 const fixture = JSON.parse(fs.readFileSync(new URL('../fixtures/plano-exemplo.json', import.meta.url)))
@@ -171,9 +171,9 @@ test.describe('celular: mapa ao trocar de aba', () => {
 test('à meia-noite o app passa para o dia seguinte', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-05-17T03:58:00Z') }) // 16/05 23:58 em NY
   await abrirApp(page)
-  await expect(page.locator('.seletor-dia [aria-selected="true"]')).toContainText('16')
+  await expect(diaEmFoco(page)).toContainText('16')
   await page.clock.runFor('05:00')
-  await expect(page.locator('.seletor-dia [aria-selected="true"]')).toContainText('17')
+  await expect(diaEmFoco(page)).toContainText('17')
 })
 
 // 10 — app instalado (tela inicial) com a proposta intocada: lembrar de importar o plano

@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc } from './helpers.js'
 
 // Eventos do período (#13). Eventos FICTÍCIOS de teste.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -19,7 +19,7 @@ async function abrirEventos(page, isMobile) {
   await expect(modal(page).locator('h3')).toHaveText('Eventos da viagem')
 }
 async function indicadores17(page) {
-  await page.locator('.day').nth(1).getByRole('button', { name: /Indicadores do dia|alertas neste dia/ }).first().click()
+  await (await diaPc(page, 1)).getByRole('button', { name: /Indicadores do dia|alertas neste dia/ }).first().click()
   return page.locator('.indicadores:not(.ind-viagem)')
 }
 
@@ -76,7 +76,7 @@ test('incluir o evento no dia como atividade', async ({ page, isMobile }) => {
   await expect(ind.locator('.ind-eventos')).toContainText('Festival Fictício')
   await expect(ind.locator('.ind-eventos')).toContainText('Previsão (edições anteriores)')
   await ind.getByRole('button', { name: 'Fechar' }).click()
-  await page.locator('.day').nth(1).locator('.stop', { hasText: 'Festival Fictício' }).locator('.t').click()
+  await (await diaPc(page, 1)).locator('.stop', { hasText: 'Festival Fictício' }).locator('.t').click()
   await expect(page.locator('.evento-linha')).toContainText('Previsão (edições anteriores) · 17/05/2027 · 19:00–21:00')
 })
 

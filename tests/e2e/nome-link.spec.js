@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc } from './helpers.js'
 
 // Nome do lugar ao colar link do Google Maps (#39). Dados FICTÍCIOS.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -12,7 +12,7 @@ const comJantar = titulo => {
 }
 async function abrirJantar(page, titulo) {
   await abrirApp(page, { plano: comJantar(titulo) })
-  await page.locator('.day').nth(1).locator('.stop', { hasText: titulo }).locator('.t').click()
+  await (await diaPc(page, 1)).locator('.stop', { hasText: titulo }).locator('.t').click()
   const painel = page.locator('.painel-atividade')
   await painel.getByLabel('Num endereço').check()
   return painel

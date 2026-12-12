@@ -1,19 +1,19 @@
 import { test, expect } from './fixtures.js'
-import { abrirApp, arrastar, EMOJIS_MARCAS } from './helpers.js'
+import { abrirApp, arrastar, EMOJIS_MARCAS, diaPc } from './helpers.js'
 
 test.skip(({ isMobile }) => isMobile, 'layout de celular coberto em celular.spec.js')
 
 test('arrastar da lista para o dia 6 vazio', async ({ page }) => {
   await abrirApp(page)
-  const alvo = page.locator('.day').nth(5).locator('.droplist')
+  const alvo = (await diaPc(page, 5)).locator('.droplist')
   await alvo.scrollIntoViewIfNeeded()
   await arrastar(page, page.locator('.item-local').first(), alvo)
-  await expect(page.locator('.day').nth(5).locator('.stop')).toHaveCount(1)
+  await expect((await diaPc(page, 5)).locator('.stop')).toHaveCount(1)
 })
 
 test('reordenar com o mouse no dia 1', async ({ page }) => {
   await abrirApp(page)
-  const dia = page.locator('.day').nth(0)
+  const dia = (await diaPc(page, 0))
   const nomes = () => dia.locator('.stop .t').allInnerTexts()
   const antes = await nomes()
   await arrastar(page, dia.locator('.stop').nth(0), dia.locator('.stop').nth(2))
@@ -24,15 +24,15 @@ test('reordenar com o mouse no dia 1', async ({ page }) => {
 
 test('clicar na duração abre a ficha com o ajuste focado', async ({ page }) => {
   await abrirApp(page)
-  await page.locator('.day').nth(1).locator('.stop', { hasText: "St. Patrick's" }).getByRole('button', { name: '30 min' }).click()
+  await (await diaPc(page, 1)).locator('.stop', { hasText: "St. Patrick's" }).getByRole('button', { name: '30 min' }).click()
   await expect(page.locator('.ficha').getByLabel('Duração (min)')).toBeFocused()
 })
 
 test('título do dia persiste após recarregar', async ({ page }) => {
   await abrirApp(page)
-  await page.locator('.day').nth(0).getByLabel('Tema do dia').fill('Chegada tranquila')
+  await (await diaPc(page, 0)).getByLabel('Tema do dia').fill('Chegada tranquila')
   await page.reload()
-  await expect(page.locator('.day').nth(0).getByLabel('Tema do dia')).toHaveValue('Chegada tranquila')
+  await expect((await diaPc(page, 0)).getByLabel('Tema do dia')).toHaveValue('Chegada tranquila')
 })
 
 test('linha do tempo sem emoji', async ({ page }) => {

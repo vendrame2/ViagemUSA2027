@@ -1,12 +1,12 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, selecionarDia } from './helpers.js'
 
 // Indicadores da viagem e limites do esforço (#8, parte 2)
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
 const planoSalvo = page => page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))
 const tile = (page, r) => page.locator('.ind-viagem .ind-tile').filter({ has: page.locator('.ind-rot', { hasText: new RegExp(`^${r}$`) }) })
-const selo17 = page => page.locator('.day').nth(1).locator('.dh .esf')
+const selo17 = async page => (await diaPc(page, 1)).locator('.dh .esf')
 
 async function abrirViagem(page, isMobile) {
   if (isMobile) {
@@ -30,7 +30,7 @@ test('painel da viagem no PC', async ({ page, isMobile }) => {
 test('limites mudam o rótulo do dia', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   await abrirApp(page)
-  await expect(selo17(page)).toHaveText('moderado') // 5,04 pontos
+  await expect(await selo17(page)).toHaveText('moderado') // 5,04 pontos
   await abrirViagem(page, false)
   const lim = page.locator('.ind-viagem .ind-limites')
   // grava ao confirmar o campo (sair dele/Enter), não a cada tecla
@@ -43,7 +43,7 @@ test('limites mudam o rótulo do dia', async ({ page, isMobile }) => {
   await lim.getByRole('button', { name: 'Restaurar padrão' }).click()
   expect('limitesEsforco' in (await planoSalvo(page))).toBe(false)
   await page.locator('.ind-viagem').getByRole('button', { name: 'Fechar' }).click()
-  await expect(selo17(page)).toHaveText('moderado')
+  await expect(await selo17(page)).toHaveText('moderado')
 })
 
 test('digitar não grava valores intermediários', async ({ page, isMobile }) => {
@@ -66,7 +66,7 @@ test('digitar não grava valores intermediários', async ({ page, isMobile }) =>
   await leve.press('Tab')
   expect((await planoSalvo(page)).limitesEsforco).toEqual(antes) // nem o "1" nem o "12" gravados
   await expect(lim.locator('.ind-erro')).toHaveText('O limite do leve precisa ser menor que o do moderado')
-  await expect(selo17(page)).toHaveText('moderado')
+  await expect(await selo17(page)).toHaveText('moderado')
 })
 
 test('dia sem paradas mostra traço e cabeçalho separado', async ({ page, isMobile }) => {
@@ -106,13 +106,13 @@ test('importar traz os limites', async ({ page, isMobile }, testInfo) => {
   await page.setInputFiles('.modal input[type=file]', arquivo)
   await expect(page.locator('.modal textarea')).not.toHaveValue('')
   await page.locator('.modal').getByRole('button', { name: 'Importar' }).click()
-  await expect(selo17(page)).toHaveText('pesado')
+  await expect(await selo17(page)).toHaveText('pesado')
 })
 
 test('celular: menu abre a viagem', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'celular')
   await abrirApp(page)
-  await page.locator('.seletor-dia button').nth(2).click()
+  await selecionarDia(page, 1)
   await abrirViagem(page, true)
   const ruins = []
   for (const a of await page.locator('.ind-viagem').locator('button, input').all()) {

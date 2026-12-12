@@ -1,12 +1,12 @@
 import { test, expect } from './fixtures.js'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaEmFoco, abrirAjustes } from './helpers.js'
 
 const planoSalvo = page => page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))
 
 test('"+ dia" cria o dia seguinte no padrão (22/05 sáb)', async ({ page }) => {
   await abrirApp(page)
   await page.getByRole('button', { name: 'Adicionar dia' }).click()
-  await expect(page.locator('.seletor-dia [aria-selected="true"]')).toContainText('22')
+  await expect(diaEmFoco(page)).toContainText('22')
   expect((await planoSalvo(page)).days.at(-1).date).toBe('22/05 sáb')
 })
 
@@ -15,6 +15,7 @@ test('PC: escolher a data do dia pelo calendário', async ({ page, isMobile }) =
   await abrirApp(page)
   await page.getByRole('button', { name: 'Adicionar dia' }).click()
   const dia = page.locator('.day').last()
+  await abrirAjustes(dia)
   await dia.getByLabel('Data do dia').fill('2027-05-25')
   await expect(dia.locator('.dh .r1 b')).toHaveText('25/05 ter')
   expect((await planoSalvo(page)).days.at(-1).date).toBe('25/05 ter')

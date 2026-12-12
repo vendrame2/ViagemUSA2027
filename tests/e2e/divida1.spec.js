@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, selecionarDia, abrirAjustes } from './helpers.js'
 
 // Dívida #38, rodada 1. Dados FICTÍCIOS.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -15,9 +15,9 @@ test('painel da atividade fecha quando a atividade some (dia removido)', async (
   test.skip(isMobile, 'PC')
   page.on('dialog', d => d.accept())
   await abrirApp(page, { plano: comAtividade() })
-  await page.locator('.day').nth(0).locator('.stop', { hasText: 'Jantar fictício' }).locator('.t').click()
+  await (await diaPc(page, 0)).locator('.stop', { hasText: 'Jantar fictício' }).locator('.t').click()
   await expect(page.locator('.painel-atividade')).toBeVisible()
-  await page.locator('.day').nth(0).getByRole('button', { name: 'Remover dia' }).click()
+  await (await diaPc(page, 0)).getByRole('button', { name: 'Remover dia' }).click()
   await expect(page.locator('.painel-atividade')).toHaveCount(0)
   await expect(page.locator('.ficha')).toHaveCount(0)
 })
@@ -27,13 +27,15 @@ test('folga importada fora da lista aparece selecionada', async ({ page, isMobil
   const p = structuredClone(REFERENCIA)
   p.days[0].folga = 45
   await abrirApp(page, { plano: p })
-  await expect(page.locator('.day').nth(0).getByLabel('Folga entre atividades (min)')).toHaveValue('45')
+  const dia = await diaPc(page, 0)
+  await abrirAjustes(dia)
+  await expect(dia.getByLabel('Folga entre atividades (min)')).toHaveValue('45')
 })
 
 test('ícone de duplicar não fica vermelho como a lixeira', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   await abrirApp(page)
-  const dup = page.locator('.day').nth(0).getByRole('button', { name: 'Duplicar dia' })
+  const dup = (await diaPc(page, 0)).getByRole('button', { name: 'Duplicar dia' })
   await dup.hover()
   expect(await dup.evaluate(e => getComputedStyle(e).color)).not.toBe('rgb(185, 28, 28)')
 })
@@ -43,7 +45,7 @@ test('remover dia tem Desfazer', async ({ page, isMobile }) => {
   page.on('dialog', d => d.accept())
   await abrirApp(page)
   const n = REFERENCIA.days.length
-  await page.locator('.day').nth(1).getByRole('button', { name: 'Remover dia' }).click()
+  await (await diaPc(page, 1)).getByRole('button', { name: 'Remover dia' }).click()
   await expect(page.locator('.toast')).toContainText('Dia 17/05 seg removido')
   expect((await planoSalvo(page)).days).toHaveLength(n - 1)
   await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
@@ -58,7 +60,7 @@ test('plano B: botões com o motivo e o local; avisa alternativa já no roteiro'
   const outroDia = p.days[2].stops[0].id // local que já está em 18/05
   p.days[1].stops[0].planoB = { chuva: outroDia }
   await abrirApp(page, { plano: p })
-  await page.locator('.day').nth(1).locator('.stop').first().locator('.t').click()
+  await (await diaPc(page, 1)).locator('.stop').first().locator('.t').click()
   const pb = page.locator('.ficha .plano-b')
   await expect(pb).toContainText('já em 18/05 ter')
   await expect(pb.getByRole('button', { name: /^Usar o plano B \(com chuva\): / })).toBeVisible()
@@ -109,15 +111,15 @@ test('incluir evento tem Desfazer e a linha do dia marca a previsão', async ({ 
   await page.locator('header').getByRole('button', { name: 'Eventos' }).click()
   await page.locator('.eventos-viagem').getByRole('button', { name: 'Incluir no dia: Festival Fictício' }).click()
   await page.locator('.eventos-viagem').getByRole('button', { name: 'Fechar' }).click()
-  await expect(page.locator('.day').nth(1).locator('.stop', { hasText: 'Festival Fictício' }).locator('.selo-previsao')).toHaveText('previsão')
+  await expect((await diaPc(page, 1)).locator('.stop', { hasText: 'Festival Fictício' }).locator('.selo-previsao')).toHaveText('previsão')
   await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
-  await expect(page.locator('.day').nth(1).locator('.stop', { hasText: 'Festival Fictício' })).toHaveCount(0)
+  await expect((await diaPc(page, 1)).locator('.stop', { hasText: 'Festival Fictício' })).toHaveCount(0)
 })
 
 test('indicadores: tabela da distribuição com cabeçalho; viagem vazia sem tabela vazia', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   await abrirApp(page)
-  await page.locator('.day').nth(1).getByRole('button', { name: /Indicadores do dia/ }).first().click()
+  await (await diaPc(page, 1)).getByRole('button', { name: /Indicadores do dia/ }).first().click()
   await expect(page.locator('.indicadores:not(.ind-viagem) .ind-tabela thead')).toContainText('Tempo')
   await page.locator('.indicadores').getByRole('button', { name: 'Fechar' }).click()
   await abrirApp(page, { plano: { version: 1, days: [] } })
@@ -130,7 +132,7 @@ test('celular: remover o dia fecha o painel da atividade aberta (sem folha em br
   test.skip(!isMobile, 'celular')
   page.on('dialog', d => d.accept())
   await abrirApp(page, { plano: comAtividade() })
-  await page.locator('.seletor-dia button').nth(1).click()
+  await selecionarDia(page, 0)
   await page.locator('.folha .stop', { hasText: 'Jantar fictício' }).locator('.t').click()
   await expect(page.locator('.painel-atividade')).toBeVisible()
   await page.locator('.roteiro-topo').getByRole('button', { name: 'Mais ações' }).click()

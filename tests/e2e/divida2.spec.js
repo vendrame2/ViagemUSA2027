@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, selecionarDia } from './helpers.js'
 
 // Dívida #38, rodada 2. Dados FICTÍCIOS.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -32,7 +32,7 @@ const JANELAS_CELULAR = ['Grupo da viagem', 'Indicadores da viagem', 'Custos da 
 test('janelas do menu: Esc fecha e o foco volta ao "Mais ações" (celular)', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'celular')
   await abrirApp(page)
-  await page.locator('.seletor-dia button').nth(2).click()
+  await selecionarDia(page, 1)
   const menu = page.locator('.roteiro-topo').getByRole('button', { name: 'Mais ações' })
   for (const nome of JANELAS_CELULAR) {
     await menu.click()
@@ -143,8 +143,8 @@ async function abrirAlmoco(page, isMobile) {
   const p = structuredClone(REFERENCIA)
   p.days[1].stops.push(structuredClone(ALMOCO))
   await abrirApp(page, { plano: p })
-  if (isMobile) await page.locator('.seletor-dia button').nth(2).click()
-  const dia = isMobile ? page.locator('.folha .day') : page.locator('.day').nth(1)
+  if (isMobile) await selecionarDia(page, 1)
+  const dia = isMobile ? page.locator('.folha .day') : (await diaPc(page, 1))
   await dia.locator('.stop', { hasText: 'Almoço' }).locator('.t').click()
   const painel = page.locator('.painel-atividade')
   await expect(painel).toBeVisible()
@@ -184,9 +184,9 @@ test('no Agora, duplicar um dia anterior mostra a cópia (não pula para hoje)',
   test.skip(isMobile, 'PC')
   await abrirApp(page, { url: '?hoje=2027-05-17&hora=10:30' })
   await expect(page.locator('.day.on')).toContainText('17/05')
-  await page.locator('.day').nth(0).getByRole('button', { name: 'Duplicar dia' }).click()
+  await (await diaPc(page, 0)).getByRole('button', { name: 'Duplicar dia' }).click()
   await expect(page.locator('.day')).toHaveCount(7)
-  await expect(page.locator('.day').nth(1)).toHaveClass(/\bon\b/)
+  await expect((await diaPc(page, 1))).toHaveClass(/\bon\b/)
   await expect(page.locator('.day.on').getByLabel('Tema do dia')).toHaveValue('Cópia · Chegada e descanso')
 })
 
@@ -194,9 +194,9 @@ test('no Agora, remover um dia anterior mantém o dia que estava na tela', async
   test.skip(isMobile, 'PC')
   page.on('dialog', d => d.accept())
   await abrirApp(page, { url: '?hoje=2027-05-17&hora=10:30' })
-  await page.locator('.day').nth(3).locator('.dh').click() // 19/05
+  await (await diaPc(page, 3)).locator('.dh').click() // 19/05
   await expect(page.locator('.day.on')).toContainText('19/05')
-  await page.locator('.day').nth(0).getByRole('button', { name: 'Remover dia' }).click()
+  await (await diaPc(page, 0)).getByRole('button', { name: 'Remover dia' }).click()
   await expect(page.locator('.day')).toHaveCount(5)
   await expect(page.locator('.day.on')).toContainText('19/05')
 })
@@ -215,9 +215,9 @@ const comAtraso = () => { const p = structuredClone(REFERENCIA); p.days[1].stops
 const secao = page => page.locator('.indicadores section.alertas')
 async function abrirAlertas(page, isMobile) {
   if (isMobile) {
-    await page.locator('.seletor-dia button').nth(2).click()
+    await selecionarDia(page, 1)
     await page.locator('.folha-cab .selo-alertas').click()
-  } else await page.locator('.day').nth(1).locator('.selo-alertas').click()
+  } else await (await diaPc(page, 1)).locator('.selo-alertas').click()
   await expect(secao(page)).toBeVisible()
 }
 
@@ -278,15 +278,15 @@ test('Desfazer a remoção de um dia volta ao dia que estava na tela', async ({ 
   test.skip(isMobile, 'PC')
   page.on('dialog', d => d.accept())
   await abrirApp(page)
-  await page.locator('.day').nth(3).locator('.dh').click() // 19/05
-  await page.locator('.day').nth(0).getByRole('button', { name: 'Remover dia' }).click()
+  await (await diaPc(page, 3)).locator('.dh').click() // 19/05
+  await (await diaPc(page, 0)).getByRole('button', { name: 'Remover dia' }).click()
   await expect(page.locator('.day.on')).toContainText('19/05')
   await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
   await expect(page.locator('.day')).toHaveCount(6)
   await expect(page.locator('.day.on')).toContainText('19/05')
   // estava no dia removido: o Desfazer volta a ele
-  await page.locator('.day').nth(2).locator('.dh').click() // 18/05
-  await page.locator('.day').nth(2).getByRole('button', { name: 'Remover dia' }).click()
+  await (await diaPc(page, 2)).locator('.dh').click() // 18/05
+  await (await diaPc(page, 2)).getByRole('button', { name: 'Remover dia' }).click()
   await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
   await expect(page.locator('.day.on')).toContainText('18/05')
 })

@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, selecionarDia } from './helpers.js'
 
 // Alertas do roteiro (#9)
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -10,16 +10,16 @@ const secao = page => page.locator('.indicadores section.alertas')
 
 async function abrirAlertas(page, isMobile) {
   if (isMobile) {
-    await page.locator('.seletor-dia button').nth(2).click()
+    await selecionarDia(page, 1)
     await page.locator('.folha-cab .selo-alertas').click()
-  } else await page.locator('.day').nth(1).locator('.selo-alertas').click()
+  } else await (await diaPc(page, 1)).locator('.selo-alertas').click()
   await expect(secao(page)).toBeVisible()
 }
 
 test('selo do dia abre os alertas com nível e motivo', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   await abrirApp(page, { plano: comAtraso() })
-  await expect(page.locator('.day').nth(1).locator('.selo-alertas')).toContainText(/\d+ alertas?/)
+  await expect((await diaPc(page, 1)).locator('.selo-alertas')).toContainText(/\d+ alertas?/)
   await abrirAlertas(page, false)
   const conflito = secao(page).locator('.alerta', { hasText: 'Conflito de horário' })
   await expect(conflito).toContainText('Conflito')
@@ -32,7 +32,7 @@ test('dispensar e restaurar', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   const p = comAtraso()
   await abrirApp(page, { plano: p })
-  const selo = page.locator('.day').nth(1).locator('.selo-alertas')
+  const selo = (await diaPc(page, 1)).locator('.selo-alertas')
   const antes = parseInt(await selo.innerText(), 10)
   await abrirAlertas(page, false)
   await secao(page).locator('.alerta', { hasText: 'Conflito de horário' }).getByRole('button', { name: /Dispensar alerta/ }).click()
@@ -70,7 +70,7 @@ test('painel da viagem mostra os alertas', async ({ page, isMobile }) => {
 test('celular: selo no topo da folha e textos legíveis', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'celular')
   await abrirApp(page, { plano: comAtraso() })
-  await page.locator('.seletor-dia button').nth(2).click()
+  await selecionarDia(page, 1)
   const b = await page.locator('.folha-cab .selo-alertas').boundingBox()
   expect(b.height >= 43.5 && b.width >= 43.5, `${b.width}x${b.height}`).toBe(true)
   // a área de toque é de verdade do selo (nada por cima): centro e ±15 px na vertical

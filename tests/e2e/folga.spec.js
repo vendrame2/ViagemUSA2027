@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, selecionarDia, abrirAjustes } from './helpers.js'
 
 // Folga entre atividades (#7): somada a cada trecho real a partir do 2º
 // Proposta de referência, 17/05: Rockefeller 09:18, St. Patrick's 10:08 (com folga 10 → 10:18)
@@ -10,7 +10,8 @@ const planoSalvo = page => page.evaluate(() => JSON.parse(localStorage.getItem('
 test('folga no cabeçalho do dia muda os horários', async ({ page, isMobile }) => {
   test.skip(isMobile, 'cabeçalho do PC')
   await abrirApp(page)
-  const dia = page.locator('.day').nth(1)
+  const dia = (await diaPc(page, 1))
+  await abrirAjustes(dia)
   await dia.getByLabel('Folga entre atividades (min)').selectOption('10')
   const stp = dia.locator('.tl-item', { hasText: "St. Patrick's" })
   await expect(stp.locator('.stop .m')).toContainText('10:18')
@@ -22,7 +23,7 @@ test('folga no cabeçalho do dia muda os horários', async ({ page, isMobile }) 
 test('folga no Editar dia', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'celular')
   await abrirApp(page)
-  await page.locator('.seletor-dia button').nth(2).click()
+  await selecionarDia(page, 1)
   await page.locator('.roteiro-topo').getByRole('button', { name: 'Mais ações' }).click()
   await page.getByRole('button', { name: 'Editar dia' }).click()
   const campo = page.locator('.editar-dia').getByLabel('Folga entre atividades')
@@ -37,14 +38,16 @@ test('folga no Editar dia', async ({ page, isMobile }) => {
 test('cabeçalho do dia com a folga continua em até duas linhas', async ({ page, isMobile }) => {
   test.skip(isMobile, 'cabeçalho do PC')
   await abrirApp(page)
-  const ctl = page.locator('.day').nth(1).locator('.dh .ctl')
+  const dia1 = await diaPc(page, 1)
+  await abrirAjustes(dia1)
+  const ctl = dia1.locator('.dh .ctl')
   expect((await ctl.boundingBox()).height, 'no máximo duas linhas').toBeLessThan(50)
   // cada controle numa linha só (antes: "folga / 0 / min" empilhados e "volta ao hotel" quebrado)
   for (const rotulo of ['volta ao hotel', 'folga']) {
     const h = (await ctl.locator('label', { hasText: rotulo }).boundingBox()).height
     expect(h, rotulo).toBeLessThan(26)
   }
-  const sel = await page.locator('.day').nth(1).getByLabel('Folga entre atividades (min)').boundingBox()
+  const sel = await (await diaPc(page, 1)).getByLabel('Folga entre atividades (min)').boundingBox()
   expect(sel.width, 'lista estreita').toBeLessThan(70)
 })
 

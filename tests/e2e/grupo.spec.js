@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc } from './helpers.js'
 
 // Perfil do grupo (#10). Grupo FICTÍCIO de teste — nunca a composição real de ninguém.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -66,7 +66,7 @@ test('alerta de restrição compara com o grupo', async ({ page, isMobile }) => 
   const detalhes = { schema: 'nyc2027-locais-detalhes', versao: 1, gerado_em: '2026-12-15', fontes: {},
     locais: { 'NYC-01-02': { verificado_em: '2026-12-10', categoria: 'praca', restricoes: { valor: { idade_minima: 6 }, status: 'confirmado', fonte: 'f' } } } }
   await abrirApp(page, { plano, detalhes })
-  await page.locator('.day').nth(1).locator('.selo-alertas').click()
+  await (await diaPc(page, 1)).locator('.selo-alertas').click()
   const alerta = page.locator('.indicadores section.alertas .alerta', { hasText: 'Restrição de idade ou altura' })
   await expect(alerta).toContainText('Atenção')
   await expect(alerta).toContainText('Pessoa 2 (5 anos) abaixo da idade mínima de 6 anos')

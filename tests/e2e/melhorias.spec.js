@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc } from './helpers.js'
 
 const fixture = JSON.parse(fs.readFileSync(new URL('../fixtures/plano-exemplo.json', import.meta.url)))
 const locais = JSON.parse(fs.readFileSync(new URL('../../src/data/locais.json', import.meta.url))).items
@@ -18,7 +18,7 @@ const planoSalvo = page => page.evaluate(() => JSON.parse(localStorage.getItem('
 // ---------- lixeira em cada parada ----------
 test('lixeira tira só a parada escolhida (mesmo local repetido)', async ({ page, isMobile }) => {
   await abrirApp(page, { plano: planoDuplicado() })
-  const dia = isMobile ? page.locator('.folha') : page.locator('.day').nth(0)
+  const dia = isMobile ? page.locator('.folha') : (await diaPc(page, 0))
   const lixeira = dia.locator('.stop').nth(1).getByRole('button', { name: 'Tirar do dia' })
   isMobile ? await lixeira.tap() : await lixeira.click()
   await expect(dia.locator('.stop')).toHaveCount(1)
@@ -27,7 +27,7 @@ test('lixeira tira só a parada escolhida (mesmo local repetido)', async ({ page
 
 test('Desfazer devolve a parada no mesmo lugar', async ({ page, isMobile }) => {
   await abrirApp(page)
-  const dia = isMobile ? page.locator('.folha') : page.locator('.day').nth(0)
+  const dia = isMobile ? page.locator('.folha') : (await diaPc(page, 0))
   const antes = await dia.locator('.stop .t').allInnerTexts()
   await dia.locator('.stop').nth(1).getByRole('button', { name: 'Tirar do dia' }).click()
   await expect(dia.locator('.stop')).toHaveCount(antes.length - 1)

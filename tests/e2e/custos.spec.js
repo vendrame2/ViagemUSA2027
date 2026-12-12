@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, selecionarDia } from './helpers.js'
 
 // Custos estimados dos ingressos (#11). Grupo e preços FICTÍCIOS de teste.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -14,8 +14,8 @@ const comGrupo = () => ({ ...structuredClone(REFERENCIA), grupo: { pessoas: [{ u
 const tileDia = (page, r) => page.locator('.indicadores:not(.ind-viagem) .ind-tile').filter({ has: page.locator('.ind-rot', { hasText: new RegExp(`^${r}$`) }) })
 
 async function abrirFichaRockefeller(page, isMobile) {
-  if (isMobile) { await page.locator('.seletor-dia button').nth(2).click(); await page.locator('.folha .stop', { hasText: 'Rockefeller' }).locator('.t').click() }
-  else await page.locator('.day').nth(1).locator('.stop', { hasText: 'Rockefeller' }).locator('.t').click()
+  if (isMobile) { await selecionarDia(page, 1); await page.locator('.folha .stop', { hasText: 'Rockefeller' }).locator('.t').click() }
+  else await (await diaPc(page, 1)).locator('.stop', { hasText: 'Rockefeller' }).locator('.t').click()
   return page.locator('.ficha .neste-dia .ingresso')
 }
 
@@ -29,7 +29,7 @@ test('ingresso estimado na ficha', async ({ page, isMobile }) => {
 test('custo no painel do dia e da viagem', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   await abrirApp(page, { plano: comGrupo(), detalhes: DETALHES })
-  await page.locator('.day').nth(1).getByRole('button', { name: 'Indicadores do dia' }).click()
+  await (await diaPc(page, 1)).getByRole('button', { name: 'Indicadores do dia' }).click()
   await expect(tileDia(page, 'Custo familiar').locator('.ind-val')).toHaveText(/US\$\s?77,00/)
   await expect(tileDia(page, 'Custo familiar')).toContainText('sem preço') // FAO e Top of the Rock sem preço no teste
   await page.locator('.indicadores').getByRole('button', { name: 'Fechar' }).click()

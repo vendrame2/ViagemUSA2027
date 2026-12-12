@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, selecionarDia } from './helpers.js'
 
 // Plano B (#7): alternativa para chuva ou cansaço ligada a uma parada (local do catálogo)
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -11,8 +11,8 @@ const MET = 'NYC-07-01'
 const planoSalvo = page => page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))
 
 async function abrirParada(page, isMobile, texto) {
-  if (isMobile) await page.locator('.seletor-dia button').nth(2).click()
-  const dia = isMobile ? page.locator('.folha .day') : page.locator('.day').nth(1)
+  if (isMobile) await selecionarDia(page, 1)
+  const dia = isMobile ? page.locator('.folha .day') : (await diaPc(page, 1))
   await dia.locator('.stop', { hasText: texto }).locator('.t').click()
   return page.locator('.ficha .plano-b')
 }
@@ -31,7 +31,7 @@ test('escolher o plano B de chuva pelas sugestões', async ({ page, isMobile }) 
   const id = (await planoSalvo(page)).days[1].stops[1].planoB.chuva
   expect(byId[id].name).toBe(nome)
   expect(byId[id].flags).toContain('🌧️')
-  if (!isMobile) await expect(page.locator('.day').nth(1).locator('.stop', { hasText: "St. Patrick's" }).locator('[aria-label="tem plano B para chuva"]')).toHaveCount(1)
+  if (!isMobile) await expect((await diaPc(page, 1)).locator('.stop', { hasText: "St. Patrick's" }).locator('[aria-label="tem plano B para chuva"]')).toHaveCount(1)
 })
 
 test('buscar local para o plano B', async ({ page, isMobile }) => {
@@ -53,7 +53,7 @@ test('usar o plano B e desfazer', async ({ page, isMobile }) => {
   await abrirApp(page, { plano: p })
   const pb = await abrirParada(page, false, 'Rockefeller')
   await linha(pb, 'Com chuva').getByRole('button', { name: 'Usar' }).click()
-  await expect(page.locator('.day').nth(1).locator('.stop').first()).toContainText('Metropolitan')
+  await expect((await diaPc(page, 1)).locator('.stop').first()).toContainText('Metropolitan')
   await expect(page.locator('.toast')).toContainText('Plano B: Metropolitan')
   await expect(page.locator('.ficha .ficha-nome')).toContainText('Metropolitan')
   const s = (await planoSalvo(page)).days[1].stops

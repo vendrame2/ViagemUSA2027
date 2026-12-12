@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, selecionarDia } from './helpers.js'
 
 // Painel de indicadores do dia (#8)
 const tile = (page, rotulo) => page.locator('.indicadores .ind-tile', { hasText: rotulo })
@@ -8,7 +8,7 @@ const secao = (page, titulo) => page.locator('.indicadores section', { hasText: 
 test('painel do dia no PC', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   await abrirApp(page, { detalhes: 'real' })
-  await page.locator('.day').nth(1).getByRole('button', { name: 'Indicadores do dia' }).click()
+  await (await diaPc(page, 1)).getByRole('button', { name: 'Indicadores do dia' }).click()
   await expect(page.locator('.indicadores h3')).toHaveText('Indicadores · 17/05 seg')
   await expect(tile(page, 'Atrações').locator('.ind-val')).toHaveText('4')
   await expect(tile(page, 'Caminhada')).toContainText('estimado')
@@ -29,7 +29,7 @@ test('painel do dia no PC', async ({ page, isMobile }) => {
 test('sem detalhes: indisponível', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   await abrirApp(page, { detalhes: '404' })
-  await page.locator('.day').nth(1).getByRole('button', { name: 'Indicadores do dia' }).click()
+  await (await diaPc(page, 1)).getByRole('button', { name: 'Indicadores do dia' }).click()
   await expect(secao(page, 'Ambiente')).toContainText('indisponível')
   await expect(tile(page, 'Reservas')).toContainText('indisponível')
 })
@@ -37,7 +37,7 @@ test('sem detalhes: indisponível', async ({ page, isMobile }) => {
 test('dia vazio abre sem erro', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   await abrirApp(page)
-  const dia = page.locator('.day').nth(5)
+  const dia = (await diaPc(page, 5))
   await dia.scrollIntoViewIfNeeded()
   await dia.getByRole('button', { name: 'Indicadores do dia' }).click()
   await expect(tile(page, 'Atrações').locator('.ind-val')).toHaveText('0')
@@ -47,7 +47,7 @@ test('dia vazio abre sem erro', async ({ page, isMobile }) => {
 test('celular: abre pelo topo da folha e pelo menu', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'celular')
   await abrirApp(page)
-  await page.locator('.seletor-dia button').nth(2).click()
+  await selecionarDia(page, 1)
   // com alertas no dia, o selo de alertas ocupa o lugar do botão de indicadores (abrem o mesmo painel)
   const botao = page.locator('.folha-resumo .ind-abrir, .folha-resumo .selo-alertas').first()
   const b = await botao.boundingBox()
@@ -69,8 +69,8 @@ test('celular: abre pelo topo da folha e pelo menu', async ({ page, isMobile }) 
 
 test('barra proporcional ao tempo e total coerente com o nível', async ({ page, isMobile }) => {
   await abrirApp(page, { detalhes: 'real' })
-  if (isMobile) { await page.locator('.seletor-dia button').nth(2).click(); await page.locator('.folha-resumo .ind-abrir, .folha-resumo .selo-alertas').first().click() }
-  else await page.locator('.day').nth(1).getByRole('button', { name: 'Indicadores do dia' }).click()
+  if (isMobile) { await selecionarDia(page, 1); await page.locator('.folha-resumo .ind-abrir, .folha-resumo .selo-alertas').first().click() }
+  else await (await diaPc(page, 1)).getByRole('button', { name: 'Indicadores do dia' }).click()
   const partes = await page.locator('.ind-barra .ind-parte').evaluateAll(ps => ps.map(p => p.getBoundingClientRect().width))
   const barra = (await page.locator('.ind-barra').boundingBox()).width - 2 * (partes.length - 1)
   const pcts = (await page.locator('.ind-tabela .ind-pct').allInnerTexts()).map(t => parseInt(t, 10))
@@ -88,11 +88,11 @@ test('barra proporcional ao tempo e total coerente com o nível', async ({ page,
 test('botões de abrir sem atrapalhar o cabeçalho', async ({ page, isMobile }) => {
   await abrirApp(page)
   if (isMobile) {
-    await page.locator('.seletor-dia button').nth(2).click()
+    await selecionarDia(page, 1)
     const resumo = await page.locator('.folha-resumo').boundingBox()
     expect(resumo.height, 'linha de resumo da folha').toBeLessThan(32)
   } else {
-    const b = await page.locator('.day').nth(1).getByRole('button', { name: 'Indicadores do dia' }).boundingBox()
+    const b = await (await diaPc(page, 1)).getByRole('button', { name: 'Indicadores do dia' }).boundingBox()
     expect(b.width >= 24 && b.height >= 24, `${b.width}x${b.height}`).toBe(true)
   }
 })

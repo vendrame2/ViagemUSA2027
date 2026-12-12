@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc } from './helpers.js'
 
 // Lançamentos de custos (#11 parte 2). Grupo, preços e valores FICTÍCIOS de teste.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -94,9 +94,9 @@ test('lançamento de ingresso substitui a estimativa da parada', async ({ page, 
   await expect(linhaDe(page, 'categoria', 'Ingressos')).not.toContainText('(estimado)')
   expect((await planoSalvo(page)).lancamentos[0]).toMatchObject({ dia: 'ref-d1', parada: 'ref-d1-s0' })
   await modal(page).getByRole('button', { name: 'Fechar' }).click()
-  await page.locator('.day').nth(1).locator('.stop', { hasText: 'Rockefeller' }).locator('.t').click()
+  await (await diaPc(page, 1)).locator('.stop', { hasText: 'Rockefeller' }).locator('.t').click()
   await expect(page.locator('.ficha .neste-dia .ingresso')).toContainText('US$ 60,00 · pago (lançado)')
-  await page.locator('.day').nth(1).getByRole('button', { name: 'Indicadores do dia' }).click()
+  await (await diaPc(page, 1)).getByRole('button', { name: 'Indicadores do dia' }).click()
   await expect(page.locator('.indicadores:not(.ind-viagem) .ind-tile', { hasText: 'Custo familiar' }).locator('.ind-val')).toContainText('US$ 60,00')
 })
 

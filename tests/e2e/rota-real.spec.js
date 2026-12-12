@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc } from './helpers.js'
 
 // Distância a pé pelas ruas (#8). Dia 17/05 da proposta de referência: Rockefeller → St. Patrick's →
 // FAO Schwarz → Top of the Rock a pé. Dados FICTÍCIOS.
@@ -15,7 +15,7 @@ async function comRotaDoPrimeiroTrecho(page) {
   await page.reload()
   await page.waitForSelector('.app')
 }
-const abrirIndicadores17 = page => page.locator('.day').nth(1).getByRole('button', { name: 'Indicadores do dia' }).click()
+const abrirIndicadores17 = async page => (await diaPc(page, 1)).getByRole('button', { name: 'Indicadores do dia' }).click()
 
 test.skip(({ isMobile }) => isMobile, 'painéis cobertos no PC')
 
@@ -61,7 +61,7 @@ test('busca em andamento num dia não aparece em outro dia, e reabrir o dia most
   await painel(page).getByRole('button', { name: 'Calcular pelas ruas' }).click()
   await expect(painel(page).locator('.ind-rotas-status')).toContainText('calculando 1 de')
   await page.keyboard.press('Escape')
-  await page.locator('.day').nth(3).getByRole('button', { name: 'Indicadores do dia' }).click()
+  await (await diaPc(page, 3)).getByRole('button', { name: 'Indicadores do dia' }).click()
   await expect(painel(page)).not.toContainText('calculando')
   await expect(painel(page)).not.toContainText('Sem conexão')
   await page.keyboard.press('Escape')

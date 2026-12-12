@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc } from './helpers.js'
 
 // Dívida, rodada 3 (itens de alto risco de #24, #25 e #38). Dados FICTÍCIOS.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -15,7 +15,7 @@ test('parada já feita não oferece "Usar" o plano B (o Feito passaria para o ou
   await page.evaluate(uid => localStorage.setItem('nyc2027-andamento-v1', JSON.stringify({ [uid]: { fim: '10:00' } })), p.days[1].stops[0].uid)
   await page.reload()
   await page.waitForSelector('.app')
-  await page.locator('.day').nth(1).locator('.stop', { hasText: 'Rockefeller' }).locator('.t').click()
+  await (await diaPc(page, 1)).locator('.stop', { hasText: 'Rockefeller' }).locator('.t').click()
   const chuva = page.locator('.ficha .plano-b .pb-linha', { hasText: 'Com chuva' })
   await expect(chuva).toContainText('parada já feita')
   await expect(chuva.getByRole('button', { name: 'Usar' })).toHaveCount(0)

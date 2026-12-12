@@ -1,14 +1,14 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, diaPc, selecionarDia } from './helpers.js'
 
 // Prioridade da parada (#7): essencial, complementar ou opcional, marcada no "Neste dia"
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
 const planoSalvo = page => page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))
 
 async function abrirParada(page, isMobile, diaIdx, texto, n = 0) {
-  if (isMobile) await page.locator('.seletor-dia button').nth(diaIdx + 1).click()
-  const dia = isMobile ? page.locator('.folha .day') : page.locator('.day').nth(diaIdx)
+  if (isMobile) await selecionarDia(page, diaIdx)
+  const dia = isMobile ? page.locator('.folha .day') : (await diaPc(page, diaIdx))
   await dia.locator('.stop', { hasText: texto }).nth(n).locator('.t').click()
 }
 
@@ -21,7 +21,7 @@ test('classificar parada: selo e impressão', async ({ page, isMobile }) => {
   await expect(neste.getByRole('button', { name: 'Opcional' })).toHaveAttribute('aria-pressed', 'true')
   await expect(neste.getByRole('button', { name: 'Essencial' })).toHaveAttribute('aria-pressed', 'false')
   expect((await planoSalvo(page)).days[1].stops[1].prioridade).toBe('opcional')
-  if (!isMobile) await expect(page.locator('.day').nth(1).locator('.stop', { hasText: "St. Patrick's" }).locator('.selo-prio.prio-opcional')).toHaveText('opcional')
+  if (!isMobile) await expect((await diaPc(page, 1)).locator('.stop', { hasText: "St. Patrick's" }).locator('.selo-prio.prio-opcional')).toHaveText('opcional')
   await page.emulateMedia({ media: 'print' })
   // não confundir com a marca "Prioridade" (⭐) do catálogo, que vem na mesma linha
   const linha = page.locator('.impressao .imp-dia').nth(1).locator('.imp-paradas li', { hasText: "St. Patrick" })

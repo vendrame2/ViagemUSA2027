@@ -81,3 +81,25 @@ export async function arrastar(page, de, para) {
   await page.mouse.up()
   await page.waitForTimeout(250)
 }
+
+// ---------- layout do PC (#40): dias empilhados, um aberto por vez ----------
+// Dia N do PC aberto: se estiver recolhido (linha), toca na linha. Devolve o .day N.
+export async function diaPc(page, i) {
+  const dia = page.locator('.day').nth(i)
+  const linha = dia.locator('.dia-linha')
+  if (await linha.count()) await linha.click()
+  return dia
+}
+// Escolhe o dia N: pelo seletor de dias quando ele está à vista (celular); no PC, abrindo o dia na pilha.
+export async function selecionarDia(page, i) {
+  const botao = page.locator('.seletor-dia button').nth(i + 1)
+  if (await botao.isVisible()) await botao.click()
+  else await diaPc(page, i)
+}
+// "Ajustes do dia" (data, saída, volta, folga, observação) recolhido: abre se estiver fechado
+export async function abrirAjustes(dia) {
+  const fechado = dia.locator('details.ajustes:not([open])')
+  if (await fechado.count()) await fechado.locator('summary').click()
+}
+// o dia em foco: a aba marcada do seletor quando ele está à vista (celular); no PC, o cabeçalho do dia aberto
+export const diaEmFoco = page => page.locator('.seletor-dia [aria-selected="true"]:visible, .days .day.on .dh').first()
