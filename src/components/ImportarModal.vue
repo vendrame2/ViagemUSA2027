@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useJanela } from '../lib/useJanela.js'
 import { TriangleAlert, Download, Lock } from 'lucide-vue-next'
-import { ui, plan, byId, importPlan, comparacaoImportacao, baixarArquivo, dadosParaContexto, dataHora } from '../store.js'
+import { ui, plan, byId, importPlan, comparacaoImportacao, baixarArquivo, dadosParaContexto, dataHora, linhaDoAparelho } from '../store.js'
 import { diferencasPlanos, resumoPerdas } from '../lib/diferencas.js'
 import { lerPlano, ehRespostaDeIA } from '../lib/validacao.js'
 import { montarContexto } from '../lib/contextoIA.js'
@@ -36,13 +36,7 @@ const diferencas = computed(() => {
   const falta = resumoPerdas(d.perdas, { pessoas: perdido('pessoas'), lancamentos: perdido('lancamentos'), eventos: perdido('eventos') })
   return { secoes, falta }
 })
-const linhaAparelho = computed(() => {
-  const c = comparacao.value
-  const partes = []
-  if (c.editadoEm) partes.push(`alterado em ${dataHora(c.editadoEm)}`)
-  if (c.importado) partes.push(`última importação ${dataHora(c.importado.em)}${c.importado.arquivo ? ` (arquivo de ${dataHora(c.importado.arquivo)})` : ''}`)
-  return partes.length ? 'Este aparelho: ' + partes.join(' · ') : ''
-})
+const linhaAparelho = computed(() => linhaDoAparelho(comparacao.value.editadoEm, comparacao.value.importado))
 const erroVazio = ref(false)
 watch(text, () => { erroVazio.value = false }) // inclusive quando o texto vem do arquivo escolhido
 function close() { ui.showImport = false; text.value = '' }

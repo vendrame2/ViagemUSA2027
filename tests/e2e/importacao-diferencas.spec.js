@@ -124,3 +124,12 @@ test('celular: textos ≥ 12 px e resumos das seções com 44 px', async ({ page
   const fontes = await page.evaluate(() => [...document.querySelectorAll('.modal .import-dif *, .modal .import-datas')].filter(e => e.offsetParent).map(e => parseFloat(getComputedStyle(e).fontSize)))
   expect(Math.min(...fontes)).toBeGreaterThanOrEqual(12)
 })
+
+test('Versões mostra a última alteração e a última importação', async ({ page, isMobile }) => {
+  soPC(isMobile)
+  await abrirApp(page, { plano: editado() })
+  await gravarChaves(page, { 'nyc2027-editado-v1': '2026-12-10T15:00:00.000Z',
+    'nyc2027-importado-v1': JSON.stringify({ em: '2026-12-11T15:05:00.000Z', arquivo: '2026-12-11T14:58:00.000Z' }) })
+  await page.getByRole('button', { name: 'Versões' }).click()
+  await expect(page.getByRole('dialog', { name: 'Versões anteriores' })).toContainText('Este aparelho: alterado em 10/12 12:00 · última importação 11/12 12:05 (arquivo de 11/12 11:58)')
+})

@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { Download } from 'lucide-vue-next'
 import { useJanela } from '../lib/useJanela.js'
-import { ui, versoes, restaurarVersao, dataHora, baixarArquivo } from '../store.js'
+import { ui, versoes, restaurarVersao, dataHora, baixarArquivo, linhaDoAparelho } from '../store.js'
 import { resumoPlano } from '../lib/versoes.js'
 
 // Cópias guardadas neste aparelho antes de importar, usar a proposta inicial, limpar ou restaurar
@@ -19,6 +19,7 @@ const linhaResumo = p => { const r = resumoPlano(p); return [plural(r.dias, 'dia
   <div class="modal" v-if="ui.showVersoes" @click.self="fechar">
     <div ref="caixa" class="box versoes" role="dialog" aria-modal="true" aria-labelledby="titulo-versoes">
       <h3 id="titulo-versoes" style="margin-top:0">Versões anteriores</h3>
+      <p v-if="linhaDoAparelho()" class="import-datas">{{ linhaDoAparelho() }}</p>
       <p v-if="!versoes.length" class="versoes-vazio">Nenhuma cópia ainda. Elas são criadas antes de importar, usar a proposta inicial, limpar ou restaurar.</p>
       <template v-else>
         <p class="versoes-ajuda">{{ versoes.length === 1 ? '1 cópia, guardada' : `Últimas ${versoes.length} cópias, guardadas` }} só neste aparelho.</p>

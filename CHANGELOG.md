@@ -8,9 +8,12 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 - **Modo Agora aprimorado (#14):** no dia da viagem, o cartão mostra se o grupo está numa parada ("Agora") ou indo para ela ("A caminho de"), previsto × real, atraso ou adiantamento, quanto falta, endereço, reserva, horário fixo e a observação. Dá para marcar chegada, saída, pular, ±15 min e corrigir horário (com Desfazer), e o resto do dia se recalcula respeitando os horários fixos. "Perto daqui" mostra o plano B e os locais mais próximos, sem internet. Tudo isso fica só no aparelho: o plano compartilhado não muda, e os "Feito" já marcados continuam. Antes de qualquer marca, o cartão segue o relógio e diz "(pelo horário)".
 
+- **Comparação detalhada na importação (#15):** a janela de importação mostra, item a item, os dias e as paradas que entram, saem ou mudam (inclusive de dia e de ordem), e as avaliações novas, trocadas ou removidas; o que só existe neste aparelho fica marcado, mesmo quando o arquivo é mais novo ("O arquivo é mais novo, mas não tem coisas deste aparelho: …"). A última alteração, a última importação e a data do arquivo aparecem na importação e em Versões.
+
 ### Corrigido
 
 - Modo Agora: depois de um "Feito", o "Como chegar" levava à parada seguinte da seguinte; agora leva à parada para onde o grupo vai.
+- Desfazer uma importação devolve também as datas: reimportar o mesmo arquivo não acusa mais "arquivo mais antigo" à toa.
 
 ### Alterado
 

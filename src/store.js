@@ -821,6 +821,13 @@ export function lerImportado() {
 }
 export function ultimaAlteracao() { try { return localStorage.getItem(CHAVE_EDITADO) } catch { return null } }
 const isoValido = s => typeof s === 'string' && !Number.isNaN(Date.parse(s))
+// "Este aparelho: alterado em … · última importação … (arquivo de …)"; '' sem nenhuma das duas
+export function linhaDoAparelho(editadoEm = ultimaAlteracao(), importado = lerImportado()) {
+  const partes = []
+  if (isoValido(editadoEm)) partes.push(`alterado em ${dataHora(editadoEm)}`)
+  if (importado && isoValido(importado.em)) partes.push(`última importação ${dataHora(importado.em)}${isoValido(importado.arquivo) ? ` (arquivo de ${dataHora(importado.arquivo)})` : ''}`)
+  return partes.length ? 'Este aparelho: ' + partes.join(' · ') : ''
+}
 const gravarOuTirar = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch { /* opcional */ } }
 export function importPlan(lido) {
   if (!lido || lido.erro) return false
