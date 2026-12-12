@@ -36,6 +36,9 @@ desktop.ini
 # Mockups do brainstorming (visual companion)
 .superpowers/
 
+# Pedidos da rodada de detalhes (gerados; o resultado da IA vai em dados/rodadas)
+dados/pedidos/
+
 # Playwright
 test-results/
 playwright-report/
