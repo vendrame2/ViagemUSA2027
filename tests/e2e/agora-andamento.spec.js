@@ -52,3 +52,43 @@ test('plano B: recusado com chegada registrada; numa parada pulada troca, limpa 
   await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
   await expect.poll(async () => (await ler(page, 'nyc2027-andamento-sim-v1'))[U[3]]).toEqual({ pulada: true })
 })
+
+const parada = (page, nome) => page.locator('.day').nth(1).locator('.stop', { hasText: nome })
+const neste = page => page.locator('.ficha .neste-dia')
+
+test('parada pulada aparece riscada com o selo "pulada" e volta pela ficha', async ({ page }) => {
+  await abrirApp(page, { url: URL_17 })
+  await comAndamento(page, 'nyc2027-andamento-sim-v1', { [U[1]]: { pulada: true } })
+  await expect(parada(page, "St. Patrick")).toHaveClass(/pulada/)
+  await expect(parada(page, "St. Patrick").locator('.selo-pulada')).toHaveText('pulada')
+  await parada(page, "St. Patrick").locator('.t').click()
+  await expect(neste(page)).toContainText('Pulada')
+  await neste(page).getByRole('button', { name: 'Voltar ao dia' }).click()
+  await expect(parada(page, "St. Patrick")).not.toHaveClass(/pulada/)
+  expect((await ler(page, 'nyc2027-andamento-sim-v1'))[U[1]]).toBeUndefined()
+})
+
+test('ficha no dia de hoje: Chegou às/Saiu às; duração muda só no aparelho, com (previsto N min) e voltar ao previsto', async ({ page }) => {
+  await abrirApp(page, { url: URL_17 })
+  await comAndamento(page, 'nyc2027-andamento-sim-v1', { [U[1]]: { inicio: '10:10', fim: '10:40' } })
+  await parada(page, "St. Patrick").locator('.t').click()
+  await expect(neste(page)).toContainText('Chegou às 10:10')
+  await expect(neste(page)).toContainText('Saiu às 10:40')
+  await parada(page, 'FAO Schwarz').locator('.t').click()
+  await neste(page).getByRole('button', { name: '+15 min' }).click()
+  expect((await ler(page, 'nyc2027-plan-v1')).days[1].stops[2].dur).toBe(60)
+  expect((await ler(page, 'nyc2027-andamento-sim-v1'))[U[2]]).toEqual({ ajuste: 15 })
+  await expect(neste(page)).toContainText('(previsto 60 min)')
+  await neste(page).getByRole('button', { name: 'voltar ao previsto' }).click()
+  await expect.poll(async () => (await ler(page, 'nyc2027-andamento-sim-v1'))[U[2]]).toBeUndefined()
+})
+
+test('ficha em outro dia: duração continua mudando o plano', async ({ page }) => {
+  await abrirApp(page, { url: URL_17 })
+  const d = page.locator('.day').nth(2)
+  const dur0 = (await ler(page, 'nyc2027-plan-v1')).days[2].stops[0].dur
+  await d.locator('.stop').first().locator('.t').click()
+  await neste(page).getByRole('button', { name: '+15 min' }).click()
+  expect((await ler(page, 'nyc2027-plan-v1')).days[2].stops[0].dur).toBe(dur0 + 15)
+  expect(await ler(page, 'nyc2027-andamento-sim-v1')).toEqual({})
+})

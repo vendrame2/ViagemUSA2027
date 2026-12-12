@@ -9,7 +9,7 @@ import PlanoB from './PlanoB.vue'
 import { reservaAtiva, resumoReserva, reservaDaParada } from '../lib/reservas.js'
 import { textoIngresso, detalheIngresso } from '../lib/custosTexto.js'
 import { fmtKm } from '../lib/calculos.js'
-import { plan, stats, ui, moveStop, localizarParada, tirarParada, marcaDe, marcarFeito, desfazerFeito, progressoDe, custoParada, estadoDetalhes, ingressosDaParada, necessidadeDosDetalhes } from '../store.js'
+import { plan, stats, ui, moveStop, localizarParada, tirarParada, marcaDe, ehHojeNaViagem, ajustarDuracao, voltarAoPrevisto, voltarParada, marcarFeito, desfazerFeito, progressoDe, custoParada, estadoDetalhes, ingressosDaParada, necessidadeDosDetalhes } from '../store.js'
 
 // Seção "Neste dia" da ficha (e do painel da atividade): horário, horário fixo, prioridade no dia,
 // duração, como chegar, nota, mover e tirar
@@ -22,8 +22,12 @@ const prog = computed(() => pos.value && progressoDe(pos.value.dayIdx)) // só n
 const horario = computed(() => {
   if (!prog.value) return st.value.times[pos.value.stopIdx]
   const pp = prog.value.paradas[pos.value.stopIdx]
-  return hhmm(pp.ini) + '–' + hhmm(pp.fim)
+  return pp.pulada ? 'pulada' : hhmm(pp.ini) + '–' + hhmm(pp.fim)
 })
+// no dia de hoje durante a viagem, a duração muda só no aparelho (decisão do dono), sobre a do plano
+const hojeNaViagem = computed(() => Boolean(prog.value) && ehHojeNaViagem(pos.value.dayIdx))
+const marca = computed(() => marcaDe(props.stopUid))
+const durMostrada = computed(() => (hojeNaViagem.value && prog.value ? prog.value.paradas[pos.value.stopIdx].dur : stop.value.dur))
 const atividade = computed(() => Boolean(stop.value) && ehAtividade(stop.value))
 // ingresso estimado (detalhes × perfil do grupo); atividades não têm
 const ingresso = computed(() => (pos.value && !atividade.value ? custoParada(pos.value.dayIdx, pos.value.stopIdx) : null))
@@ -51,7 +55,17 @@ function definirFixo(v) {
 }
 
 const durInput = ref(null)
-function somar(delta) { stop.value.dur = Math.max(0, (Number(stop.value.dur) || 0) + delta) }
+function somar(delta) {
+  if (hojeNaViagem.value) ajustarDuracao(props.stopUid, delta)
+  else stop.value.dur = Math.max(0, (Number(stop.value.dur) || 0) + delta)
+}
+// número digitado: no dia de hoje vira ajuste sobre a do plano; nos outros, muda o plano
+function digitarDur(e) {
+  const v = Number(e.target.value)
+  if (!Number.isFinite(v)) return
+  if (hojeNaViagem.value) ajustarDuracao(props.stopUid, v - durMostrada.value)
+  else stop.value.dur = Math.max(0, v)
+}
 function mover(e) { const to = Number(e.target.value); e.target.value = ''; moveStop(pos.value.dayIdx, pos.value.stopIdx, to) }
 function tirar() { tirarParada(pos.value.dayIdx, pos.value.stopIdx) }
 
@@ -64,18 +78,26 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
   <section v-if="stop" class="neste-dia">
     <div class="sec">Neste dia · {{ plan.days[pos.dayIdx].date }}</div>
     <div class="row"><span>Horário</span><span class="v">{{ horario }}<small v-if="esperaAtraso" :class="{ 'fixo-atraso': esperaAtraso.startsWith('atraso') }">{{ esperaAtraso }}</small></span></div>
-    <div v-if="prog" class="row">
-      <span>{{ marcaDe(stopUid)?.fim ? 'Feito às ' + marcaDe(stopUid).fim : 'Ainda não' }}</span>
-      <button v-if="!marcaDe(stopUid)?.fim" type="button" @click="marcarFeito(stopUid)"><Check class="ic" aria-hidden="true" />Feito</button>
+    <div v-if="prog && marca?.pulada" class="row">
+      <span>Pulada</span>
+      <button type="button" @click="voltarParada(stopUid)"><Undo2 class="ic" aria-hidden="true" />Voltar ao dia</button>
+    </div>
+    <div v-else-if="prog" class="row">
+      <span>{{ marca?.inicio || marca?.fim ? [marca.inicio && 'Chegou às ' + marca.inicio, marca.fim && 'Saiu às ' + marca.fim].filter(Boolean).join(' · ') : 'Ainda não' }}</span>
+      <button v-if="!marca?.fim" type="button" @click="marcarFeito(stopUid)"><Check class="ic" aria-hidden="true" />Feito</button>
       <button v-else type="button" @click="desfazerFeito(stopUid)"><Undo2 class="ic" aria-hidden="true" />Desfazer</button>
     </div>
     <div class="row">
       <span>Duração</span>
       <span class="v stepper">
         <button type="button" aria-label="−15 min" @click="somar(-15)">−</button>
-        <input ref="durInput" type="number" min="0" step="15" v-model.number="stop.dur" aria-label="Duração (min)">
+        <input ref="durInput" type="number" min="0" step="15" :value="durMostrada" aria-label="Duração (min)" @change="digitarDur">
         <button type="button" aria-label="+15 min" @click="somar(15)">+</button>
       </span>
+    </div>
+    <div v-if="hojeNaViagem && marca?.ajuste" class="row dur-previsto">
+      <small>(previsto {{ stop.dur || 0 }} min) · só neste aparelho</small>
+      <button type="button" @click="voltarAoPrevisto(stopUid)">voltar ao previsto</button>
     </div>
     <div class="row">
       <span>Horário fixo</span>

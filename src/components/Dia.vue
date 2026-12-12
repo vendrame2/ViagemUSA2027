@@ -85,7 +85,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
             <div v-if="st.legs[k].mode" class="leg" :class="{ long: st.legs[k].mode === 'walk' && st.legs[k].km > 1 }">
               <component :is="ICONE_MODO[st.legs[k].mode]" class="ic" aria-hidden="true" />{{ fmtKm(st.legs[k].km) }} · {{ st.legs[k].min }} min<template v-if="st.legs[k].folga"> + folga {{ st.legs[k].folga }} min</template>
             </div>
-            <div class="stop" :class="{ sel: ui.ficha?.stopUid === element.uid, agora: p?.atual === k, proxima: p?.proxima === k, feita: p?.paradas[k].feita }" @click="abrirFicha(element.id ?? null, element.uid)">
+            <div class="stop" :class="{ sel: ui.ficha?.stopUid === element.uid, agora: p?.atual === k, proxima: p?.proxima === k, feita: p?.paradas[k].feita, pulada: p?.paradas[k].pulada }" @click="abrirFicha(element.id ?? null, element.uid)">
               <div class="num" :class="{ 'num-atividade': ehAtividade(element) }" :style="{ borderColor: c, color: c }">
                 <Check v-if="p?.paradas[k].feita" class="ic" aria-label="Feito" />
                 <component :is="ICONE_ATIVIDADE[element.atividade.tipo]" v-else-if="ehAtividade(element)" class="ic" aria-hidden="true" />
@@ -100,11 +100,12 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
                   <CloudRain v-if="element.planoB?.chuva" class="ic pb-icone" role="img" aria-label="tem plano B para chuva" />
                   <Armchair v-if="element.planoB?.cansaco" class="ic pb-icone" role="img" aria-label="tem plano B para cansaço" />
                   <span v-if="element.prioridade" class="selo selo-prio" :class="'prio-' + element.prioridade">{{ element.prioridade }}</span>
-                  <span v-if="p?.atual === k" class="selo selo-agora">agora</span>
+                  <span v-if="p?.paradas[k].pulada" class="selo selo-pulada">pulada</span>
+                  <span v-else-if="p?.atual === k" class="selo selo-agora">{{ p.estado === 'a-caminho' ? 'a caminho' : 'agora' }}</span>
                   <span v-else-if="p?.proxima === k" class="selo selo-proxima">próxima</span>
                 </div>
                 <div class="m">
-                  <span>{{ hhmm(ini(k)) }}<s v-if="desvio(k)" class="previsto">{{ hhmm(p.paradas[k].iniPrevisto) }}</s><Lock v-if="element.fixo" class="ic ic-fixo" role="img" :aria-label="'horário fixo ' + element.fixo" /></span>
+                  <span v-if="ini(k) !== null">{{ hhmm(ini(k)) }}<s v-if="desvio(k)" class="previsto">{{ hhmm(p.paradas[k].iniPrevisto) }}</s><Lock v-if="element.fixo" class="ic ic-fixo" role="img" :aria-label="'horário fixo ' + element.fixo" /></span>
                   <span v-if="espera(k) > 0" class="chip-espera">espera {{ espera(k) }} min</span>
                   <span v-if="atrasoFixo(k) > 0" class="fixo-atraso">atraso {{ atrasoFixo(k) }} min</span>
                   <span v-if="p?.atual === k && p.atrasoMin > 0" class="atraso">atrasado {{ p.atrasoMin }} min</span>·
