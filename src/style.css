@@ -52,6 +52,15 @@ button.primary:hover{background:#1d4ed8}
 .il-nome{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .il-resumo{font-size:12px;color:var(--cinza-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .il-resumo.com-destaque{white-space:normal}
+.ficha-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 12px;padding:10px 0;margin-bottom:6px;border-bottom:1px solid var(--cinza-3)}
+.fg-item{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fg-rot{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--cinza-1)}
+.fg-rot .ic{width:14px;height:14px;flex:none}
+.fg-val{font-size:13.5px}
+.fg-desconhecido .fg-val{font-weight:500;color:var(--cinza-1);font-style:italic}
+.ficha-perto ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ficha-perto button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:8px 10px}
+.ficha-perto small{color:var(--cinza-1);flex:none}
 .il-destaque{color:var(--bad);font-weight:600}
 .il-meta{display:flex;gap:6px;align-items:center;color:var(--cinza-2);font-size:11.5px;margin-top:1px}
 .il-dias{display:flex;gap:3px;margin-top:3px}
@@ -414,6 +423,8 @@ button.primary:hover{background:#1d4ed8}
 @media (max-width:768px){
   .dif-secao summary{min-height:44px}
   .il-resumo{font-size:13px}
+  .ficha-grade{grid-template-columns:repeat(2,1fr)}
+  .ficha-perto button{min-height:44px}
   .ind-rotas button{min-height:44px}
   .import-datas,.dif-resto{font-size:13px}
   .stop .tirar{opacity:1;padding:10px;margin:-6px -8px 0 0}

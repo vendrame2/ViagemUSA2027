@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import { ExternalLink } from 'lucide-vue-next'
-import { linkSeguro, seloStatus, textoSemana, subatracoesDe, precoTexto, ROTULOS } from '../lib/detalhesFormato.js'
+import { ExternalLink, Clock, Wallet, Footprints, Accessibility, Sun, CalendarCheck } from 'lucide-vue-next'
+import { linkSeguro, seloStatus, textoSemana, subatracoesDe, precoTexto, ROTULOS, gradeResumo } from '../lib/detalhesFormato.js'
 import { byId, abrirFicha } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 
@@ -87,10 +87,19 @@ const naoVerificados = computed(() => [
 ].map(([, nome]) => nome))
 
 const abertaInicial = i => i < (isMobile.value ? 1 : 3)
+// resumo de relance (#20), como a referência do dono: seis itens, "a verificar" no que não se sabe
+const ICONE_GRADE = { 'Duração sugerida': Clock, Entrada: Wallet, 'Esforço': Footprints, Acessibilidade: Accessibility, Ambiente: Sun, Reserva: CalendarCheck }
+const grade = computed(() => gradeResumo(props.registro, byId[props.localId]))
 </script>
 
 <template>
   <div class="ficha-detalhes">
+    <div v-if="grade.length" class="ficha-grade">
+      <div v-for="g in grade" :key="g.rotulo" class="fg-item" :class="{ 'fg-desconhecido': !g.conhecido }">
+        <span class="fg-rot"><component :is="ICONE_GRADE[g.rotulo]" class="ic" aria-hidden="true" />{{ g.rotulo }}</span>
+        <b class="fg-val">{{ g.valor }}</b>
+      </div>
+    </div>
     <details v-if="r.destaques?.length || linhasPublico.length" class="secao" :open="abertaInicial(0)">
       <summary>Visão geral</summary>
       <div class="secao-corpo">

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { X, Image as ImageIcon, Navigation, ExternalLink, Plus, Map as MapIcon } from 'lucide-vue-next'
+import { X, Image as ImageIcon, Navigation, ExternalLink, Plus, Map as MapIcon, Copy } from 'lucide-vue-next'
 import Capa from './Capa.vue'
 import Marcas from './Marcas.vue'
 import NesteDia from './NesteDia.vue'
@@ -9,10 +9,12 @@ import AvaliacaoLocal from './AvaliacaoLocal.vue'
 import PainelAtividade from './PainelAtividade.vue'
 import { ehAtividade } from '../lib/atividades.js'
 import { useDetalhes } from '../lib/detalhes.js'
-import { ROTULOS } from '../lib/detalhesFormato.js'
+import { ROTULOS, textoParaCopiar, subatracoesDe } from '../lib/detalhesFormato.js'
+import { pertoDaqui } from '../lib/pertoDaqui.js'
+import { fmtKm } from '../lib/calculos.js'
 import { buscarFotos } from '../lib/fotos.js'
 import { comoChegarUrl, googleMaps } from '../lib/links.js'
-import { plan, byId, regions, stats, usage, ui, fecharFicha, localizarParada } from '../store.js'
+import { plan, byId, items, regions, stats, usage, ui, fecharFicha, localizarParada, abrirFicha, notify } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 
 // embutida: dentro da folha do Roteiro (que já tem o "‹ voltar"), sem o × próprio
@@ -36,6 +38,27 @@ watch(local, async l => {
 }, { immediate: true })
 
 const abrirFotos = () => { ui.fotoItem = local.value }
+// Copiar (#20): nome, endereço, horário, link do mapa e site, para mandar à família
+async function copiar() {
+  const texto = textoParaCopiar(local.value, det.registro.value)
+  let ok = false
+  try { await navigator.clipboard.writeText(texto); ok = true } catch {
+    const ta = document.createElement('textarea')
+    ta.value = texto; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'
+    document.body.appendChild(ta); ta.select()
+    try { ok = document.execCommand('copy') } catch { ok = false }
+    ta.remove()
+  }
+  notify(ok ? 'Copiado: nome, endereço e link do local' : 'Não foi possível copiar neste aparelho')
+}
+// Perto daqui (#20): os 5 locais do catálogo mais próximos — sem o próprio, sem os descartados e sem os
+// que a ficha já mostra nas relações (parte de, subatrações, "Combina com")
+const perto = computed(() => {
+  if (!local.value) return []
+  const r = det.registro.value || {}
+  const ja = [local.value.id, r.relacao?.parte_de, ...subatracoesDe(local.value.id, det.locais.value || {}), ...(Array.isArray(r.relacionados) ? r.relacionados : [])].filter(Boolean)
+  return pertoDaqui({ origem: local.value, day: { stops: ja.map(id => ({ id })) }, paraIdx: null, items, byId, curadoria: plan.curadoria }).locais
+})
 </script>
 
 <template>
@@ -58,6 +81,7 @@ const abrirFotos = () => { ui.fotoItem = local.value }
       <button type="button" @click="abrirFotos"><ImageIcon class="ic" aria-hidden="true" />Fotos</button>
       <a class="btn" :href="comoChegarUrl(local, modoTrecho)" target="_blank" rel="noopener"><Navigation class="ic" aria-hidden="true" />Como chegar</a>
       <a class="btn" :href="googleMaps(local)" target="_blank" rel="noopener"><ExternalLink class="ic" aria-hidden="true" />Maps</a>
+      <button type="button" @click="copiar"><Copy class="ic" aria-hidden="true" />Copiar</button>
     </div>
     <NesteDia v-if="parada" :stop-uid="ui.ficha.stopUid" />
     <div v-else class="ficha-add">
@@ -67,5 +91,11 @@ const abrirFotos = () => { ui.fotoItem = local.value }
     </div>
     <AvaliacaoLocal :local-id="local.id" />
     <FichaDetalhes v-if="det.estado.value === 'ok'" :local-id="local.id" :registro="det.registro.value" :fontes="det.fontes.value" :locais="det.locais.value" />
+    <section v-if="perto.length" class="ficha-perto">
+      <div class="sec">Perto daqui</div>
+      <ul>
+        <li v-for="p in perto" :key="p.id"><button type="button" @click="abrirFicha(p.id)"><b>{{ byId[p.id].name }}</b><small>{{ fmtKm(p.km) }}</small></button></li>
+      </ul>
+    </section>
   </aside>
 </template>
