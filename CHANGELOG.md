@@ -4,7 +4,9 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ## [Não publicado]
 
-Tudo isto está na `main` local e nas branches de cada funcionalidade no GitHub, ainda sem publicação no site.
+Nada por enquanto.
+
+## 2026-12-12 — publicado
 
 ### Adicionado
 
