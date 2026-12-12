@@ -43,3 +43,20 @@ test('origem do número: pelas ruas, estimado ou parcial', () => {
 test('rotaGuardada só devolve rota para o mesmo par de pontos', () => {
   expect(rotaGuardada({ lat: 1, lng: 2 }, { lat: 3, lng: 4 })).toBeNull()
 })
+
+// ---------- revisão final do #8 ----------
+test('a rota começa e termina nos pontos da rua: as pontas até o local entram na conta', () => {
+  const t = aPe[0]
+  const desviada = [[t.a.lat + 0.0005, t.a.lng], [(t.a.lat + t.b.lat) / 2, (t.a.lng + t.b.lng) / 2], [t.b.lat, t.b.lng + 0.0005]]
+  const r = caminhadaDoDia(d, st, byId, (a, b) => (a === t.a && b === t.b ? desviada : null))
+  const pontas = hav(t.a, { lat: desviada[0][0], lng: desviada[0][1] }) + hav({ lat: desviada[2][0], lng: desviada[2][1] }, t.b)
+  expect(r.km).toBeCloseTo(comprimentoKm(desviada) + pontas + aPe.slice(1).reduce((s, x) => s + x.leg.km, 0), 6)
+})
+test('a volta ao hotel a pé entra na caminhada', () => {
+  const perto = { ...d, back: true, stops: [{ uid: 'mg', id: 'NYC-01-22', dur: 60, note: '', mode: 'auto' }] } // a ~300 m do hotel
+  const s = dayStats(perto, byId)
+  expect(s.backLeg.mode).toBe('walk')
+  const r = caminhadaDoDia(perto, s, byId, (a, b) => (b.name === 'New Yorker by Lotte Hotels' ? [[a.lat, a.lng], [b.lat, b.lng]] : null))
+  expect(r.pelasRuas).toBe(1)
+  expect(r.trechos).toBeGreaterThanOrEqual(1)
+})

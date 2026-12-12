@@ -7,7 +7,7 @@ import AlertasDia from './AlertasDia.vue'
 import { indicadoresDoDia } from '../lib/indicadores.js'
 import { carregarDetalhes } from '../lib/detalhes.js'
 import { fmtKm, fmtMin, origemCaminhada } from '../lib/calculos.js'
-import { plan, byId, stats, ui, custos, estadoDetalhes, lancamentosDoDia, caminhadas, calcularPelasRuas } from '../store.js'
+import { plan, byId, stats, ui, custos, estadoDetalhes, lancamentosDoDia, caminhadas, calcularPelasRuas, buscaRotas } from '../store.js'
 import { blocoCusto } from '../lib/custosTexto.js'
 import { eventosDoDia, rotuloStatusEvento, textoDatas, textoImpacto } from '../lib/eventos.js'
 
@@ -31,15 +31,23 @@ watch(dia, async d => {
 const ind = computed(() => dia.value && indicadoresDoDia(dia.value, stats.value[ui.indicadoresDia], byId, detalhes.value || null))
 // caminhada pelas ruas (#8): soma a rota onde ela já está guardada; o botão busca as que faltam
 const cam = computed(() => caminhadas.value[ui.indicadoresDia] || { km: 0, trechos: 0, pelasRuas: 0 })
-const progressoRotas = ref('')
-const erroRotas = ref('')
+const busca = computed(() => (dia.value ? buscaRotas[dia.value.uid] || null : null))
+const faltamRotas = computed(() => cam.value.trechos > 0 && cam.value.pelasRuas < cam.value.trechos)
+// um aviso sempre presente (o leitor de tela anuncia a troca do texto)
+const textoRotas = computed(() => {
+  const b = busca.value
+  if (b?.emCurso) return `calculando ${b.feitas + 1} de ${b.total}…`
+  if (!b?.terminou) return ''
+  if (!faltamRotas.value) return 'Caminhada calculada pelas ruas.'
+  return b.faltaram ? 'Sem conexão com o serviço de rotas: fica a estimativa' : ''
+})
+const statusRotas = ref(null)
 async function pelasRuas() {
-  erroRotas.value = ''
-  const r = await calcularPelasRuas(ui.indicadoresDia, (n, m) => { progressoRotas.value = n < m ? `calculando ${n + 1} de ${m}…` : '' })
-  progressoRotas.value = ''
-  if (!r.ok) erroRotas.value = 'Sem conexão com o serviço de rotas: fica a estimativa'
+  const uid = dia.value.uid
+  await calcularPelasRuas(ui.indicadoresDia)
+  // terminou com tudo pelas ruas e o painel ainda é desse dia: o foco vai para o aviso (o botão sumiu)
+  if (dia.value?.uid === uid && !faltamRotas.value) statusRotas.value?.focus()
 }
-watch(() => ui.indicadoresDia, () => { progressoRotas.value = ''; erroRotas.value = '' })
 const carregando = computed(() => detalhes.value === undefined)
 const tempoOuTraco = m => (m ? fmtMin(m) : '—')
 const virgula = s => s.replace('.', ',')
@@ -109,12 +117,10 @@ const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
           <small class="ind-fonte">{{ t.fonte }}</small>
         </div>
       </div>
-      <div v-if="cam.trechos && cam.pelasRuas < cam.trechos" class="ind-rotas">
-        <button type="button" :disabled="Boolean(progressoRotas)" @click="pelasRuas">Calcular pelas ruas</button>
-        <small v-if="progressoRotas" role="status">{{ progressoRotas }}</small>
-        <small v-else-if="erroRotas" class="ind-rotas-erro" role="alert">{{ erroRotas }}</small>
+      <div v-if="faltamRotas || busca?.emCurso" class="ind-rotas">
+        <button type="button" :disabled="Boolean(busca?.emCurso)" @click="pelasRuas">Calcular pelas ruas</button>
       </div>
-      <p v-else-if="erroRotas" class="ind-rotas-erro" role="alert">{{ erroRotas }}</p>
+      <p ref="statusRotas" class="ind-rotas-status" :class="{ 'ind-rotas-erro': textoRotas.startsWith('Sem conexão') }" role="status" tabindex="-1">{{ textoRotas }}</p>
 
       <DistribuicaoTempo :tempo="ind.tempo" vazio="Nenhuma parada neste dia." />
 
@@ -140,7 +146,7 @@ const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
         </div>
         <ul class="ind-explica">
           <li>Atrações: {{ pontos(ind.esforco.atracoes) }} {{ nomePontos(ind.esforco.atracoes) }} (esforço do catálogo: baixo 1, moderado 2, alto 3)</li>
-          <li>Caminhada: {{ km(ind.caminhadaKm) }} × 1,5 = {{ pontos(ind.esforco.caminhada) }} {{ nomePontos(ind.esforco.caminhada) }}</li>
+          <li>{{ cam.pelasRuas ? 'Caminhada estimada (linha reta × 1,3)' : 'Caminhada' }}: {{ km(ind.caminhadaKm) }} × 1,5 = {{ pontos(ind.esforco.caminhada) }} {{ nomePontos(ind.esforco.caminhada) }}</li>
           <li>Tempo ativo: {{ tempoOuTraco(ind.ativoMin) }}<template v-if="ind.esforco.tempo"> — acima de 9 h, +2 pontos</template><template v-else> (só soma acima de 9 h)</template></li>
           <li><b>Total: {{ pontos(ind.esforco.total, true) }} {{ nomePontos(ind.esforco.total) }}</b> — leve até {{ ind.esforco.limites.leve }}, moderado até {{ ind.esforco.limites.moderado }}, pesado acima</li>
           <li v-if="ind.fatores && ind.fatores.locais">Nos detalhes turísticos (informativo, não soma pontos):

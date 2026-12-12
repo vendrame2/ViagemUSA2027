@@ -152,7 +152,11 @@ export function caminhadaDoDia(d, st, byId, rotaDe) {
     if (l.mode !== 'walk') continue
     trechos++
     const rota = rotaDe(a, b)
-    if (rota) { pelasRuas++; km += comprimentoKm(rota) } else km += l.km
+    if (!rota?.length) { km += l.km; continue }
+    // a rota começa e termina no ponto da rua mais perto: as pontas até o local também se andam
+    const ini = { lat: rota[0][0], lng: rota[0][1] }, fim = { lat: rota[rota.length - 1][0], lng: rota[rota.length - 1][1] }
+    pelasRuas++
+    km += comprimentoKm(rota) + hav(a, ini) + hav(fim, b)
   }
   return { km, trechos, pelasRuas }
 }

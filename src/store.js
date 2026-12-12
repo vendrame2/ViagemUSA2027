@@ -234,18 +234,21 @@ export const stats = computed(() => plan.days.map(d => dayStats(d, byId, plan.li
 // caminhada de cada dia pelas ruas onde a rota já está guardada (só para mostrar; horários e esforço
 // seguem a estimativa). versaoRotas faz recalcular quando chega uma rota nova.
 export const caminhadas = computed(() => { versaoRotas.value; return plan.days.map((d, i) => caminhadaDoDia(d, stats.value[i], byId, rotaGuardada)) })
-// busca, uma a uma (fila de rotaAPe), as rotas a pé que faltam no dia; aoAvancar(feitas, total)
-export async function calcularPelasRuas(dayIdx, aoAvancar = () => {}) {
+// "Calcular pelas ruas": busca, uma a uma (fila de rotaAPe), as rotas a pé que faltam no dia. O estado
+// fica por dia (uid), não no painel: fechar e abrir outro dia não mistura as buscas, e o mesmo dia não
+// começa uma segunda busca enquanto a primeira não termina.
+export const buscaRotas = reactive({}) // { [dayUid]: { emCurso, feitas, total, faltaram, terminou } }
+export async function calcularPelasRuas(dayIdx) {
   const d = plan.days[dayIdx]
-  if (!d) return { ok: true, faltaram: 0 }
+  if (!d || buscaRotas[d.uid]?.emCurso) return
   const faltam = trechosReais(d, stats.value[dayIdx], byId).filter(t => t.leg.mode === 'walk' && !rotaGuardada(t.a, t.b))
-  let faltaram = 0
+  buscaRotas[d.uid] = { emCurso: true, feitas: 0, total: faltam.length, faltaram: 0, terminou: false }
+  const e = buscaRotas[d.uid]
   for (let k = 0; k < faltam.length; k++) {
-    aoAvancar(k, faltam.length)
-    if (!(await rotaAPe(faltam[k].a, faltam[k].b))) faltaram++
+    e.feitas = k
+    if (!(await rotaAPe(faltam[k].a, faltam[k].b))) e.faltaram++
   }
-  aoAvancar(faltam.length, faltam.length)
-  return { ok: faltaram === 0, faltaram }
+  Object.assign(e, { feitas: faltam.length, emCurso: false, terminou: true })
 }
 
 // ---------- alertas do roteiro ----------

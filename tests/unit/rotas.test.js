@@ -53,3 +53,19 @@ test('429 (limite do servidor): espera e tenta de novo', async () => {
   expect(await p).toEqual([[0, 0], [5, 5]])
   expect(fetch).toHaveBeenCalledTimes(3)
 })
+
+// ---------- revisão final do #8 ----------
+test('rotaGuardada: só o mesmo par de pontos, no mesmo sentido', async () => {
+  localStorage.setItem('nyc2027-rotas-v1', JSON.stringify({ [[A.lat, A.lng, B.lat, B.lng].join()]: [[A.lat, A.lng], [B.lat, B.lng]] }))
+  vi.resetModules()
+  const { rotaGuardada } = await import('../../src/lib/rotas.js')
+  expect(rotaGuardada(A, B)).toEqual([[A.lat, A.lng], [B.lat, B.lng]])
+  expect(rotaGuardada(B, A)).toBeNull()
+  expect(rotaGuardada({ lat: A.lat + 0.0001, lng: A.lng }, B)).toBeNull()
+})
+test('a busca tem limite de tempo (conexão que não responde não trava a fila)', async () => {
+  const fetch = vi.fn(() => ok([[-73.9787, 40.7587], [-73.976, 40.7585]]))
+  vi.stubGlobal('fetch', fetch)
+  await rotaAPe({ lat: 5, lng: 6 }, { lat: 7, lng: 8 })
+  expect(fetch.mock.calls[0][1]?.signal).toBeDefined()
+})

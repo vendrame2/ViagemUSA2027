@@ -51,3 +51,44 @@ test('painel da viagem diz de onde vem a caminhada total', async ({ page }) => {
   await page.locator('header').getByRole('button', { name: 'Indicadores' }).click()
   await expect(page.locator('.ind-tile', { hasText: 'Caminhada' })).toContainText(/parcial/)
 })
+
+// ---------- revisão final do #8 ----------
+const painel = page => page.locator('.indicadores')
+test('busca em andamento num dia não aparece em outro dia, e reabrir o dia mostra a mesma busca', async ({ page }) => {
+  await abrirApp(page)
+  await page.route(/^https:\/\/routing\.openstreetmap\.de\//, async r => { await new Promise(res => setTimeout(res, 3000)); r.abort() })
+  await abrirIndicadores17(page)
+  await painel(page).getByRole('button', { name: 'Calcular pelas ruas' }).click()
+  await expect(painel(page).locator('.ind-rotas-status')).toContainText('calculando 1 de')
+  await page.keyboard.press('Escape')
+  await page.locator('.day').nth(3).getByRole('button', { name: 'Indicadores do dia' }).click()
+  await expect(painel(page)).not.toContainText('calculando')
+  await expect(painel(page)).not.toContainText('Sem conexão')
+  await page.keyboard.press('Escape')
+  await abrirIndicadores17(page)
+  await expect(painel(page).locator('.ind-rotas-status')).toContainText('calculando')
+  await expect(painel(page).getByRole('button', { name: 'Calcular pelas ruas' })).toBeDisabled()
+})
+
+test('falha no meio da busca: o que chegou fica, o resto segue estimado, com aviso', async ({ page }) => {
+  await abrirApp(page)
+  let n = 0
+  await page.route(/^https:\/\/routing\.openstreetmap\.de\//, r => {
+    if (n++ > 0) return r.abort()
+    const [a, b] = r.request().url().split('/foot/')[1].split('?')[0].split(';').map(p => p.split(',').map(Number))
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { coordinates: [a, b] } }] }) })
+  })
+  await abrirIndicadores17(page)
+  await painel(page).getByRole('button', { name: 'Calcular pelas ruas' }).click()
+  await expect(caminhada(page)).toContainText(/parcial: 1 de \d+ trechos pelas ruas/)
+  await expect(painel(page).locator('.ind-rotas-status')).toContainText('Sem conexão com o serviço de rotas: fica a estimativa')
+})
+
+test('ao terminar, a busca avisa no mesmo lugar (leitor de tela) e o esforço diz que usa a estimativa', async ({ page }) => {
+  await abrirApp(page)
+  await abrirIndicadores17(page)
+  await painel(page).getByRole('button', { name: 'Calcular pelas ruas' }).click()
+  await expect(painel(page).locator('.ind-rotas-status')).toContainText('Caminhada calculada pelas ruas.', { timeout: 10000 })
+  await expect(painel(page).locator('.ind-rotas-status')).toBeFocused()
+  await expect(painel(page)).toContainText('Caminhada estimada (linha reta × 1,3)')
+})

@@ -31,7 +31,9 @@ const naFila = fn => { const p = fila.then(fn); fila = p.then(() => espera(INTER
 async function buscar(a, b) {
   for (let t = 1; t <= TENTATIVAS; t++) {
     let r
-    try { r = await fetch(`${URL_OSRM}${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`) } catch { return null }
+    // até 10 s por pedido: conexão que não responde (estação de metrô) não trava a fila
+    const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10000) : undefined
+    try { r = await fetch(`${URL_OSRM}${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`, { signal }) } catch { return null }
     if (r.status === 429) {
       const depois = Number(r.headers?.get?.('retry-after')) * 1000
       await espera(depois > 0 ? depois : ESPERA_429_MS * t)
