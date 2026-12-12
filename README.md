@@ -126,7 +126,7 @@ A persistência passa por `src/sync/index.js`, que define o contrato de um adapt
 
 1. `npm install @supabase/supabase-js`
 2. Criar `src/sync/supabase.js`:
-   - `load()` lê o cache do localStorage.
+   - `save()` grava no localStorage (pode reaproveitar `gravarComEspaco`, de `src/lib/espaco.js`, e devolver `{ ok, liberou }` para o app avisar quando faltar espaço) e faz upsert com debounce.
    - `save()` grava no localStorage e faz upsert com debounce.
    - `pull()` busca a linha do plano.
    - `subscribe()` usa Realtime.

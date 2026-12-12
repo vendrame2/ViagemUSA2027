@@ -211,7 +211,7 @@ São recalculados a cada mudança e nunca vão para o JSON do plano:
 
 | Chave | Onde | Conteúdo |
 |---|---|---|
-| `nyc2027-plan-v1` | `localStorage` | o plano, gravado a cada mudança (adaptador `src/sync/local.js`) |
+| `nyc2027-plan-v1` | `localStorage` | o plano, gravado a cada mudança (adaptador `src/sync/local.js`); sem espaço, o app apaga os caches de rotas, endereços e capas e as cópias mais antigas de Versões (a mais nova fica) e, se nem assim couber, mostra uma faixa com Exportar (`src/lib/espaco.js`) |
 | `nyc2027-versoes-v1` | `localStorage` | cópias do plano feitas antes de importar, limpar, voltar à proposta ou restaurar (Versões anteriores), no máximo 10; a mais antiga sai |
 | `nyc2027-editado-v1` | `localStorage` | data da última alteração local (avisa quando um arquivo importado é mais antigo) |
 | `nyc2027-progress-v1` | `localStorage` | marcações de "Feito" do modo Agora, por uid de parada |
@@ -223,7 +223,7 @@ São recalculados a cada mudança e nunca vão para o JSON do plano:
 | `nyc2027-covers-cache-v1` | `localStorage` | cache das fotos dos locais |
 | `nyc2027-recarga-v1` | `sessionStorage` | marca da recarga automática quando uma janela não carrega depois de uma atualização do app |
 
-- **Compartilhar com a família:** "Exportar" baixa `nyc2027-plano-AAAA-MM-DD.json`, o plano com `exported`. No celular, a folha de compartilhamento permite salvar no OneDrive. "Importar" lê o arquivo (seção 6).
+- **Compartilhar com a família:** "Exportar" baixa `nyc2027-plano-AAAA-MM-DD.json`, o plano com `exported` (a data desta exportação, por cima de qualquer valor antigo) e sem as referências mantidas para o Desfazer. No celular, a folha de compartilhamento permite salvar no OneDrive. "Importar" lê o arquivo (seção 6).
 - **Sincronização:** o contrato de um adaptador remoto (`load`, `save`, `pull`, `subscribe`) está em `src/sync/index.js`. Hoje só existe o adaptador local.
 - **Caches do app instalado (service worker):**
   - todos os arquivos do app, que valem até a próxima versão;
@@ -270,7 +270,8 @@ Ao aplicar o plano, ele inteiro segue o arquivo ou a cópia, inclusive campos qu
   - posições fora da área;
   - identificadores refeitos;
   - capas, avaliações, pessoas, eventos e lançamentos inválidos;
-  - câmbio e limites inválidos.
+  - câmbio e limites inválidos;
+  - no "Só o roteiro", lançamentos de custo que perdem a ligação com a parada ou o dia que sai do roteiro (aviso próprio; as ligações que já estavam penduradas para o Desfazer não contam). A "Proposta inicial" avisa o mesmo antes de trocar os dias.
 - **Exceções, que acontecem sem aviso:**
   - textos longos são cortados no limite: nota da curadoria (500), observações (200), descrição do lançamento (80), descrição do evento (300);
   - moeda inválida vira `USD`;
@@ -278,7 +279,7 @@ Ao aplicar o plano, ele inteiro segue o arquivo ou a cópia, inclusive campos qu
   - uma parada com `id` válido e `atividade` perde a `atividade`; um `id` desconhecido com `atividade` válida vira atividade;
   - uids repetidos ou inválidos em eventos, lançamentos e pessoas são refeitos;
   - chaves desconhecidas dentro de `grupo` são descartadas, e `alertasDispensados` é filtrado;
-  - **ao abrir o app**, saem sem aviso as referências que o próprio app mantém para o Desfazer: `evento` de uma atividade cujo evento foi removido, `parada`/`dia` de um lançamento cuja parada ou dia foi removido e `participantes` que saíram do grupo (na importação de outro aparelho elas ainda aparecem como ignoradas);
+  - **ao abrir o app, ao exportar e ao importar "Tudo"**, saem sem aviso as referências que o próprio app mantém para o Desfazer: `evento` de uma atividade cujo evento foi removido, `parada`/`dia` de um lançamento cuja parada ou dia foi removido e `participantes` que saíram do grupo;
   - **ao abrir o app**, o plano guardado é normalizado sem a lista de avisos. Se algo foi ignorado (ex.: um local que saiu do catálogo, uma data `2027-02-30` de um JSON editado à mão), o plano como estava é guardado em Versões antes de ser sobrescrito, e o app avisa com um atalho para Versões. A limpeza de `alertasDispensados` não conta.
 - **Comparação Atual × Arquivo**, com cópia automática em Versões e Desfazer.
 
