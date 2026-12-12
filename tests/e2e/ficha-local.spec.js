@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures.js'
 import { abrirApp } from './helpers.js'
+import fs from 'node:fs'
 
 // Ficha do local (#20). Dados FICTÍCIOS.
 const env = valor => ({ valor, status: 'estimado', fonte: 'x', referencia: '2026-12' })
@@ -53,4 +54,49 @@ test('celular: botões da ficha e de Perto daqui com 44 px', async ({ page, isMo
   await abrirApp(page)
   await abrirFichaTop(page, true)
   for (const b of await page.locator('.ficha:visible .ficha-acoes button, .ficha:visible .ficha-perto button').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44)
+})
+
+// ---------- fotos ----------
+const planoSalvo = page => page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))
+const galeria = page => page.getByRole('dialog', { name: 'Top of the Rock' })
+
+test('galeria: autor e licença; "Foto não é deste local" esconde, guarda no plano e o Desfazer devolve', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'coberto no PC')
+  await abrirApp(page, { wiki: 'fixture' })
+  await abrirFichaTop(page, false)
+  await page.locator('.ficha:visible').getByRole('button', { name: 'Fotos' }).click()
+  await galeria(page).locator('.phgrid img').nth(1).click() // a 1ª é a da Wikipédia (sem licença nos dados); as da Commons têm
+  await expect(galeria(page).locator('.phcap')).toContainText('CC BY-SA 4.0')
+  const total = await galeria(page).locator('.phgrid img').count()
+  await galeria(page).getByRole('button', { name: 'Foto não é deste local' }).click()
+  await expect(galeria(page).locator('.phgrid img')).toHaveCount(total - 1)
+  expect((await planoSalvo(page)).fotosOcultas['NYC-01-03']).toHaveLength(1)
+  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+  await expect(galeria(page).locator('.phgrid img')).toHaveCount(total)
+})
+
+test('capa escolhida guarda o crédito, a ficha mostra "foto: autor · licença", e dá para voltar à automática', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'coberto no PC')
+  await abrirApp(page, { wiki: 'fixture' })
+  await abrirFichaTop(page, false)
+  await page.locator('.ficha:visible').getByRole('button', { name: 'Fotos' }).click()
+  await galeria(page).locator('.phgrid img').nth(1).click()
+  await galeria(page).getByRole('button', { name: 'Usar como capa' }).click()
+  expect((await planoSalvo(page)).covers['NYC-01-03']).toMatchObject({ licenca: 'CC BY-SA 4.0' })
+  await galeria(page).getByRole('button', { name: 'Fechar' }).click()
+  await expect(page.locator('.ficha:visible .capa-credito')).toContainText('CC BY-SA 4.0')
+  await page.locator('.ficha:visible').getByRole('button', { name: 'Fotos' }).click()
+  await galeria(page).getByRole('button', { name: 'Voltar à capa automática' }).click()
+  expect((await planoSalvo(page)).covers['NYC-01-03']).toBeUndefined()
+})
+
+test('capa escolhida que não carrega cai na automática, sem travar a ficha', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'coberto no PC')
+  const p = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
+  p.covers = { 'NYC-01-03': { big: 'https://upload.wikimedia.org/falha/960px-Falha.jpg', thumb: 'https://upload.wikimedia.org/falha/250px-Falha.jpg' } }
+  await abrirApp(page, { wiki: 'fixture', plano: p })
+  await page.route(/Falha\.jpg/, r => r.abort())
+  await abrirFichaTop(page, false)
+  await expect(page.locator('.ficha:visible .capa-hero img.capa')).toHaveAttribute('src', /^(?!.*Falha).+/)
+  await expect(page.locator('.ficha:visible').getByRole('button', { name: 'Copiar' })).toBeVisible()
 })

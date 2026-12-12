@@ -85,7 +85,8 @@ O plano é um objeto JSON na **versão 1**. Os campos opcionais ausentes valem o
 | `version` | sempre `1` (seção 7) |
 | `exported` | data e hora da exportação (só no arquivo exportado) |
 | `days` | os dias (4.2) |
-| `covers` | capa escolhida por local: `{ "NYC-01-02": { "thumb": …, "big": … } }`, com `thumb` (miniatura) e `big` (imagem grande) |
+| `covers` | capa escolhida por local: `{ "NYC-01-02": { "thumb": …, "big": … } }`, com `thumb` (miniatura) e `big` (imagem grande); pode levar `page`, `artist` e `licenca` para o crédito |
+| `fotosOcultas` | fotos marcadas como "não é deste local": `{ "NYC-01-02": ["Arquivo.jpg", …] }` (nome do arquivo, até 30 por local); somem da galeria e da capa; não vão para o contexto da IA |
 | `curadoria` | avaliação da família por local: `c` (`imperdivel`, `quero`, `talvez`, `alternativa` ou `descartado`) e `nota` (até 500 caracteres) |
 | `limitesEsforco` | `leve` e `moderado`, inteiros de 1 a 50 com `leve` menor que `moderado`; ausente vale o padrão |
 | `grupo` | perfil do grupo: `pessoas` (1 a 20), cada uma com `uid`, `faixa` (`adulto`, `crianca` ou `idoso`) e, opcionalmente, `idade` e `alturaCm`; mais `contextoIA` (true = entra no contexto para IA). É dado pessoal: fica só no aparelho e no plano exportado |

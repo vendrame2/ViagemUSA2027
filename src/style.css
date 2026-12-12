@@ -61,6 +61,10 @@ button.primary:hover{background:#1d4ed8}
 .ficha-perto ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
 .ficha-perto button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:8px 10px}
 .ficha-perto small{color:var(--cinza-1);flex:none}
+.capa-credito{position:absolute;right:6px;bottom:6px;max-width:70%;background:rgba(17,24,39,.72);color:#fff;font-size:12px;padding:2px 7px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capa-credito a{color:#fff;text-decoration:none}
+.phacoes{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.phacoes button{min-height:36px}
 .il-destaque{color:var(--bad);font-weight:600}
 .il-meta{display:flex;gap:6px;align-items:center;color:var(--cinza-2);font-size:11.5px;margin-top:1px}
 .il-dias{display:flex;gap:3px;margin-top:3px}
@@ -425,6 +429,7 @@ button.primary:hover{background:#1d4ed8}
   .il-resumo{font-size:13px}
   .ficha-grade{grid-template-columns:repeat(2,1fr)}
   .ficha-perto button{min-height:44px}
+  .phacoes button{min-height:44px}
   .ind-rotas button{min-height:44px}
   .import-datas,.dif-resto{font-size:13px}
   .stop .tirar{opacity:1;padding:10px;margin:-6px -8px 0 0}

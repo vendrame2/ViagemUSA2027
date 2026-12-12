@@ -41,12 +41,20 @@ export async function buscarFotos(item) {
         title: p.title.replace(/^File:/, ''),
         page: ii.descriptionurl,
         artist: stripHtml(md.Artist && md.Artist.value).slice(0, 60),
+        licenca: stripHtml(md.LicenseShortName && md.LicenseShortName.value).slice(0, 40),
       })
     })
   }
   const res = { list, extract: wp ? wp.extract : '', wiki: wp ? wp.fullurl : '' }
   cache[item.id] = res
   return res
+}
+
+// Chave de uma foto: o nome do arquivo, sem a largura da miniatura ("960px-") nem parâmetros — a mesma
+// foto da Wikipédia e da Commons, em qualquer largura, tem a mesma chave (para esconder a "foto errada")
+export function chaveFoto(url) {
+  const ultimo = semQuery(url || '').split('/').pop() || ''
+  try { return decodeURIComponent(ultimo).replace(/^\d+px-/, '') } catch { return ultimo.replace(/^\d+px-/, '') }
 }
 
 // ---------- capa de cada local ----------

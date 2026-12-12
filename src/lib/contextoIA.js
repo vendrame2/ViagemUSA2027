@@ -29,6 +29,7 @@ Marcas dos locais: Prioridade, Criança (bom para crianças), Descanso (lugar pa
 export function montarContexto({ plano, catalogo, resumoDosDias = [], custos = null, esquema, opcoes = {}, agora = new Date().toISOString() }) {
   const p = JSON.parse(JSON.stringify(plano))
   delete p.covers
+  delete p.fotosOcultas
   delete p.exported
   delete p.alertasDispensados
   delete p.lancamentos // os custos vão só pelos totais (custos): descrições e observações ficam no aparelho

@@ -8,6 +8,7 @@ import { COLORS, MODES } from './lib/constantes.js'
 import { dayStats, hhmm, caminhadaDoDia, trechosReais } from './lib/calculos.js'
 import { rotaGuardada, rotaAPe, versaoRotas } from './lib/rotas.js'
 import { progressoDoDia } from './lib/progresso.js'
+import { chaveFoto } from './lib/fotos.js'
 import { migrarAndamento, fimsDoAndamento, durEfetiva, comChegada, comSaida, comPulo, comAjuste, comHorarios } from './lib/andamento.js'
 import { proximaData } from './lib/datas.js'
 import { lerSimulacao, agoraNY, indiceDoDia } from './lib/hoje.js'
@@ -805,6 +806,23 @@ export function dispensarAvisoImportar() {
 // ---------- capas ----------
 // Capa escolhida na galeria; vai no JSON exportado, então a família vê a mesma foto
 export function definirCapa(localId, capa) { plan.covers[localId] = capa }
+// "Voltar à capa automática": tira a escolha manual (#20)
+export function voltarCapaAutomatica(localId) { delete plan.covers[localId] }
+// Fotos marcadas como "não é deste local" (#20), no plano compartilhado (como a capa escolhida)
+export const fotoOculta = (localId, url) => (plan.fotosOcultas?.[localId] || []).includes(chaveFoto(url))
+export function esconderFoto(localId, url) {
+  const k = chaveFoto(url)
+  if (!k || fotoOculta(localId, url)) return
+  const antes = { lista: plan.fotosOcultas?.[localId], capa: plan.covers[localId] }
+  if (!plan.fotosOcultas) plan.fotosOcultas = {}
+  plan.fotosOcultas[localId] = [...(antes.lista || []), k].slice(-30)
+  if (antes.capa && chaveFoto(antes.capa.big) === k) delete plan.covers[localId] // a capa era a foto errada
+  notify('Foto escondida neste local', { rotulo: 'Desfazer', fn: () => {
+    if (antes.lista) plan.fotosOcultas[localId] = antes.lista
+    else { delete plan.fotosOcultas[localId]; if (!Object.keys(plan.fotosOcultas).length) delete plan.fotosOcultas }
+    if (antes.capa) plan.covers[localId] = antes.capa
+  } })
+}
 export const capaEscolhida = localId => plan.covers?.[localId] || null
 
 // ---------- curadoria (classificação pessoal de cada local) ----------

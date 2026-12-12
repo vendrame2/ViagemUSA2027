@@ -1,10 +1,10 @@
 <script setup>
-import { reactive, watch, ref, onMounted, onBeforeUnmount } from 'vue'
+import { reactive, watch, ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { X } from 'lucide-vue-next'
 import { useJanela } from '../lib/useJanela.js'
 import { buscarFotos, photoQuery, derivarThumb } from '../lib/fotos.js'
 import { googleImagens } from '../lib/links.js'
-import { ui, definirCapa, notify } from '../store.js'
+import { ui, definirCapa, notify, capaEscolhida, voltarCapaAutomatica, esconderFoto, fotoOculta } from '../store.js'
 
 const ph = reactive({ query: '', loading: false, error: '', list: [], idx: 0, extract: '', wiki: '' })
 
@@ -18,17 +18,24 @@ watch(() => ui.fotoItem, async item => {
   ph.loading = false
 })
 
+// fotos marcadas como "não é deste local" somem da galeria (#20)
+const visiveis = computed(() => (ui.fotoItem ? ph.list.filter(f => !fotoOculta(ui.fotoItem.id, f.big)) : []))
+watch(() => visiveis.value.length, n => { if (ph.idx >= n) ph.idx = Math.max(0, n - 1) })
+const atual = computed(() => visiveis.value[ph.idx] || null)
+const credito = f => [f.artist, f.licenca].filter(Boolean).join(' · ')
 const close = () => { ui.fotoItem = null }
 const caixa = ref(null)
 useJanela(caixa, { aberta: () => ui.fotoItem, fechar: close })
 function usarComoCapa() {
-  const f = ph.list[ph.idx]
+  const f = atual.value
   if (!f || !ui.fotoItem) return
-  definirCapa(ui.fotoItem.id, { big: f.big, thumb: derivarThumb(f.big), page: f.page })
+  definirCapa(ui.fotoItem.id, { big: f.big, thumb: derivarThumb(f.big), page: f.page, ...(f.artist && { artist: f.artist }), ...(f.licenca && { licenca: f.licenca }) })
   notify('Capa definida')
 }
-const next = () => { if (ph.list.length) ph.idx = (ph.idx + 1) % ph.list.length }
-const prev = () => { if (ph.list.length) ph.idx = (ph.idx + ph.list.length - 1) % ph.list.length }
+function naoEDesteLocal() { if (atual.value && ui.fotoItem) esconderFoto(ui.fotoItem.id, atual.value.big) }
+function capaAutomatica() { if (ui.fotoItem) { voltarCapaAutomatica(ui.fotoItem.id); notify('Capa automática de volta') } }
+const next = () => { const n = visiveis.value.length; if (n) ph.idx = (ph.idx + 1) % n }
+const prev = () => { const n = visiveis.value.length; if (n) ph.idx = (ph.idx + n - 1) % n }
 
 function onKey(e) {
   if (!ui.fotoItem) return
@@ -59,19 +66,23 @@ function touchEnd(e) {
       <div class="count">Fotos do Wikimedia Commons / Wikipédia (licenças livres) · busca: “{{ ph.query }}”</div>
       <div v-if="ph.loading" class="count">Buscando fotos…</div>
       <div v-else-if="ph.error" class="count">Não consegui buscar as fotos ({{ ph.error }}). <a :href="googleImagens(ui.fotoItem)" target="_blank" rel="noopener">Abrir no Google Imagens ↗</a></div>
-      <div v-else-if="!ph.list.length" class="count">Nenhuma foto encontrada. <a :href="googleImagens(ui.fotoItem)" target="_blank" rel="noopener">Abrir no Google Imagens ↗</a></div>
+      <div v-else-if="!visiveis.length" class="count">Nenhuma foto encontrada. <a :href="googleImagens(ui.fotoItem)" target="_blank" rel="noopener">Abrir no Google Imagens ↗</a></div>
       <template v-else>
         <div class="phbig" @touchstart.passive="touchStart" @touchend="touchEnd">
           <button class="nav" @click="prev" aria-label="Anterior">‹</button>
-          <img :src="ph.list[ph.idx].big" :alt="ph.list[ph.idx].title">
+          <img :src="atual.big" :alt="atual.title">
           <button class="nav" @click="next" aria-label="Próxima">›</button>
         </div>
         <div class="count phcap">
-          {{ ph.idx + 1 }}/{{ ph.list.length }} · <a :href="ph.list[ph.idx].page" target="_blank" rel="noopener">{{ ph.list[ph.idx].title }}</a>
-          <span v-if="ph.list[ph.idx].artist">· {{ ph.list[ph.idx].artist }}</span>
-          <button class="capa-btn" @click="usarComoCapa">Usar como capa</button>
+          {{ ph.idx + 1 }}/{{ visiveis.length }} · <a :href="atual.page" target="_blank" rel="noopener">{{ atual.title }}</a>
+          <span v-if="credito(atual)">· {{ credito(atual) }}</span>
         </div>
-        <div class="phgrid"><img v-for="(f, k) in ph.list" :key="k" :src="f.thumb" :class="{ on: k === ph.idx }" @click="ph.idx = k" loading="lazy" :alt="f.title"></div>
+        <div class="phacoes">
+          <button class="capa-btn" type="button" @click="usarComoCapa">Usar como capa</button>
+          <button type="button" @click="naoEDesteLocal">Foto não é deste local</button>
+          <button v-if="capaEscolhida(ui.fotoItem.id)" type="button" @click="capaAutomatica">Voltar à capa automática</button>
+        </div>
+        <div class="phgrid"><img v-for="(f, k) in visiveis" :key="f.big" :src="f.thumb" :class="{ on: k === ph.idx }" @click="ph.idx = k" loading="lazy" :alt="f.title"></div>
       </template>
       <p v-if="ph.extract" class="phext">{{ ph.extract }} <a v-if="ph.wiki" :href="ph.wiki" target="_blank" rel="noopener">Wikipédia ↗</a></p>
     </div>
