@@ -6,6 +6,7 @@ import { MODES } from '../lib/constantes.js'
 import { ehAtividade, fixoValido, temPosicao } from '../lib/atividades.js'
 import { PRIORIDADES } from '../lib/prioridade.js'
 import PlanoB from './PlanoB.vue'
+import CorrigirHorario from './CorrigirHorario.vue'
 import { reservaAtiva, resumoReserva, reservaDaParada } from '../lib/reservas.js'
 import { textoIngresso, detalheIngresso } from '../lib/custosTexto.js'
 import { fmtKm } from '../lib/calculos.js'
@@ -55,6 +56,7 @@ function definirFixo(v) {
 }
 
 const durInput = ref(null)
+const corrigindo = ref(false)
 function somar(delta) {
   if (hojeNaViagem.value) ajustarDuracao(props.stopUid, delta)
   else stop.value.dur = Math.max(0, (Number(stop.value.dur) || 0) + delta)
@@ -86,6 +88,8 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
       <span>{{ marca?.inicio || marca?.fim ? [marca.inicio && 'Chegou às ' + marca.inicio, marca.fim && 'Saiu às ' + marca.fim].filter(Boolean).join(' · ') : 'Ainda não' }}</span>
       <button v-if="!marca?.fim" type="button" @click="marcarFeito(stopUid)"><Check class="ic" aria-hidden="true" />Feito</button>
       <button v-else type="button" @click="desfazerFeito(stopUid)"><Undo2 class="ic" aria-hidden="true" />Desfazer</button>
+      <button v-if="marca?.inicio || marca?.fim" type="button" @click="corrigindo = true">Corrigir horário</button>
+      <CorrigirHorario v-if="corrigindo" :stop-uid="stopUid" @fechar="corrigindo = false" />
     </div>
     <div class="row">
       <span>Duração</span>

@@ -40,3 +40,8 @@ test('comSaida completa o início que faltava; comAjuste 0 apaga; comHorarios va
   expect(comPulo({}, 's0', true)).toEqual({ s0: { pulada: true } })
   expect(comPulo({ s0: { pulada: true } }, 's0', false)).toEqual({})
 })
+
+test('comSaida não grava chegada depois da saída (início previsto no futuro)', () => {
+  const day = { stops: [{ uid: 's0' }] }
+  expect(comSaida({}, day, 0, '10:30', '11:45')).toEqual({ s0: { fim: '10:30' } })
+})

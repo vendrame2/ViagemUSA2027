@@ -38,12 +38,12 @@ test('Feito às 10:55 recalcula a partir dali', () => {
   expect(r.paradas[0].feita && r.paradas[1].feita && !r.paradas[2].feita).toBe(true)
 })
 
-test('atual estourada: atrasoMin e seguintes a partir de agora', () => {
+test('a caminho e atrasado: sem "Cheguei", a chegada vai para agora e as seguintes andam junto', () => {
   const r = progressoDoDia(d, st, { [u[0]]: '10:05' }, 650)
   expect(r.atual).toBe(1)
-  expect(r.atrasoMin).toBe(12)
-  expect(r.paradas[1].fim).toBe(650)
-  expect(r.paradas[2].ini).toBe(656)
+  expect(r.paradas[1]).toMatchObject({ ini: 650, fim: 680 })
+  expect(r.atrasoMin).toBe(42)
+  expect(r.paradas[2].ini).toBe(686)
 })
 
 test('tudo feito', () => {
@@ -147,4 +147,40 @@ test('uid que não é do dia é ignorado; marcas fora de ordem não inventam hor
 test('tudo feito: estado "fim"', () => {
   const todos = Object.fromEntries(u.map(x => [x, '13:00']))
   expect(progressoDoDia(d, st, todos, 790, statsDe)).toMatchObject({ estado: 'fim', alvo: null })
+})
+
+// ---------- revisão final do #14 ----------
+test('pelo horário, Pular a parada para onde o grupo vai: "a caminho" da seguinte, sem pular de parada', () => {
+  const r = progressoDoDia(d, st, { [u[1]]: { pulada: true } }, 605, statsDe)
+  expect(r).toMatchObject({ estado: 'a-caminho', alvo: 2, pelaHora: true, atual: null, proxima: 2 })
+  expect(r.paradas[2].ini).toBeGreaterThanOrEqual(605)
+})
+test('pelo horário, −15 com a janela já fechada: continua "agora" na mesma parada, com 0 min', () => {
+  const r = progressoDoDia(d, st, { [u[1]]: { ajuste: -15 } }, 630, statsDe)
+  expect(r).toMatchObject({ estado: 'agora', alvo: 1, faltamMin: 0 })
+  expect(r.paradas[1].fim).toBe(630)
+  expect(r.paradas[2].ini).toBe(636)
+})
+test('pelo horário, +15 estende a janela da parada atual', () => {
+  expect(progressoDoDia(d, st, { [u[1]]: { ajuste: 15 } }, 645, statsDe)).toMatchObject({ estado: 'agora', alvo: 1, faltamMin: 8 })
+})
+test('a caminho depois do Feito: a chegada nunca fica no passado', () => {
+  const r = progressoDoDia(d, st, { [u[0]]: '10:05' }, 690, statsDe)
+  expect(r).toMatchObject({ estado: 'a-caminho', alvo: 1 })
+  expect(r.paradas[1].ini).toBe(690)
+  expect(r.paradas[1].fim).toBe(720)
+  expect(r.atrasoMin).toBe(82)
+})
+test('o trecho de cada parada vem do dia efetivo (depois de um pulo)', () => {
+  const r = progressoDoDia(d, st, { [u[1]]: { pulada: true } }, 540, statsDe)
+  const ef = dayStats({ ...d, stops: d.stops.filter((_, i) => i !== 1) }, byId)
+  expect(r.paradas[2].leg).toEqual(ef.legs[1])
+  expect(r.paradas[1].leg).toBeNull()
+})
+test('estado "fim" com marcas: volta ao hotel a partir da última saída; tudo pulado não inventa volta', () => {
+  const todos = Object.fromEntries(u.map(x => [x, '13:00']))
+  const r = progressoDoDia(d, st, todos, 790, statsDe)
+  expect(r.voltaAjustada).toBe(780 + st.backLeg.min)
+  const pulados = Object.fromEntries(u.map(x => [x, { pulada: true }]))
+  expect(progressoDoDia(d, st, pulados, 600, statsDe).voltaAjustada).toBeNull()
 })

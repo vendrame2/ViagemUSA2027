@@ -339,11 +339,12 @@ button.primary:hover{background:#1d4ed8}
 .ca-rotulo small{text-transform:none;letter-spacing:0;font-weight:500;font-size:1em}
 .ca-contexto{display:block}
 .ca-nota{font-size:12.5px;color:#d1d5db}
-.ca-nota summary{cursor:pointer;min-height:24px}
+.ca-nota summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .ca-ajustes>*{background:transparent!important;color:#fff!important;border-color:#4b5563!important}
 .corrigir-horario .ch-campos{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
 .corrigir-horario label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
-.corrigir-horario input{min-height:40px;font-size:16px}
+.corrigir-horario input{min-height:44px;font-size:16px}
+.corrigir-horario .modal-acts button{min-height:44px}
 .ch-erro{color:var(--bad);font-weight:600;font-size:13px}
 .ca-perto{display:flex;flex-direction:column;gap:4px;margin-top:4px}
 .ca-perto-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1f2937;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px 10px;min-height:44px;text-align:left;font-size:14px}

@@ -4,7 +4,9 @@
 // o horário atual em minutos desde 00:00 e statsDe(dia) → dayStats (para o dia sem as puladas e com
 // as durações ajustadas; sem ele, puladas e ajustes não entram no cálculo).
 // Previsto é sempre o dia do plano. Só chegada (inicio) e saída (fim) mudam a posição no dia; sem
-// nenhuma, vale o relógio ("pelo horário"). O horário fixo de cada parada vale também no recálculo.
+// nenhuma, vale o relógio ("pelo horário") sobre as janelas do PLANO (um pulo ou um −15 não leva o grupo
+// para outra parada; um +15 estende a janela da parada). Do alvo em diante, os horários são recalculados
+// a partir do que aconteceu (nunca no passado), com os trechos do dia efetivo e o horário fixo.
 import { toMin, aplicarFixo } from './calculos.js'
 import { normalizarAndamento, diaEfetivo } from './andamento.js'
 
@@ -27,15 +29,14 @@ export function progressoDoDia(day, st, marcas, agoraMin, statsDe = null) {
     const b = base[i], m = marca(i)
     const feita = Boolean(m.fim)
     const p = { ini: b ? b.ini : null, fim: b ? b.fim : null, iniPrevisto: st.inicios[i], fimPrevisto: st.fins[i], feita, pulada: pulada(i),
-      inicioReal: real(m.inicio), fimReal: real(m.fim), dur: b ? b.dur : (s.dur || 0),
+      inicioReal: real(m.inicio), fimReal: real(m.fim), dur: b ? b.dur : (s.dur || 0), leg: b ? b.leg : null,
       // parada já começada ou feita: a espera/atraso planejados do horário fixo não valem mais
       espera: b && !feita && !m.inicio ? b.espera : 0, atraso: b && !feita && !m.inicio ? b.atraso : 0 }
     if (feita) { p.ini = p.inicioReal ?? p.ini; p.fim = p.fimReal }
     return p
   })
   const backMin = stE.backLeg?.min || 0
-  const volta = fim => (day.back && n ? fim + backMin : null)
-  const ultimoFim = () => { for (let i = n - 1; i >= 0; i--) if (!paradas[i].pulada) return paradas[i].fim; return null }
+  const volta = fim => (day.back && n && fim !== null ? fim + backMin : null)
   const resultado = (extra) => {
     const alvo = extra.alvo ?? null
     const desvioMin = alvo !== null && paradas[alvo].fim !== null ? paradas[alvo].fim - paradas[alvo].fimPrevisto : 0
@@ -48,43 +49,55 @@ export function progressoDoDia(day, st, marcas, agoraMin, statsDe = null) {
   const livre = i => !paradas[i].pulada && !paradas[i].feita
   const seguinte = (de) => { for (let i = de + 1; i < n; i++) if (livre(i)) return i; return null }
 
-  // Sem chegada nem saída marcadas: vale o relógio
-  let k = -1
-  for (let i = n - 1; i >= 0; i--) { const m = marca(i); if (!paradas[i].pulada && (m.inicio || m.fim)) { k = i; break } }
-  if (k < 0) {
-    const vivas = paradas.map((p, i) => i).filter(i => !paradas[i].pulada)
-    const atual = vivas.find(i => paradas[i].ini <= agoraMin && agoraMin < paradas[i].fim) ?? null
-    const proxima = atual !== null ? seguinte(atual) : (vivas.find(i => paradas[i].ini > agoraMin) ?? null)
-    const alvo = atual ?? proxima
-    return resultado({ atual, proxima, alvo, estado: alvo === null ? 'fim' : atual !== null ? 'agora' : 'a-caminho', pelaHora: true, voltaAjustada: volta(ultimoFim()) })
-  }
-
-  // Com marcas: a última (pelo índice) decide onde o grupo está
   const dur = i => paradas[i].dur
   const trecho = i => (base[i]?.leg ? base[i].leg.min + (base[i].leg.folga || 0) : 0) // deslocamento + folga do dia
   const comFixo = (p, i, chegada) => Object.assign(p, aplicarFixo(chegada, day.stops[i].fixo))
-  const emK = paradas[k]
-  let estado, alvo
-  if (!emK.feita) {
-    estado = 'agora'; alvo = k
-    emK.ini = emK.inicioReal
-    emK.fim = Math.max(emK.ini + dur(k), agoraMin)
-  } else {
-    alvo = seguinte(k)
-    estado = alvo === null ? 'fim' : 'a-caminho'
-    if (alvo !== null) {
-      const p = paradas[alvo]
-      comFixo(p, alvo, emK.fimReal + trecho(alvo))
-      p.fim = Math.max(p.ini + dur(alvo), agoraMin)
+
+  // Onde o grupo está: com marcas, a última (pelo índice) decide; sem nenhuma, o relógio sobre o plano
+  let k = -1
+  for (let i = n - 1; i >= 0; i--) { const m = marca(i); if (!paradas[i].pulada && (m.inicio || m.fim)) { k = i; break } }
+  const pelaHora = k < 0
+  let estado, alvo = null
+  if (pelaHora) {
+    const primeiraLivreDesde = de => { for (let j = de; j < n; j++) if (livre(j)) return j; return null }
+    estado = 'fim'
+    for (let i = 0; i < n; i++) {
+      const fimJanela = st.fins[i] + Math.max(0, marca(i).ajuste || 0)
+      if (agoraMin < st.inicios[i]) { alvo = primeiraLivreDesde(i); break }
+      if (agoraMin < fimJanela) { alvo = paradas[i].pulada ? primeiraLivreDesde(i + 1) : i; estado = paradas[i].pulada ? 'a-caminho' : 'agora'; break }
     }
+    if (alvo !== null && estado === 'fim') estado = 'a-caminho'
+    if (alvo === null) estado = 'fim'
+  } else {
+    alvo = paradas[k].feita ? seguinte(k) : k
+    estado = alvo === null ? 'fim' : paradas[k].feita ? 'a-caminho' : 'agora'
   }
-  if (alvo === null) return resultado({ estado, voltaAjustada: null })
-  let fim = paradas[alvo].fim
+  if (alvo === null) {
+    // dia terminado: a volta ao hotel sai da última saída real (ou do último horário previsto)
+    let ultimo = null
+    for (let i = n - 1; i >= 0 && ultimo === null; i--) if (!paradas[i].pulada) ultimo = paradas[i].fim
+    return resultado({ estado, pelaHora, voltaAjustada: volta(ultimo) })
+  }
+
+  // Horários do alvo
+  const p = paradas[alvo]
+  if (estado === 'agora') {
+    p.ini = pelaHora ? st.inicios[alvo] : p.inicioReal
+    p.fim = Math.max(p.ini + dur(alvo), agoraMin)
+  } else {
+    const chegada = pelaHora ? base[alvo].ini - base[alvo].espera : paradas[k].fimReal + trecho(alvo)
+    comFixo(p, alvo, Math.max(chegada, agoraMin))
+    p.fim = p.ini + dur(alvo)
+  }
+  // e das seguintes, a partir dele
+  let fim = p.fim
   for (let i = alvo + 1; i < n; i++) {
     if (!livre(i)) continue
     comFixo(paradas[i], i, fim + trecho(i))
     paradas[i].fim = paradas[i].ini + dur(i)
     fim = paradas[i].fim
   }
-  return resultado({ atual: alvo, proxima: seguinte(alvo), alvo, estado, voltaAjustada: volta(fim) })
+  const proxima = seguinte(alvo)
+  return resultado({ atual: estado === 'agora' || !pelaHora ? alvo : null, proxima: estado === 'agora' || !pelaHora ? proxima : alvo,
+    alvo, estado, pelaHora, voltaAjustada: volta(fim) })
 }

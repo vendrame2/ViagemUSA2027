@@ -79,7 +79,8 @@ export function comSaida(a, day, k, hora, inicioPadrao) {
   anterioresFeitas(n, day, k, hora)
   const uid = day.stops[k].uid
   const { pulada, ...e } = n[uid] || {} // eslint-disable-line no-unused-vars
-  n[uid] = { ...(fixoValido(inicioPadrao) && !e.inicio && { inicio: inicioPadrao }), ...e, fim: hora }
+  // início previsto só vale se não for depois da saída (parada marcada antes da hora prevista)
+  n[uid] = { ...(fixoValido(inicioPadrao) && inicioPadrao <= hora && !e.inicio && { inicio: inicioPadrao }), ...e, fim: hora }
   return n
 }
 

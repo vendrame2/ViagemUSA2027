@@ -73,7 +73,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
     </div>
 
     <div class="stops tl">
-      <CartaoAgora v-if="p && (p.estado === 'agora' || p.estado === 'a-caminho')" :day="day" :index="index" :progresso="p" />
+      <CartaoAgora v-if="p && (p.estado === 'agora' || p.estado === 'a-caminho' || (p.estado === 'fim' && p.voltaAjustada !== null))" :day="day" :index="index" :progresso="p" />
       <div class="tl-hotel"><span class="tl-ic"><BedDouble class="ic" aria-hidden="true" /></span>Hotel New Yorker · {{ day.start }}</div>
       <!-- toque: segurar ~0,2 s para arrastar (o mouse arrasta na hora) -->
       <draggable class="droplist" :list="day.stops" item-key="uid" group="plan" ghost-class="ghost"
@@ -108,7 +108,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
                   <span v-if="ini(k) !== null">{{ hhmm(ini(k)) }}<s v-if="desvio(k)" class="previsto">{{ hhmm(p.paradas[k].iniPrevisto) }}</s><Lock v-if="element.fixo" class="ic ic-fixo" role="img" :aria-label="'horário fixo ' + element.fixo" /></span>
                   <span v-if="espera(k) > 0" class="chip-espera">espera {{ espera(k) }} min</span>
                   <span v-if="atrasoFixo(k) > 0" class="fixo-atraso">atraso {{ atrasoFixo(k) }} min</span>
-                  <span v-if="p?.atual === k && p.atrasoMin > 0" class="atraso">atrasado {{ p.atrasoMin }} min</span>·
+                  <span v-if="p?.atual === k && p.atrasoMin >= 5" class="atraso">atrasado {{ p.atrasoMin }} min</span>·
                   <button type="button" class="dur-link" :aria-label="(element.dur || 0) + ' min'" @click.stop="abrirFicha(element.id ?? null, element.uid, 'duracao')">{{ element.dur || 0 }} min</button>
                   <Marcas v-if="!ehAtividade(element)" :flags="byId[element.id]?.flags" />
                 </div>

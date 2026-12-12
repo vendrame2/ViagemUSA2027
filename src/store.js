@@ -747,7 +747,16 @@ export function corrigirHorarios(stopUid, { inicio = '', fim = '' }) {
   trocarAndamento(comHorarios(andamento, stopUid, { inicio, fim }))
   return true
 }
-export function desfazerFeito(stopUid) { trocarAndamento(comHorarios(andamento, stopUid, { inicio: '', fim: '' })) }
+// desfaz o "Feito" (só a saída; a chegada fica), com aviso e Desfazer
+export function desfazerFeito(stopUid) {
+  const p = paradaDoAndamento(stopUid)
+  if (p) mudarAndamento(`${p.nome}: saída desfeita`, comHorarios(andamento, stopUid, { inicio: andamento[stopUid]?.inicio || '', fim: '' }))
+}
+// parada que muda de dia perde o andamento (pulo, ajuste, chegada e saída eram do dia de onde saiu)
+const diaDaParada = () => Object.fromEntries(plan.days.flatMap(d => d.stops.map(s => [s.uid, d.uid])))
+watch(diaDaParada, (novo, antigo) => {
+  for (const uid of Object.keys(andamento)) if (antigo[uid] && novo[uid] && antigo[uid] !== novo[uid]) delete andamento[uid]
+})
 export const ehHojeNaViagem = dayIdx => dayIdx === diaHojeIdx.value
 
 // Progresso só existe para o dia de hoje

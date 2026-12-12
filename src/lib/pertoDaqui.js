@@ -4,6 +4,8 @@
 import { hav } from './calculos.js'
 import { classeDe } from './curadoria.js'
 import { MOTIVOS } from './planoB.js'
+import { HOTEL } from './constantes.js'
+import { destinoDaParada } from './atividades.js'
 
 export const PERTO_MAX = 5
 
@@ -17,4 +19,17 @@ export function pertoDaqui({ origem, day, paraIdx, items, byId, curadoria }) {
     .sort((a, b) => a.km - b.km)
     .slice(0, PERTO_MAX)
   return { planoB, locais }
+}
+
+// De onde medir: estando numa parada ("agora"), ela — ou, se for uma atividade sem posição, a anterior com
+// posição (feita ou não); a caminho, a última feita com posição. Sem nenhuma, o hotel.
+export function origemPertoDaqui(day, progresso, byId) {
+  const { estado, alvo, paradas } = progresso
+  const agora = estado === 'agora'
+  for (let j = agora ? alvo : alvo - 1; j >= 0; j--) {
+    if (paradas[j].pulada || (!agora && !paradas[j].feita)) continue
+    const d = destinoDaParada(day.stops[j], byId)
+    if (d) return d
+  }
+  return HOTEL
 }
