@@ -4,6 +4,10 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ## [Não publicado]
 
+Nada por enquanto.
+
+## 2026-12-12 — publicado (2ª publicação do dia)
+
 ### Adicionado
 
 - **Modo Agora aprimorado (#14):** no dia da viagem, o cartão mostra se o grupo está numa parada ("Agora") ou indo para ela ("A caminho de"), previsto × real, atraso ou adiantamento, quanto falta, endereço, reserva, horário fixo e a observação. Dá para marcar chegada, saída, pular, ±15 min e corrigir horário (com Desfazer), e o resto do dia se recalcula respeitando os horários fixos. "Perto daqui" mostra o plano B e os locais mais próximos, sem internet. Tudo isso fica só no aparelho: o plano compartilhado não muda, e os "Feito" já marcados continuam. Antes de qualquer marca, o cartão segue o relógio e diz "(pelo horário)".
