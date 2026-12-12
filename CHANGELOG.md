@@ -14,6 +14,7 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ### Corrigido
 
+- **Rodada 4 das pendências menores (#23, #24, #25, #38):** Modo Agora (−15 não aumenta parada de 0 min; parada pulada mostra a duração ajustada; hora apagada pela metade no Corrigir é recusada; "Dada como feita às…" nas paradas marcadas ao marcar uma seguinte; "a caminho" na linha do tempo; plano B "o grupo já chegou", mapa vai ao novo local e transporte volta ao automático); Versões sem cópias idênticas seguidas; avisos de importação com o limite real; limites do esforço na comparação da importação; nota da avaliação sem salvar a cada tecla; acessibilidade (contraste do "Descartado", aviso com Desfazer dentro da janela aberta, Esc durante o carregamento, rádios em grupo, "Versões" com um nome só); horário fixo e título da atividade sem piscar ou ficar vazio; Início do evento sugere maio de 2027; aviso ao incluir o mesmo evento de novo; alerta de reserva com o local repetido; rótulos distintos nos custos; coordenadas com vírgula e "O"; aviso longo quebra a linha no celular; Corrigir pelo cartão Agora legível; ferramentas dos detalhes mais seguras antes dos lotes (fontes de exemplo recusadas, até 20 locais, BOM, "não se aplica" preservado, rodada sem mudança não regrava).
 - Importar (ou usar a Proposta inicial) durante a viagem abre o dia de hoje, não o primeiro.
 - O mapa não quebra mais quando a janela cruza a largura do celular no meio de uma animação de zoom.
 
