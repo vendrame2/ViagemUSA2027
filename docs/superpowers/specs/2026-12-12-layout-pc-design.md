@@ -1,6 +1,6 @@
 # Layout do PC: dias empilhados e divisão ajustável — desenho
 
-**Data:** 12/12/2026 · **Issue:** nova (a criar ao aprovar) · **Só PC** (largura > 768 px, `!isMobile`). O celular não muda.
+**Data:** 12/12/2026 · **Issue:** #40 · **Só PC** (largura > 768 px, `!isMobile`). O celular não muda.
 
 ## Intenção e porquê
 
