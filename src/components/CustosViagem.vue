@@ -2,7 +2,7 @@
 import { computed, ref, reactive, nextTick } from 'vue'
 import { useJanela } from '../lib/useJanela.js'
 import { X, Plus, Pencil, Trash2, Ticket } from 'lucide-vue-next'
-import { CATEGORIAS, SITUACOES, MOEDAS, LANCAMENTOS_MAX, novoLancamento, liquido } from '../lib/lancamentos.js'
+import { CATEGORIAS, SITUACOES, MOEDAS, LANCAMENTOS_MAX, novoLancamento, liquido, rotulosDosDias, rotulosDasParadas } from '../lib/lancamentos.js'
 import { fmtUSD, fmtBRL, normalizarCambio } from '../lib/custos.js'
 import { lerDinheiro, escreverDinheiro } from '../lib/dinheiro.js'
 import { pareceSegredo, MSG_SEGREDO } from '../lib/reservas.js'
@@ -75,6 +75,9 @@ const formEl = ref(null), descricaoEl = ref(null), botaoNovo = ref(null)
 let gatilho = null // botão que abriu o formulário: o foco volta para ele ao fechar
 const previa = computed(() => { const v = lerDinheiro(rascunho.valor); return Number.isFinite(v) ? fmtMoeda(v, rascunho.moeda) : '' })
 const paradasDoDia = computed(() => plan.days.find(d => d.uid === rascunho.dia)?.stops || [])
+// dias com a mesma data e o mesmo local duas vezes no dia: rótulos distintos
+const rotulosDias = computed(() => rotulosDosDias(plan.days))
+const rotulosParadas = computed(() => rotulosDasParadas(paradasDoDia.value, nomeParada))
 
 let rascunhoAberto = '' // o rascunho como abriu: fechar sem mudar nada não pergunta
 async function abrirForm(l, ev) {
@@ -185,13 +188,13 @@ function trocarDia() { if (!paradasDoDia.value.some(s => s.uid === rascunho.para
         <label>Dia
           <select v-model="rascunho.dia" aria-label="Dia" @change="trocarDia">
             <option value="">Viagem inteira</option>
-            <option v-for="(d, i) in plan.days" :key="d.uid" :value="d.uid">{{ d.date || `Dia ${i + 1}` }}</option>
+            <option v-for="(d, i) in plan.days" :key="d.uid" :value="d.uid">{{ rotulosDias[i] }}</option>
           </select>
         </label>
         <label v-if="rascunho.dia && paradasDoDia.length" class="largo">Parada (opcional)
           <select v-model="rascunho.parada" aria-label="Parada">
             <option value="">—</option>
-            <option v-for="s in paradasDoDia" :key="s.uid" :value="s.uid">{{ nomeParada(s) }}</option>
+            <option v-for="(s, k) in paradasDoDia" :key="s.uid" :value="s.uid">{{ rotulosParadas[k] }}</option>
           </select>
         </label>
         <fieldset v-if="pessoas.length" class="custos-quem">

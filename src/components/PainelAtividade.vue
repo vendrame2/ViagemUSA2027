@@ -22,11 +22,14 @@ const atividade = computed(() => stop.value?.atividade)
 // atividade criada de um evento do período: o status e as datas dele (previsão nunca vira fato)
 const evento = computed(() => stop.value?.evento && (plan.eventos || []).find(e => e.uid === stop.value.evento))
 
-// título vazio volta ao rótulo do tipo
-function fecharTitulo() {
+// título: o campo apagado não grava vazio no plano (fica o anterior até sair do campo); ao sair, vazio volta
+// ao rótulo do tipo
+function digitarTitulo(e) { const a = atividade.value; if (a && e.target.value.trim()) a.titulo = e.target.value }
+function fecharTitulo(e) {
   const a = atividade.value
-  if (a && !a.titulo.trim()) a.titulo = TIPO[a.tipo].rotulo
-  else if (a) a.titulo = a.titulo.trim()
+  if (!a) return
+  a.titulo = e?.target && !e.target.value.trim() ? TIPO[a.tipo].rotulo : a.titulo.trim() || TIPO[a.tipo].rotulo
+  if (e?.target) e.target.value = a.titulo
 }
 // trocar o tipo renomeia só o título que ainda é o rótulo do tipo anterior; duração e onde ficam
 function trocarTipo(novo) {
@@ -105,7 +108,7 @@ function marcarNoMapa() {
     <button v-if="!embutida" class="x fechar" type="button" aria-label="Fechar" @click="fecharFicha"><X class="ic" /></button>
     <div class="pa-topo">
       <span class="pa-icone"><component :is="ICONE_ATIVIDADE[atividade.tipo]" class="ic" aria-hidden="true" /></span>
-      <input class="pa-titulo" v-model="atividade.titulo" :maxlength="TITULO_MAX" aria-label="Título" @blur="fecharTitulo">
+      <input class="pa-titulo" :value="atividade.titulo" :maxlength="TITULO_MAX" aria-label="Título" @input="digitarTitulo" @blur="fecharTitulo">
     </div>
     <p v-if="evento" class="evento-linha" :class="{ 'evento-previsao': evento.status === 'previsao', 'evento-cancelado': evento.status === 'cancelado' }">
       <span>Evento · {{ rotuloStatusEvento(evento.status) }} · {{ textoDatas(evento) }}<template v-if="evento.local"> · {{ evento.local }}</template></span>

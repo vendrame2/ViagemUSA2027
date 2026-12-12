@@ -174,7 +174,10 @@ export function alertasDaViagem(days, stats, byId, detalhes, hojeISO, grupo, eve
         `${nome(s)}: visita ${hhmm(st.inicios[k])}–${hhmm(st.fins[k])}; ${conf.dias.map(d => textoHorarios(sem, d)).join('; ')}.`, 'detalhes turísticos', s, k)
       if (jaAvaliado.has(s.id)) return
       jaAvaliado.add(s.id)
-      if (valor(r, 'reserva')?.tipo === 'obrigatoria' && !reservaDaParada(s)) add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', s, k)
+      // local repetido no dia: o alerta vale se alguma ocorrência está sem reserva (e aponta para ela),
+      // como a lista de reservas, que mostra cada ocorrência
+      const semReserva = valor(r, 'reserva')?.tipo === 'obrigatoria' && day.stops.find(x => x.id === s.id && !reservaDaParada(x))
+      if (semReserva) add('reserva', 'atencao', 'Atenção à reserva', `${nome(s)} exige reserva — confirme antes da viagem.`, 'detalhes turísticos', semReserva, day.stops.indexOf(semReserva))
       const rest = valor(r, 'restricoes')
       const avaliada = rest && textoRestricao(rest) ? avaliarRestricao(rest, grupo) : null
       if (avaliada) {

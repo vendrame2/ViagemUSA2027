@@ -50,7 +50,8 @@ const fixoPelaReserva = computed(() => Boolean(reservaAtiva(reserva.value) && re
 const DICA_RESERVA = { obrigatoria: 'exige reserva (detalhes turísticos)', recomendada: 'reserva recomendada (detalhes turísticos)' }
 const textoReserva = computed(() => reserva.value ? resumoReserva(reserva.value) : DICA_RESERVA[necessidadeDosDetalhes(stop.value)] || 'nenhuma')
 // horário fixo: vazio tira; só guarda HH:MM válido
-function definirFixo(v) {
+function definirFixo(v, incompleto = false) {
+  if (incompleto) return // hora apagada pela metade: o horário fica até a nova estar completa (o botão não pisca)
   if (!v) delete stop.value.fixo
   else if (fixoValido(v)) stop.value.fixo = v
 }
@@ -108,7 +109,7 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
     <div class="row">
       <span>Horário fixo</span>
       <span class="v">
-        <input type="time" class="fixo" :value="stop.fixo || ''" aria-label="Horário fixo" :disabled="fixoPelaReserva" :aria-describedby="fixoPelaReserva ? 'fixo-pela-reserva' : undefined" @change="definirFixo($event.target.value)">
+        <input type="time" class="fixo" :value="stop.fixo || ''" aria-label="Horário fixo" :disabled="fixoPelaReserva" :aria-describedby="fixoPelaReserva ? 'fixo-pela-reserva' : undefined" @change="definirFixo($event.target.value, $event.target.validity.badInput)">
         <small v-if="fixoPelaReserva" id="fixo-pela-reserva">pela reserva</small>
         <button v-if="stop.fixo && !fixoPelaReserva" type="button" class="tirar-fixo" aria-label="Tirar horário fixo" title="Tirar horário fixo" @click="definirFixo('')"><X class="ic" /></button>
       </span>

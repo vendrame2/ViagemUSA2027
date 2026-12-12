@@ -118,6 +118,7 @@ const incompletoDe = r => Boolean(r && (r.semGrupo || r.semPreco > 0 || r.parcia
 
 // totais; cada parte traz { usd, brlSemCambio, incompleto } (incompleto = a estimativa nela é "pelo menos")
 export function totaisDeCustos({ days, lancamentos, custosAuto, grupo, cambio }) {
+  const rotulos = rotulosDosDias(days)
   const lancs = lancamentos || []
   const inc = incompletoDe(custosAuto)
   const parte = (usd = 0, incompleto = false) => ({ usd, brlSemCambio: 0, incompleto })
@@ -129,7 +130,7 @@ export function totaisDeCustos({ days, lancamentos, custosAuto, grupo, cambio })
   cat.ingressos.estimado = custosAuto.usd > 0
   cat.ingressos.incompleto = inc
   const dias = new Map([[null, { uid: null, rotulo: 'Viagem inteira', ...parte() }],
-    ...days.map((d, i) => [d.uid, { uid: d.uid, rotulo: d.date || `Dia ${i + 1}`, ...parte(custosAuto.porDia?.[i]?.usd || 0, incompletoDe(custosAuto.porDia?.[i])) }])])
+    ...days.map((d, i) => [d.uid, { uid: d.uid, rotulo: rotulos[i], ...parte(custosAuto.porDia?.[i]?.usd || 0, incompletoDe(custosAuto.porDia?.[i])) }])])
   const pessoas = grupo?.pessoas || []
   // por pessoa: um local sem preço (ou uma faixa sem preço) deixa a estimativa de todos incompleta
   const porPessoa = pessoas.length
@@ -160,4 +161,22 @@ export function totaisDeCustos({ days, lancamentos, custosAuto, grupo, cambio })
     porDestino: [{ k: 'nyc', rotulo: 'Nova York', ...total }],
     naoEstimado: custosAuto.semPreco,
   }
+}
+
+// Rótulos distintos nos seletores e no "Por dia" (rodada 4): dias com a mesma data (cenário alternativo,
+// cópia do dia) levam o tema; se ainda empatam, a ordem. Paradas do mesmo local levam "1ª vez", "2ª vez".
+export function rotulosDosDias(days) {
+  const base = days.map((d, i) => d.date || `Dia ${i + 1}`)
+  const conta = l => l.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map())
+  const nBase = conta(base)
+  const comTema = base.map((b, i) => (nBase.get(b) > 1 ? `${b} · ${days[i].title || 'sem tema'}` : b))
+  const nTema = conta(comTema)
+  const vistos = new Map()
+  return comTema.map(r => { if (nTema.get(r) < 2) return r; const k = (vistos.get(r) || 0) + 1; vistos.set(r, k); return `${r} (${k})` })
+}
+export function rotulosDasParadas(stops, nomeDe) {
+  const nomes = stops.map(nomeDe)
+  const total = nomes.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map())
+  const vistos = new Map()
+  return nomes.map(n => { if (total.get(n) < 2) return n; const k = (vistos.get(n) || 0) + 1; vistos.set(n, k); return `${n} (${k}ª vez)` })
 }

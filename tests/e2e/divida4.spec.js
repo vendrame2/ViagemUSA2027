@@ -230,3 +230,55 @@ test.describe('acessibilidade e visual (PC)', () => {
     await expect(page.locator('.days .day.on .dh .r1 b')).toHaveText('17/05 seg')
   })
 })
+
+// ---------- atividades, eventos e lançamentos ----------
+test.describe('atividades, eventos e lançamentos (PC)', () => {
+  test.skip(({ isMobile }) => isMobile, 'coberto no PC')
+
+  test('horário fixo: apagar um pedaço da hora não tira o horário (nem o botão pisca)', async ({ page }) => {
+    const p = structuredClone(REFERENCIA)
+    p.days[1].stops[1].fixo = '10:30'
+    await abrirApp(page, { plano: p })
+    const ficha = await fichaDaParada(page, "St. Patrick's")
+    await ficha.getByLabel('Horário fixo', { exact: true }).click()
+    await page.keyboard.press('Backspace')
+    await expect(ficha.getByRole('button', { name: 'Tirar horário fixo' })).toBeVisible()
+    expect((await planoSalvo(page)).days[1].stops[1].fixo).toBe('10:30')
+  })
+
+  test('título da atividade apagado não fica vazio no plano; ao sair do campo volta ao tipo', async ({ page }) => {
+    await abrirApp(page)
+    await (await diaPc(page, 0)).getByRole('button', { name: 'Adicionar atividade' }).click()
+    await page.locator('.chip-tipo', { hasText: 'Almoço' }).first().click()
+    await (await diaPc(page, 0)).locator('.stop', { hasText: 'Almoço' }).locator('.t').click()
+    const titulo = page.locator('.painel-atividade').getByLabel('Título')
+    await titulo.fill('Almoço no deli')
+    await titulo.fill('')
+    const s = (await planoSalvo(page)).days[0].stops.at(-1)
+    expect(s.atividade.titulo).toBe('Almoço no deli')
+    await titulo.blur()
+    await expect(titulo).toHaveValue('Almoço')
+    expect((await planoSalvo(page)).days[0].stops.at(-1).atividade.titulo).toBe('Almoço')
+  })
+
+  test('evento novo: o campo Início vazio sugere a 1ª data da viagem ao ser tocado', async ({ page }) => {
+    await abrirApp(page)
+    await page.locator('header').getByRole('button', { name: 'Eventos' }).click()
+    await page.getByRole('button', { name: 'Adicionar evento' }).click()
+    const inicio = page.locator('.eventos-viagem').getByLabel('Início')
+    await expect(inicio).toHaveValue('')
+    await inicio.focus()
+    await expect(inicio).toHaveValue('2027-05-16')
+  })
+
+  test('incluir o mesmo evento de novo avisa que ele já estava no roteiro', async ({ page }) => {
+    const p = { ...structuredClone(REFERENCIA), eventos: [{ uid: 'e1', nome: 'Festival Fictício', inicio: '2027-05-17', status: 'previsao' }] }
+    await abrirApp(page, { plano: p })
+    await page.locator('header').getByRole('button', { name: 'Eventos' }).click()
+    const incluir = page.locator('.eventos-viagem').getByRole('button', { name: 'Incluir no dia: Festival Fictício' })
+    await incluir.click()
+    await expect(page.locator('.toast')).not.toContainText('já estava')
+    await incluir.click()
+    await expect(page.locator('.toast')).toContainText('já estava em 17/05 seg')
+  })
+})

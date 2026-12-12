@@ -42,6 +42,11 @@ const erro = ref('')
 const nomeEl = ref(null), formEl = ref(null), botaoNovo = ref(null)
 let gatilho = null
 const CAMPOS = ['nome', 'inicio', 'fim', 'horario', 'horarioFim', 'local', 'descricao', 'preco', 'link', 'reserva', 'mobilidade', 'lotacao', 'verificadoEm', 'fonte']
+// Início vazio: ao tocar, sugere a 1ª data da viagem (o calendário abre em maio de 2027, não no mês atual)
+function sugerirInicio() {
+  const iso = plan.days.map(d => dataISODoDia(d.date)).find(Boolean)
+  if (!rascunho.inicio && iso) rascunho.inicio = iso
+}
 async function abrirForm(ev, e) {
   gatilho = e?.currentTarget || null
   const base = ev ? JSON.parse(JSON.stringify(ev)) : novoEvento()
@@ -109,7 +114,7 @@ function tirar(ev) {
         <label>Status
           <select v-model="rascunho.status" aria-label="Status"><option v-for="s in STATUS_EVENTO" :key="s.k" :value="s.k">{{ s.rotulo }}</option></select>
         </label>
-        <label>Início <input v-model="rascunho.inicio" type="date" aria-label="Início"></label>
+        <label>Início <input v-model="rascunho.inicio" type="date" aria-label="Início" @focus="sugerirInicio"></label>
         <label>Fim <input v-model="rascunho.fim" type="date" aria-label="Fim"></label>
         <label>Horário <input v-model="rascunho.horario" type="time" aria-label="Horário"></label>
         <label>Horário de fim <input v-model="rascunho.horarioFim" type="time" aria-label="Horário de fim"></label>

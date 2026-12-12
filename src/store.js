@@ -384,12 +384,13 @@ export function incluirEvento(eventoUid, dayIdx) {
   const ev = (plan.eventos || []).find(e => e.uid === eventoUid)
   const dia = plan.days[dayIdx]
   if (!ev || !dia) return
+  const jaEstava = noRoteiro(eventoUid) // incluir de novo é permitido (dois dias de festival), mas avisado
   const k = posicaoPorHorario(dia, stats.value[dayIdx], ev.horario)
   const s = atividadeDoEvento(ev)
   dia.stops.splice(k, 0, s)
   ui.active = dayIdx
   const ativoAntes = ui.active
-  notify(`${ev.nome} → ${dia.date}${ev.horario ? ` (${ev.horario}, na ordem do dia)` : ' (no fim do dia)'}`, { rotulo: 'Desfazer', fn: () => {
+  notify(`${ev.nome} → ${dia.date}${ev.horario ? ` (${ev.horario}, na ordem do dia)` : ' (no fim do dia)'}${jaEstava.length ? ` · já estava em ${jaEstava.join(', ')}` : ''}`, { rotulo: 'Desfazer', fn: () => {
     const p = localizarParada(s.uid)
     if (p) plan.days[p.dayIdx].stops.splice(p.stopIdx, 1)
     ui.active = ativoAntes

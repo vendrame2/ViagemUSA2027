@@ -230,3 +230,16 @@ test('restrição: plural de idade (1 ano, menos de 1 ano)', () => {
   expect(um.motivo).toContain('Pessoa 1 (1 ano)')
   expect(um.motivo).toContain('Pessoa 2 (menos de 1 ano)')
 })
+
+// ---------- rodada 4 ----------
+test('local que exige reserva repetido no dia: o alerta vale se alguma ocorrência está sem reserva (aponta para ela)', () => {
+  const a = loc('NYC-01-11', 60, { reserva: { status: 'confirmada' } })
+  const b = loc('NYC-01-11', 61)
+  const d = dia([a, loc('NYC-01-04'), b])
+  const det = { 'NYC-01-11': { reserva: env({ tipo: 'obrigatoria' }) } }
+  const r = rodar([d], det)[0].filter(x => x.regra === 'reserva')
+  expect(r).toHaveLength(1)
+  expect(r[0].stopUid).toBe(b.uid)
+  const ambas = dia([loc('NYC-01-11', 60, { reserva: { status: 'confirmada' } }), loc('NYC-01-04'), loc('NYC-01-11', 61, { reserva: { status: 'confirmada' } })])
+  expect(rodar([ambas], det)[0].filter(x => x.regra === 'reserva')).toHaveLength(0)
+})

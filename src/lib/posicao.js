@@ -16,16 +16,17 @@ const LINKS = [
   new RegExp(`@${N},${N}`),
 ]
 // "40.7484, -73.9857", "40.7484 -73.9857" ou "40.7484° N, 73.9857° W" (º do teclado brasileiro também)
-const COORDENADAS = new RegExp(`^${N}\\s*[°º]?\\s*([NS])?\\s*(?:,\\s*|\\s+)${N}\\s*[°º]?\\s*([EW])?$`, 'i')
+const COORDENADAS = new RegExp(`^${N}\\s*[°º]?\\s*([NS])?\\s*(?:,\\s*|\\s+)${N}\\s*[°º]?\\s*([EWO])?$`, 'i') // O = oeste
 // Graus, minutos e segundos, como o Google Maps mostra: 40°44'54.4"N 73°59'08.5"W (ou graus e minutos
 // decimais: 40°44.906'N). Aceita º, as aspas "inteligentes" do iPhone (’ ”) e os símbolos ′ ″.
 const MIN = "['’′]", SEG = `(?:["”″]|${MIN}{2})`
-const GMS = `(\\d{1,3})\\s*[°º]\\s*(\\d{1,2}(?:\\.\\d+)?)\\s*${MIN}\\s*(?:(\\d{1,2}(?:\\.\\d+)?)\\s*${SEG})?\\s*`
-const COORDENADAS_GMS = new RegExp(`^${GMS}([NS])\\s*,?\\s*${GMS}([EW])$`, 'i')
+// decimais com ponto ou vírgula (54,4" no teclado brasileiro)
+const GMS = `(\\d{1,3})\\s*[°º]\\s*(\\d{1,2}(?:[.,]\\d+)?)\\s*${MIN}\\s*(?:(\\d{1,2}(?:[.,]\\d+)?)\\s*${SEG})?\\s*`
+const COORDENADAS_GMS = new RegExp(`^${GMS}([NS])\\s*,?\\s*${GMS}([EWO])$`, 'i')
 function grausDe(g, m, s, hemisferio) {
-  const min = Number(m), seg = s === undefined ? 0 : Number(s)
+  const min = Number(String(m).replace(',', '.')), seg = s === undefined ? 0 : Number(String(s).replace(',', '.'))
   if (min >= 60 || seg >= 60 || (s !== undefined && !Number.isInteger(min))) return NaN
-  return (Number(g) + min / 60 + seg / 3600) * (/[sw]/i.test(hemisferio) ? -1 : 1)
+  return (Number(g) + min / 60 + seg / 3600) * (/[swo]/i.test(hemisferio) ? -1 : 1)
 }
 const LINK_CURTO = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\//i
 const QUALQUER_LINK = /https?:\/\/\S+/g
@@ -75,7 +76,7 @@ export function lerTexto(texto) {
   if (c) {
     // com a letra do hemisfério, o sinal vem só dela (S e W negativos)
     const lat = c[2] ? Math.abs(Number(c[1])) * (/s/i.test(c[2]) ? -1 : 1) : Number(c[1])
-    const lng = c[4] ? Math.abs(Number(c[3])) * (/w/i.test(c[4]) ? -1 : 1) : Number(c[3])
+    const lng = c[4] ? Math.abs(Number(c[3])) * (/[wo]/i.test(c[4]) ? -1 : 1) : Number(c[3])
     const r = comPos(par(lat, lng))
     if (r) return r
   }

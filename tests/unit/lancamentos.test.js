@@ -136,3 +136,13 @@ test('estimativa incompleta marcada por dia, por pessoa, na situação e no tota
   expect(t.porCategoria.find(c => c.k === 'hospedagem').incompleto).toBe(false)
   expect(totais([L()]).incompleto).toBe(false)
 })
+
+// ---------- rodada 4 ----------
+import { rotulosDosDias, rotulosDasParadas } from '../../src/lib/lancamentos.js'
+test('dias com a mesma data (cópia) e paradas do mesmo local ganham rótulos distintos', () => {
+  const dias = [{ date: '17/05 seg', title: 'Museus' }, { date: '18/05 ter', title: 'Parques' }, { date: '17/05 seg', title: 'Museus (cópia)' }, { date: '', title: '' }]
+  expect(rotulosDosDias(dias)).toEqual(['17/05 seg · Museus', '18/05 ter', '17/05 seg · Museus (cópia)', 'Dia 4'])
+  expect(rotulosDosDias([{ date: '17/05 seg', title: 'X' }, { date: '17/05 seg', title: 'X' }])).toEqual(['17/05 seg · X (1)', '17/05 seg · X (2)'])
+  const nome = s => s.n
+  expect(rotulosDasParadas([{ n: 'Central Park' }, { n: 'MoMA' }, { n: 'Central Park' }], nome)).toEqual(['Central Park (1ª vez)', 'MoMA', 'Central Park (2ª vez)'])
+})

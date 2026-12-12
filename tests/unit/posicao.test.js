@@ -109,3 +109,11 @@ test('texto sem link do Google não sugere nome; 1ª linha que é coordenada tam
 test('1ª linha só com coordenadas não vira nome', () => {
   expect(lerTexto('40.7, -73.9\n205 E Houston St\nhttps://maps.app.goo.gl/AbCdEf')).not.toHaveProperty('nome')
 })
+test('graus/minutos/segundos com vírgula decimal e "O" de oeste', () => {
+  const r = lerTexto(`40°44'54,4"N 73°59'08,5"O`)
+  expect(r.tipo).toBe('pos')
+  expect(r.pos.lat).toBeCloseTo(40.748444, 5)
+  expect(r.pos.lng).toBeCloseTo(-73.985694, 5)
+  const d = lerTexto('40.7484° N, 73.9857° O')
+  expect(d.pos.lng).toBeCloseTo(-73.9857, 4)
+})
