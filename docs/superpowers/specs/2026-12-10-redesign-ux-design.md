@@ -92,7 +92,7 @@ O dono escolheu a **A**.
   - Na ficha, as marcas aparecem com ícone **e** nome ("Prioridade", "Criança", "Descanso", "Bom com chuva", "Novo", "2014").
 - **Paleta:** tinta `#111827`, cinzas `#6b7280` / `#9ca3af` / `#e5e7eb` / `#f3f4f6` e destaque `#2563eb`.
   - As cores dos dias continuam como acento. A lista atual de 10 cores pode ser ajustada para contraste AA sobre branco.
-  - O nível de esforço do dia vira uma etiqueta: "leve" verde suave, "moderado" âmbar suave, "pesado p/ os avós" vermelho suave.
+  - O nível de esforço do dia vira uma etiqueta: "leve" verde suave, "moderado" âmbar suave, "pesado" vermelho suave.
 - **Tipografia:** fonte do sistema.
   - Celular: corpo 15 px, títulos 17 a 18 px, meta-informação mínima 12 px.
   - Campos de formulário com 16 px no celular, para o iOS não dar zoom.

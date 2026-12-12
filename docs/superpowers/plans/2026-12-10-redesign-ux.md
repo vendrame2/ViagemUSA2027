@@ -48,7 +48,7 @@
   |---|---|---|
   | leve | `#dcfce7` | `#166534` |
   | moderado | `#fef3c7` | `#92400e` |
-  | pesado p/ os avós | `#fee2e2` | `#991b1b` |
+  | pesado | `#fee2e2` | `#991b1b` |
 
 - Filtro do fundo neutro: `grayscale(1) contrast(.9) brightness(1.07)`.
 - Folha deslizante: alturas `recolhida` 120 px, `meio` 50% e `cheia` até logo abaixo do seletor de dia. Arrastar para reordenar começa com `delay: 200` e `delayOnTouchOnly: true`.

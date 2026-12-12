@@ -29,7 +29,7 @@ test('Feito na simulação fica fora das marcações reais', async ({ page }) =>
   expect(Object.keys(JSON.parse(chaves.sim))).toHaveLength(2)
 })
 
-// 2 — legibilidade e alvos de toque no celular (avós)
+// 2 — legibilidade e alvos de toque no celular (público com mobilidade ou visão reduzida)
 test.describe('celular: legibilidade', () => {
   test.skip(({ isMobile }) => !isMobile, 'só celular')
 
