@@ -8,10 +8,10 @@ import { destinoDoDia } from './destinos.js'
 import { prioridadeValida } from './prioridade.js'
 import { normalizarPlanoB, normalizarDurPlanoB } from './planoB.js'
 import { normalizarLimites } from './calculos.js'
-import { normalizarGrupo } from './grupo.js'
-import { normalizarLancamentos, refsDoPlano } from './lancamentos.js'
+import { normalizarGrupo, PESSOAS_MAX } from './grupo.js'
+import { normalizarLancamentos, refsDoPlano, LANCAMENTOS_MAX } from './lancamentos.js'
 import { normalizarReserva, reservaAtiva, reservaDaParada } from './reservas.js'
-import { normalizarEventos } from './eventos.js'
+import { normalizarEventos, EVENTOS_MAX } from './eventos.js'
 import { migrarPlano } from './versao.js'
 import { MODES } from './constantes.js'
 
@@ -116,6 +116,9 @@ export function normalizarPlano(p, byId, A = null) {
   bloco(p.eventos, Array.isArray(p.eventos), 'eventos')
   bloco(p.lancamentos, Array.isArray(p.lancamentos), 'lançamentos')
   bloco(p.alertasDispensados, Array.isArray(p.alertasDispensados), 'alertas dispensados')
+  bloco(p.fotosOcultas, ehObjeto(p.fotosOcultas), 'fotos escondidas')
+  // entradas a mais que o limite: contadas à parte (o aviso diz o limite, não "inválidas")
+  const caidas = (total, ficaram, max) => { const c = total - ficaram; const acima = Math.min(c, Math.max(0, total - max)); return [c - acima, acima] }
 
   const grupo = normalizarGrupo(p.grupo)
   const pessoas = new Set((grupo?.pessoas || []).map(x => x.uid))
@@ -158,6 +161,7 @@ export function normalizarPlano(p, byId, A = null) {
   if (A) {
     A.capas += qtd(p.covers) - Object.keys(covers).length
     A.curadoria += qtd(p.curadoria) - Object.keys(plano.curadoria).length
+    A.fotosOcultas += qtd(p.fotosOcultas) - Object.keys(fotosOcultas).length
     for (const [id, e] of Object.entries(plano.curadoria)) if (perdeuCampos(p.curadoria[id], e)) A.internos.avaliacao++
   }
   // limites do esforço da família: só válidos (senão valem os padrões)
@@ -167,7 +171,9 @@ export function normalizarPlano(p, byId, A = null) {
   else delete plano.limitesEsforco
   // perfil do grupo (dado pessoal: só no aparelho e no plano exportado)
   if (A && Array.isArray(p.grupo?.pessoas)) {
-    A.grupo += p.grupo.pessoas.length - (grupo?.pessoas.length || 0)
+    const [inval, acima] = caidas(p.grupo.pessoas.length, grupo?.pessoas.length || 0, PESSOAS_MAX)
+    A.grupo += inval
+    A.grupoAcima += acima
     A.internos.pessoa += contarPerdas(p.grupo.pessoas, grupo?.pessoas)
   }
   if (grupo) plano.grupo = grupo
@@ -179,7 +185,9 @@ export function normalizarPlano(p, byId, A = null) {
   else delete plano.cambio
   // eventos do período (datas confirmadas ou previstas)
   if (A && Array.isArray(p.eventos)) {
-    A.eventos += p.eventos.length - (eventos?.length || 0)
+    const [inval, acima] = caidas(p.eventos.length, eventos?.length || 0, EVENTOS_MAX)
+    A.eventos += inval
+    A.eventosAcima += acima
     A.internos.evento += contarPerdas(p.eventos, eventos)
   }
   if (eventos) plano.eventos = eventos
@@ -187,7 +195,9 @@ export function normalizarPlano(p, byId, A = null) {
   // lançamentos de custos: referências a dia, parada e pessoa conferidas com o próprio plano
   const lancamentos = normalizarLancamentos(p.lancamentos, refsDoPlano(days, grupo))
   if (A && Array.isArray(p.lancamentos)) {
-    A.lancamentos += p.lancamentos.length - (lancamentos?.length || 0)
+    const [inval, acima] = caidas(p.lancamentos.length, lancamentos?.length || 0, LANCAMENTOS_MAX)
+    A.lancamentos += inval
+    A.lancamentosAcima += acima
     A.internos.lancamento += contarPerdas(p.lancamentos, lancamentos)
   }
   if (lancamentos) plano.lancamentos = lancamentos
@@ -221,7 +231,7 @@ export function prepararPlano(p, byId, A = null, opcoes) {
 
 // Coletor de avisos da leitura de um plano: conta o que foi ignorado (mensagens em validacao.js)
 export const novosAvisos = () => ({ completados: { dias: 0, paradas: 0 }, versao: false, dias: 0, desconhecidos: [], atividades: 0, paradas: 0, campos: {}, posicoes: 0, uids: 0, uidsInvalidos: 0,
-  capas: 0, curadoria: 0, limites: false, grupo: 0, cambio: false, eventos: 0, lancamentos: 0, lancamentosSoltos: 0, blocos: [],
+  capas: 0, curadoria: 0, fotosOcultas: 0, limites: false, grupo: 0, grupoAcima: 0, cambio: false, eventos: 0, eventosAcima: 0, lancamentos: 0, lancamentosAcima: 0, lancamentosSoltos: 0, blocos: [],
   internos: { reserva: 0, atividade: 0, evento: 0, lancamento: 0, pessoa: 0, avaliacao: 0 } })
 
 // Plano guardado neste aparelho, ao abrir o app: perdas = algo foi ignorado na leitura (ex.: data
@@ -271,6 +281,12 @@ export function prepararSalvo(salvo, byId) {
 }
 
 // true se o plano ainda é a proposta inicial, sem nenhuma edição (uids e datas de exportação não contam)
+// algo feito pela pessoa além dos dias (avaliações, grupo, lançamentos, eventos): importar substituiria
+export function temDadosProprios(p) {
+  const n = v => (Array.isArray(v) ? v.length : 0)
+  return Object.keys(ehObj(p?.curadoria) ? p.curadoria : {}).length > 0 || n(p?.grupo?.pessoas) > 0 || n(p?.lancamentos) > 0 || n(p?.eventos) > 0
+}
+
 export function ehProposta(plano, proposta) {
   const essencia = p => JSON.stringify((p.days || []).map(d => [d.date, d.title, d.start, d.back, d.note, d.folga || 0,
     (d.stops || []).map(s => [s.id ?? '', s.atividade ? [s.atividade.tipo, s.atividade.titulo, s.atividade.onde] : '',

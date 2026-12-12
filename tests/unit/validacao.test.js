@@ -210,3 +210,21 @@ test('exportar e reimportar preserva campos extras no topo, nos dias e nas parad
   expect(normalizarPlano(r.plano, byId)).toEqual(r.plano)
   expect(validar(r.plano), JSON.stringify(validar.errors)).toBe(true)
 })
+
+// ---------- rodada 4 ----------
+test('acima dos limites o aviso diz o limite (não "inválidos"); fotos escondidas malformadas são avisadas', () => {
+  const p = structuredClone(referencia)
+  p.grupo = { pessoas: Array.from({ length: 25 }, (_, i) => ({ uid: 'p' + i, faixa: 'adulto' })) }
+  p.eventos = Array.from({ length: 103 }, (_, i) => ({ uid: 'e' + i, nome: 'Festival ' + i, inicio: '2027-05-16', fim: '2027-05-18', status: 'previsao' }))
+  p.lancamentos = Array.from({ length: 302 }, (_, i) => ({ uid: 'l' + i, categoria: 'hospedagem', descricao: 'Hotel', valor: 10, moeda: 'USD', situacao: 'pago' }))
+  p.fotosOcultas = { 'NYC-01-01': 'nao-e-lista', 'NYC-99-99': ['a.jpg'], 'NYC-01-02': ['b.jpg'] }
+  const a = novosAvisos()
+  const n = normalizarPlano(p, byId, a)
+  expect(n.fotosOcultas).toEqual({ 'NYC-01-02': ['b.jpg'] })
+  const m = mensagensDeAvisos(a).join(' | ')
+  expect(m).toContain('5 pessoas do grupo ignoradas (acima do limite de 20)')
+  expect(m).toContain('3 eventos ignorados (acima do limite de 100)')
+  expect(m).toContain('2 lançamentos de custos ignorados (acima do limite de 300)')
+  expect(m).toContain('2 locais com fotos escondidas ignorados')
+  expect(m).not.toContain('faixa inválida')
+})

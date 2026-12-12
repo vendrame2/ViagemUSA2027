@@ -28,7 +28,7 @@ const diferencas = computed(() => {
   if (!c || c.erro || !lido.value?.plano) return null
   // sem as referências que o app deixa penduradas para o Desfazer (o arquivo exportado não as leva)
   const d = diferencasPlanos(soltarReferencias(plan), lido.value.plano, byId, { inicial: c.inicial })
-  const SECOES = [['dias', 'Dias'], ['paradas', 'Paradas'], ...(modo.value === 'roteiro' ? [] : [['avaliacoes', 'Avaliações']])]
+  const SECOES = [['dias', 'Dias'], ['paradas', 'Paradas'], ...(modo.value === 'roteiro' ? [] : [['avaliacoes', 'Avaliações'], ['outros', 'Outros']])]
   const secoes = SECOES.map(([k, rotulo]) => {
     const ls = [...d[k].filter(l => l.perda), ...d[k].filter(l => !l.perda)]
     return { k, rotulo, total: ls.length, linhas: ls.slice(0, LIMITE_LINHAS), resto: Math.max(0, ls.length - LIMITE_LINHAS), temPerda: ls.some(l => l.perda) }

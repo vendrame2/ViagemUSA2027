@@ -19,18 +19,19 @@ test('compararPlanos marca perda de paradas, avaliações e notas', () => {
 })
 test('salvarVersao põe a nova primeiro e guarda no máximo 10', () => {
   const s = memoria()
-  for (let i = 0; i < 12; i++) expect(salvarVersao(s, { em: 'e' + i, motivo: 'm', plano: plano() })).toBe(true)
+  for (let i = 0; i < 12; i++) expect(salvarVersao(s, { em: 'e' + i, motivo: 'm', plano: { ...plano(), exported: 'x' + i } })).toBe(true)
   const l = lerVersoes(s)
   expect(VERSOES_MAX).toBe(10)
   expect(l).toHaveLength(10)
   expect(l[0].em).toBe('e11')
 })
 test('salvarVersao descarta as mais antigas quando falta espaço e devolve false se nem a nova cabe', () => {
-  const tamanhoUma = JSON.stringify([{ em: 'e0', motivo: 'm', plano: plano() }]).length
+  const pv = i => ({ ...plano(), exported: 'x' + i }) // cópias diferentes, do mesmo tamanho (idênticas seguidas não são guardadas)
+  const tamanhoUma = JSON.stringify([{ em: 'e0', motivo: 'm', plano: pv(0) }]).length
   const s = memoria(tamanhoUma * 2 + 5)
-  salvarVersao(s, { em: 'e0', motivo: 'm', plano: plano() })
-  salvarVersao(s, { em: 'e1', motivo: 'm', plano: plano() })
-  expect(salvarVersao(s, { em: 'e2', motivo: 'm', plano: plano() })).toBe(true)
+  salvarVersao(s, { em: 'e0', motivo: 'm', plano: pv(0) })
+  salvarVersao(s, { em: 'e1', motivo: 'm', plano: pv(1) })
+  expect(salvarVersao(s, { em: 'e2', motivo: 'm', plano: pv(2) })).toBe(true)
   expect(lerVersoes(s).map(v => v.em)).toEqual(['e2', 'e1'])
   const antes = s.getItem(CHAVE_VERSOES)
   expect(salvarVersao(s, { em: 'grande', motivo: 'm', plano: plano(500) })).toBe(false)
@@ -65,4 +66,14 @@ test('importar arquivo sem os lançamentos marca a perda', () => {
   const lanc = { uid: 'l', categoria: 'outros', descricao: '', valor: 1, moeda: 'USD', situacao: 'pago' }
   const linha = compararPlanos({ ...plano(1), lancamentos: [lanc, { ...lanc, uid: 'm' }] }, plano(1)).find(l => l.campo === 'lancamentos')
   expect(linha).toMatchObject({ rotulo: 'Lançamentos de custos', atual: 2, arquivo: 0, perde: true })
+})
+
+test('salvarVersao não guarda uma cópia idêntica à mais recente (rodada 4)', () => {
+  const s = memoria()
+  expect(salvarVersao(s, { em: 'e1', motivo: 'antes de importar', plano: plano() })).toBe(true)
+  expect(salvarVersao(s, { em: 'e2', motivo: 'antes de importar', plano: plano() })).toBe(true)
+  expect(lerVersoes(s).map(v => v.em)).toEqual(['e1'])
+  expect(salvarVersao(s, { em: 'e3', motivo: 'm', plano: { ...plano(), exported: 'outro' } })).toBe(true)
+  expect(salvarVersao(s, { em: 'e4', motivo: 'm', plano: plano() })).toBe(true) // igual a uma mais antiga, não à mais recente
+  expect(lerVersoes(s).map(v => v.em)).toEqual(['e4', 'e3', 'e1'])
 })

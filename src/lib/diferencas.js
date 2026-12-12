@@ -182,7 +182,12 @@ export function diferencasPlanos(atual, arquivo, byId, { inicial = false } = {})
 
   const r = {}
   for (const k of ['dias', 'paradas', 'avaliacoes']) r[k] = [...sai[k], ...muda[k], ...entra[k]]
-  const todas = [...r.dias, ...r.paradas, ...r.avaliacoes].filter(l => l.perda)
+  // do plano inteiro: limites do esforço (sem eles no arquivo, voltam os padrões: perda)
+  const lim = p => (ehObj(p?.limitesEsforco) ? p.limitesEsforco : null)
+  const limA = lim(atual), limB = lim(arquivo)
+  const txtLim = l => (l ? `leve até ${l.leve}, moderado até ${l.moderado}` : 'os padrões')
+  r.outros = JSON.stringify(limA) === JSON.stringify(limB) ? [] : [linha(`Limites do esforço: ${txtLim(limA)} → ${txtLim(limB)}`, limA && !limB, 'detalhe')]
+  const todas = [...r.dias, ...r.paradas, ...r.avaliacoes, ...r.outros].filter(l => l.perda)
   r.perdas = { dias: 0, paradas: 0, avaliacoes: 0, reservas: 0, notas: 0, detalhes: 0 }
   const CHAVE = { dia: 'dias', parada: 'paradas', avaliacao: 'avaliacoes', reserva: 'reservas', nota: 'notas', detalhe: 'detalhes' }
   for (const tipo of [...todas.map(l => l.tipo), ...extras]) r.perdas[CHAVE[tipo]]++

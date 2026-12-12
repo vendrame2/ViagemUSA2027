@@ -47,7 +47,10 @@ export function lerVersoes(storage) {
 
 // Nova cópia primeiro; sem espaço, descarta as mais antigas (nunca a nova). false = nem a nova coube.
 export function salvarVersao(storage, versao, max = VERSOES_MAX) {
-  const lista = [versao, ...lerVersoes(storage)].slice(0, max)
+  const anteriores = lerVersoes(storage)
+  // igual à cópia mais recente: não guarda de novo (importar o mesmo arquivo duas vezes não gasta cópias)
+  if (anteriores[0] && JSON.stringify(anteriores[0].plano) === JSON.stringify(versao.plano)) return true
+  const lista = [versao, ...anteriores].slice(0, max)
   while (lista.length) {
     try {
       storage.setItem(CHAVE_VERSOES, JSON.stringify(lista))

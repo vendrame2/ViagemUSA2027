@@ -226,3 +226,15 @@ test('lançamentos de custos normalizados com as referências do plano', () => {
   expect(p.lancamentos).toEqual([{ uid: 'l1', categoria: 'hospedagem', descricao: 'Hotel', valor: 900, moeda: 'USD', situacao: 'pago', dia: 'd1', participantes: ['p1'] }])
   expect('lancamentos' in normalizarPlano({ days: [], lancamentos: [{}] }, byId)).toBe(false)
 })
+
+// ---------- rodada 4 ----------
+import { temDadosProprios } from '../../src/lib/plano.js'
+test('temDadosProprios: avaliações, grupo, lançamentos ou eventos contam (o aviso de importar não aparece)', () => {
+  expect(temDadosProprios({ days: [], curadoria: {} })).toBe(false)
+  expect(temDadosProprios({ days: [] })).toBe(false)
+  expect(temDadosProprios({ days: [], curadoria: { 'NYC-01-01': { c: 'quero' } } })).toBe(true)
+  expect(temDadosProprios({ days: [], grupo: { pessoas: [{ uid: 'p', faixa: 'adulto' }] } })).toBe(true)
+  expect(temDadosProprios({ days: [], lancamentos: [{ uid: 'l' }] })).toBe(true)
+  expect(temDadosProprios({ days: [], eventos: [{ uid: 'e' }] })).toBe(true)
+  expect(temDadosProprios({ days: [], grupo: { pessoas: [] }, lancamentos: [], eventos: [] })).toBe(false)
+})

@@ -170,3 +170,15 @@ test('tema do dia e título da atividade esvaziados são perda', () => {
   expect(r.dias[0]).toMatchObject({ texto: "17/05: tema 'Midtown' → —", perda: true })
   expect(r.paradas[0]).toMatchObject({ perda: true })
 })
+
+// ---------- rodada 4 ----------
+test('limites do esforço: a mudança aparece em "outros", e voltar ao padrão é perda', () => {
+  const a = { ...base(), limitesEsforco: { leve: 4, moderado: 8 } }
+  const b = base()
+  const r = diferencasPlanos(a, b, byId)
+  expect(r.outros.map(l => l.texto)).toEqual(['Limites do esforço: leve até 4, moderado até 8 → os padrões'])
+  expect(r.outros[0].perda).toBe(true)
+  expect(r.perdas.detalhes).toBe(1)
+  expect(diferencasPlanos(b, a, byId).outros[0]).toMatchObject({ texto: 'Limites do esforço: os padrões → leve até 4, moderado até 8', perda: false })
+  expect(diferencasPlanos(a, structuredClone(a), byId).outros).toEqual([])
+})

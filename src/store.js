@@ -2,7 +2,7 @@
 import { reactive, computed, watch, ref, nextTick } from 'vue'
 import catalog from './data/locais.json'
 import { proposal, makeStop, makeDay } from './data/proposta.js'
-import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia, paraExportar } from './lib/plano.js'
+import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia, paraExportar, temDadosProprios } from './lib/plano.js'
 import { ErroPlano, versaoMaisNova } from './lib/versao.js'
 import { COLORS, MODES } from './lib/constantes.js'
 import { dayStats, hhmm, caminhadaDoDia, trechosReais } from './lib/calculos.js'
@@ -814,7 +814,8 @@ watch(() => plan.days[diaHojeIdx.value]?.uid, u => { if (u) ui.active = diaHojeI
 const AVISO_KEY = 'nyc2027-aviso-importar-v1'
 const instalado = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
 export const avisoImportar = reactive({ dispensado: (() => { try { return localStorage.getItem(AVISO_KEY) === '1' } catch { return false } })() })
-export const mostrarAvisoImportar = computed(() => instalado && !avisoImportar.dispensado && ehProposta(plan, proposal()))
+// só quando nada foi feito aqui: com avaliações, grupo, lançamentos ou eventos, importar substituiria isso
+export const mostrarAvisoImportar = computed(() => instalado && !avisoImportar.dispensado && ehProposta(plan, proposal()) && !temDadosProprios(plan))
 export function dispensarAvisoImportar() {
   avisoImportar.dispensado = true
   try { localStorage.setItem(AVISO_KEY, '1') } catch { /* opcional */ }

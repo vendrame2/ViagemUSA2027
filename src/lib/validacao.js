@@ -2,7 +2,9 @@
 // compreensíveis. Nada é descartado em silêncio: o normalizador conta o que ignora (avisos), e a tela
 // de importação mostra antes de importar.
 import { normalizarPlano, novosAvisos, soltarReferencias } from './plano.js'
-import { soltosAoTrocar } from './lancamentos.js'
+import { soltosAoTrocar, LANCAMENTOS_MAX } from './lancamentos.js'
+import { PESSOAS_MAX } from './grupo.js'
+import { EVENTOS_MAX } from './eventos.js'
 import { migrarPlano, ErroPlano, versaoMaisNova } from './versao.js'
 
 export const MSG_INESPERADO = 'Não foi possível ler este plano (formato inesperado).'
@@ -39,13 +41,17 @@ export function mensagensDeAvisos(a) {
   if (a.uids) m.push(`${pl(a.uids, 'identificador repetido refeito', 'identificadores repetidos refeitos')} (marcações de "Feito" podem se perder)`)
   if (a.uidsInvalidos) m.push(`${pl(a.uidsInvalidos, 'identificador inválido refeito', 'identificadores inválidos refeitos')} (marcações de "Feito" podem se perder)`)
   if (a.capas) m.push(pl(a.capas, 'capa ignorada', 'capas ignoradas'))
+  if (a.fotosOcultas) m.push(`${pl(a.fotosOcultas, 'local com fotos escondidas ignorado', 'locais com fotos escondidas ignorados')} (local desconhecido ou lista inválida)`)
   if (a.curadoria) m.push(`${pl(a.curadoria, 'avaliação da curadoria ignorada', 'avaliações da curadoria ignoradas')} (local desconhecido ou valor inválido)`)
   if (a.limites) m.push('Limites do esforço inválidos ignorados (valem os padrões)')
   if (a.grupo) m.push(`${pl(a.grupo, 'pessoa do grupo ignorada', 'pessoas do grupo ignoradas')} (faixa inválida)`)
+  if (a.grupoAcima) m.push(`${pl(a.grupoAcima, 'pessoa do grupo ignorada', 'pessoas do grupo ignoradas')} (acima do limite de ${PESSOAS_MAX})`)
   if (a.cambio) m.push('Câmbio inválido ignorado')
   if (a.eventos) m.push(`${pl(a.eventos, 'evento ignorado', 'eventos ignorados')} (${a.eventos === 1 ? 'inválido' : 'inválidos'})`)
+  if (a.eventosAcima) m.push(`${pl(a.eventosAcima, 'evento ignorado', 'eventos ignorados')} (acima do limite de ${EVENTOS_MAX})`)
   if (a.lancamentosSoltos) m.push(`${pl(a.lancamentosSoltos, 'lançamento de custo perde', 'lançamentos de custo perdem')} a ligação com a parada ou o dia que sai do roteiro`)
   if (a.lancamentos) m.push(`${pl(a.lancamentos, 'lançamento de custos ignorado', 'lançamentos de custos ignorados')} (${a.lancamentos === 1 ? 'inválido' : 'inválidos'})`)
+  if (a.lancamentosAcima) m.push(`${pl(a.lancamentosAcima, 'lançamento de custos ignorado', 'lançamentos de custos ignorados')} (acima do limite de ${LANCAMENTOS_MAX})`)
   return m
 }
 

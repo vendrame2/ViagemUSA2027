@@ -93,3 +93,37 @@ test.describe('Agora e plano B (PC)', () => {
     })).toBe(true)
   })
 })
+
+// ---------- curadoria: nota ----------
+test.describe('nota da avaliação (PC)', () => {
+  test.skip(({ isMobile }) => isMobile, 'coberto no PC')
+  const abrirTimes = async page => {
+    await page.locator('.item-local', { hasText: 'Times Square' }).locator('.il-nome, .nome, b').first().click()
+    return page.locator('.ficha .avaliacao textarea')
+  }
+
+  test('espaços no começo da nota não somem enquanto digita', async ({ page }) => {
+    await abrirApp(page)
+    const nota = await abrirTimes(page)
+    await nota.click()
+    await page.keyboard.type('ab', { delay: 30 })
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.keyboard.type('  bom', { delay: 30 }) // a nota vira só espaços no meio do caminho
+    await expect(nota).toHaveValue('  bom')
+  })
+
+  test('digitar a nota não grava o plano a cada tecla; ao sair do campo fica gravada', async ({ page }) => {
+    await abrirApp(page)
+    const nota = await abrirTimes(page)
+    await page.evaluate(() => {
+      window.__gravacoes = 0
+      const original = Storage.prototype.setItem
+      Storage.prototype.setItem = function (k, v) { if (k === 'nyc2027-plan-v1') window.__gravacoes++; return original.call(this, k, v) }
+    })
+    await nota.click()
+    await page.keyboard.type('fila grande cedo', { delay: 25 })
+    expect(await page.evaluate(() => window.__gravacoes)).toBeLessThanOrEqual(2)
+    await page.keyboard.press('Tab')
+    await expect.poll(async () => (await planoSalvo(page)).curadoria?.['NYC-01-01']?.nota).toBe('fila grande cedo')
+  })
+})
