@@ -160,7 +160,8 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
                   <span v-if="element.prioridade" class="selo selo-prio" :class="'prio-' + element.prioridade">{{ element.prioridade }}</span>
                   <span v-if="p?.paradas[k].pulada" class="selo selo-pulada">pulada</span>
                   <span v-else-if="p?.atual === k" class="selo selo-agora">{{ p.estado === 'a-caminho' ? 'a caminho' : 'agora' }}</span>
-                  <span v-else-if="p?.proxima === k" class="selo selo-proxima">próxima</span>
+                  <!-- no trecho até ela (nenhuma parada em andamento), o destino é "a caminho", como no cartão -->
+                  <span v-else-if="p?.proxima === k" class="selo selo-proxima">{{ p.atual === null ? 'a caminho' : 'próxima' }}</span>
                 </div>
                 <div class="m">
                   <span v-if="ini(k) !== null">{{ hhmm(ini(k)) }}<s v-if="desvio(k)" class="previsto">{{ hhmm(p.paradas[k].iniPrevisto) }}</s><Lock v-if="element.fixo" class="ic ic-fixo" role="img" :aria-label="'horário fixo ' + element.fixo" /></span>

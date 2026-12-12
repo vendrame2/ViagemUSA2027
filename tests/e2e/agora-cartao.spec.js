@@ -53,10 +53,10 @@ test('−15/+15 mudam o "faltam" e o horário das seguintes; nunca abaixo de 5 m
   test.skip(isMobile, 'coberto no PC')
   await abrirApp(page, { url: AS_1005 })
   await botao(page, 'Cheguei').click()
-  await botao(page, '+15').click()
+  await botao(page, '15 min a mais').click()
   await expect(cartao(page)).toContainText('faltam 45 min')
   await expect(cartao(page).locator('.ca-seguinte')).toContainText('10:56') // 10:05 + 45 min + 6 min a pé
-  for (let i = 0; i < 4; i++) await botao(page, '−15').click()
+  for (let i = 0; i < 4; i++) await botao(page, '15 min a menos').click()
   await expect(cartao(page)).toContainText('faltam 5 min')
 })
 

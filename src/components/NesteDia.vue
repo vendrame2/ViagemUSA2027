@@ -85,7 +85,9 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
       <button type="button" @click="voltarParada(stopUid)"><Undo2 class="ic" aria-hidden="true" />Voltar ao dia</button>
     </div>
     <div v-else-if="prog" class="row">
-      <span>{{ marca?.inicio || marca?.fim ? [marca.inicio && 'Chegou às ' + marca.inicio, marca.fim && 'Saiu às ' + marca.fim].filter(Boolean).join(' · ') : 'Ainda não' }}</span>
+      <!-- auto: dada como feita ao marcar uma parada seguinte (a hora é a dessa marcação, não a saída real) -->
+      <span v-if="marca?.auto">Dada como feita às {{ marca.fim }} (ao marcar uma parada seguinte)</span>
+      <span v-else>{{ marca?.inicio || marca?.fim ? [marca.inicio && 'Chegou às ' + marca.inicio, marca.fim && 'Saiu às ' + marca.fim].filter(Boolean).join(' · ') : 'Ainda não' }}</span>
       <button v-if="!marca?.fim" type="button" @click="marcarFeito(stopUid)"><Check class="ic" aria-hidden="true" />Feito</button>
       <button v-else type="button" @click="desfazerFeito(stopUid)"><Undo2 class="ic" aria-hidden="true" />Desfazer</button>
       <button v-if="marca?.inicio || marca?.fim" type="button" @click="corrigindo = true">Corrigir horário</button>

@@ -184,3 +184,11 @@ test('estado "fim" com marcas: volta ao hotel a partir da última saída; tudo p
   const pulados = Object.fromEntries(u.map(x => [x, { pulada: true }]))
   expect(progressoDoDia(d, st, pulados, 600, statsDe).voltaAjustada).toBeNull()
 })
+
+test('parada pulada com duração ajustada: a duração é a ajustada (a ficha não mostra a do plano)', async () => {
+  const { durEfetiva } = await import('../../src/lib/andamento.js')
+  const uid = d.stops[1].uid
+  const r = progressoDoDia(d, st, { [uid]: { pulada: true, ajuste: 30 } }, 630, dia => dayStats(dia, byId))
+  expect(r.paradas[1].pulada).toBe(true)
+  expect(r.paradas[1].dur).toBe(durEfetiva(d.stops[1].dur, 30))
+})

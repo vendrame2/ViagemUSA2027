@@ -17,6 +17,7 @@ function normalizarEntrada(e) {
   const x = {}
   if (fixoValido(e.inicio)) x.inicio = e.inicio
   if (fixoValido(e.fim)) x.fim = e.fim
+  if (e.auto === true && x.fim) x.auto = true // dada como feita ao marcar uma parada seguinte (não é a hora real)
   if (e.pulada === true) x.pulada = true
   if (Number.isInteger(e.ajuste) && e.ajuste !== 0 && Math.abs(e.ajuste) <= AJUSTE_MAX) x.ajuste = e.ajuste
   return x
@@ -61,7 +62,7 @@ function anterioresFeitas(a, day, k, hora) {
   for (const s of day.stops.slice(0, k)) {
     const e = a[s.uid] || {}
     if (e.pulada || e.inicio || e.fim) continue
-    a[s.uid] = { ...e, fim: hora }
+    a[s.uid] = { ...e, fim: hora, auto: true }
   }
 }
 
@@ -69,7 +70,7 @@ export function comChegada(a, day, k, hora) {
   const n = copia(a)
   anterioresFeitas(n, day, k, hora)
   const uid = day.stops[k].uid
-  const { fim, pulada, ...resto } = n[uid] || {} // eslint-disable-line no-unused-vars
+  const { fim, pulada, auto, ...resto } = n[uid] || {} // eslint-disable-line no-unused-vars
   n[uid] = { ...resto, inicio: hora }
   return n
 }
@@ -78,7 +79,7 @@ export function comSaida(a, day, k, hora, inicioPadrao) {
   const n = copia(a)
   anterioresFeitas(n, day, k, hora)
   const uid = day.stops[k].uid
-  const { pulada, ...e } = n[uid] || {} // eslint-disable-line no-unused-vars
+  const { pulada, auto, ...e } = n[uid] || {} // eslint-disable-line no-unused-vars
   // início previsto só vale se não for depois da saída (parada marcada antes da hora prevista)
   n[uid] = { ...(fixoValido(inicioPadrao) && inicioPadrao <= hora && !e.inicio && { inicio: inicioPadrao }), ...e, fim: hora }
   return n
@@ -94,4 +95,12 @@ function comCampo(a, uid, campo, valor) {
 }
 export const comPulo = (a, uid, pulada) => comCampo(a, uid, 'pulada', pulada ? true : undefined)
 export const comAjuste = (a, uid, ajuste) => comCampo(a, uid, 'ajuste', Math.max(-AJUSTE_MAX, Math.min(AJUSTE_MAX, Math.round(ajuste || 0))))
-export const comHorarios = (a, uid, { inicio, fim }) => comCampo(comCampo(a, uid, 'inicio', inicio), uid, 'fim', fim)
+// horários corrigidos à mão deixam de ser "dados como feitos automaticamente"
+export const comHorarios = (a, uid, { inicio, fim }) => comCampo(comCampo(comCampo(a, uid, 'auto', undefined), uid, 'inicio', inicio), uid, 'fim', fim)
+
+// duração depois de −15/+15 no modo Agora: o −15 nunca aumenta (o mínimo de 5 min não sobe uma parada de 0 min)
+export function novaDuracao(dur, ajuste, delta) {
+  const atual = ajuste ? durEfetiva(dur, ajuste) : (Number(dur) || 0)
+  const nova = durEfetiva(dur, (ajuste || 0) + delta)
+  return delta < 0 ? Math.min(atual, nova) : nova
+}

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { normalizarAndamento, migrarAndamento, fimsDoAndamento, durEfetiva, diaEfetivo, comChegada, comSaida, comAjuste, comHorarios, comPulo } from '../../src/lib/andamento.js'
+import { normalizarAndamento, migrarAndamento, fimsDoAndamento, durEfetiva, diaEfetivo, comChegada, comSaida, comAjuste, comHorarios, comPulo, novaDuracao } from '../../src/lib/andamento.js'
 
 // Andamento do modo Agora (só no aparelho): formato, migração e transformações. Dados FICTÍCIOS.
 test('formato antigo vira { fim } e o inválido some', () => {
@@ -29,7 +29,7 @@ test('diaEfetivo tira as puladas e aplica o ajuste, guardando o índice original
 test('comChegada marca as anteriores sem marca (não as puladas) com a hora', () => {
   const day = { stops: [{ uid: 's0' }, { uid: 's1' }, { uid: 's2' }] }
   const a = { s1: { pulada: true } }
-  expect(comChegada(a, day, 2, '11:00')).toEqual({ s0: { fim: '11:00' }, s1: { pulada: true }, s2: { inicio: '11:00' } })
+  expect(comChegada(a, day, 2, '11:00')).toEqual({ s0: { fim: '11:00', auto: true }, s1: { pulada: true }, s2: { inicio: '11:00' } })
   expect(a).toEqual({ s1: { pulada: true } }) // não muta
 })
 test('comSaida completa o início que faltava; comAjuste 0 apaga; comHorarios vazio apaga; comPulo', () => {
@@ -44,4 +44,25 @@ test('comSaida completa o início que faltava; comAjuste 0 apaga; comHorarios va
 test('comSaida não grava chegada depois da saída (início previsto no futuro)', () => {
   const day = { stops: [{ uid: 's0' }] }
   expect(comSaida({}, day, 0, '10:30', '11:45')).toEqual({ s0: { fim: '10:30' } })
+})
+
+// ---------- dívida, rodada 4 ----------
+test('−15 nunca aumenta a duração (parada de 0 min fica em 0); +15 respeita o máximo', () => {
+  expect(novaDuracao(0, 0, -15)).toBe(0)
+  expect(novaDuracao(10, 0, -15)).toBe(5)
+  expect(novaDuracao(30, 0, -15)).toBe(15)
+  expect(novaDuracao(30, -25, -15)).toBe(5)
+  expect(novaDuracao(0, 0, 15)).toBe(15)
+  expect(novaDuracao(600, 0, 15)).toBe(600)
+})
+test('anteriores dadas como feitas automaticamente ficam marcadas (auto); corrigir ou marcar de verdade tira a marca', () => {
+  const day = { stops: [{ uid: 's0' }, { uid: 's1' }] }
+  const a = comSaida({}, day, 1, '11:00', '')
+  expect(a.s0).toEqual({ fim: '11:00', auto: true })
+  expect(normalizarAndamento(a).s0).toEqual({ fim: '11:00', auto: true })
+  expect(normalizarAndamento({ s0: { auto: true } })).toEqual({})
+  expect(normalizarAndamento({ s0: { fim: '10:00', auto: 'sim' } }).s0).toEqual({ fim: '10:00' })
+  expect(comHorarios(a, 's0', { inicio: '10:00', fim: '10:40' }).s0).toEqual({ inicio: '10:00', fim: '10:40' })
+  expect(comSaida(a, day, 0, '10:50', '').s0).toEqual({ fim: '10:50' })
+  expect(comChegada(a, day, 0, '10:10').s0).toEqual({ inicio: '10:10' })
 })

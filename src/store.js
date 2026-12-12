@@ -9,7 +9,7 @@ import { dayStats, hhmm, caminhadaDoDia, trechosReais } from './lib/calculos.js'
 import { rotaGuardada, rotaAPe, versaoRotas } from './lib/rotas.js'
 import { progressoDoDia } from './lib/progresso.js'
 import { chaveFoto } from './lib/fotos.js'
-import { migrarAndamento, fimsDoAndamento, durEfetiva, comChegada, comSaida, comPulo, comAjuste, comHorarios } from './lib/andamento.js'
+import { migrarAndamento, fimsDoAndamento, durEfetiva, comChegada, comSaida, comPulo, comAjuste, comHorarios, novaDuracao } from './lib/andamento.js'
 import { proximaData } from './lib/datas.js'
 import { lerSimulacao, agoraNY, indiceDoDia } from './lib/hoje.js'
 import { storage } from './sync/index.js'
@@ -469,21 +469,28 @@ export function aplicarPlanoB(stopUid, motivo) {
   const novo = usarPlanoB(s, motivo, byId)
   if (!novo) return
   const antes = { id: s.id, dur: s.dur, planoB: { ...s.planoB }, durPlanoB: s.durPlanoB ? { ...s.durPlanoB } : undefined }
+  const modoAntes = s.mode
   const nomeOriginal = byId[s.id].name
   const aplicar = trocarLocal
   aplicar(s, novo)
+  // o transporte escolhido à mão era para chegar ao local que saiu: a alternativa volta ao automático
+  if (modoAntes && modoAntes !== 'auto') s.mode = 'auto'
   if (m) trocarAndamento(comAjuste(comPulo(andamento, stopUid, false), stopUid, 0))
   // a ficha aberta nesta parada passa a mostrar o novo local
   const fichaSegue = localId => { if (ui.ficha?.stopUid === stopUid) ui.ficha = { ...ui.ficha, localId } }
   fichaSegue(novo.id)
+  ui.focusSeq++ // o mapa vai até o novo local
   notify(`Plano B: ${byId[novo.id].name} no lugar de ${nomeOriginal}`, {
     rotulo: 'Desfazer',
     fn: () => {
       const q = localizarParada(stopUid)
       if (!q) return
-      aplicar(plan.days[q.dayIdx].stops[q.stopIdx], antes)
+      const sq = plan.days[q.dayIdx].stops[q.stopIdx]
+      aplicar(sq, antes)
+      if (modoAntes !== undefined) sq.mode = modoAntes
       if (m) andamento[stopUid] = { ...m }
       fichaSegue(antes.id)
+      ui.focusSeq++
     },
   })
 }
@@ -761,7 +768,9 @@ export function ajustarDuracao(stopUid, delta) {
   const p = paradaDoAndamento(stopUid)
   if (!p) return
   const dur = Number(p.stop.dur) || 0
-  const nova = durEfetiva(dur, (andamento[stopUid]?.ajuste || 0) + delta)
+  const ajuste = andamento[stopUid]?.ajuste || 0
+  const nova = novaDuracao(dur, ajuste, delta)
+  if (nova === (ajuste ? durEfetiva(dur, ajuste) : dur)) return // −15 numa parada de 0 min: nada muda
   mudarAndamento(`${p.nome}: ${nova} min`, comAjuste(andamento, stopUid, nova - dur))
 }
 export function voltarAoPrevisto(stopUid) {

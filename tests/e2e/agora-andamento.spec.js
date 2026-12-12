@@ -43,7 +43,7 @@ test('plano B: recusado com chegada registrada; numa parada pulada troca, limpa 
   await comAndamento(page, 'nyc2027-andamento-sim-v1', { [U[1]]: { inicio: '10:20' }, [U[3]]: { pulada: true } })
   const linha = page.locator('.ficha .plano-b .pb-linha', { hasText: 'Com chuva' })
   await (await diaPc(page, 1)).locator('.stop', { hasText: "St. Patrick" }).locator('.t').click()
-  await expect(linha).toContainText('parada já feita')
+  await expect(linha).toContainText('o grupo já chegou') // só a chegada: ainda não é "já feita" (rodada 4)
   await expect(linha.getByRole('button', { name: 'Usar' })).toHaveCount(0)
   await (await diaPc(page, 1)).locator('.stop', { hasText: 'Top of the Rock' }).locator('.t').click()
   await linha.getByRole('button', { name: 'Usar' }).click()

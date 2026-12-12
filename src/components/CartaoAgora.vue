@@ -98,8 +98,8 @@ const rotuloMotivo = k => MOTIVOS.find(m => m.k === k)?.rotulo.toLowerCase() || 
       <button type="button" @click="pularParada(alvo.uid)"><SkipForward class="ic" aria-hidden="true" />Pular</button>
     </div>
     <div v-if="agora" class="ca-acoes ca-ajustes">
-      <button type="button" aria-label="−15" title="15 min a menos" @click="ajustarDuracao(alvo.uid, -15)">−15</button>
-      <button type="button" aria-label="+15" title="15 min a mais" @click="ajustarDuracao(alvo.uid, 15)">+15</button>
+      <button type="button" aria-label="15 min a menos" title="15 min a menos" @click="ajustarDuracao(alvo.uid, -15)">−15</button>
+      <button type="button" aria-label="15 min a mais" title="15 min a mais" @click="ajustarDuracao(alvo.uid, 15)">+15</button>
       <button type="button" @click="corrigindo = alvo.uid">Corrigir</button>
     </div>
     <div v-if="seguinte" class="ca-linha ca-seguinte">

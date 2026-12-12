@@ -8,7 +8,7 @@
 // para outra parada; um +15 estende a janela da parada). Do alvo em diante, os horários são recalculados
 // a partir do que aconteceu (nunca no passado), com os trechos do dia efetivo e o horário fixo.
 import { toMin, aplicarFixo } from './calculos.js'
-import { normalizarAndamento, diaEfetivo } from './andamento.js'
+import { normalizarAndamento, diaEfetivo, durEfetiva } from './andamento.js'
 
 export function progressoDoDia(day, st, marcas, agoraMin, statsDe = null) {
   const n = day.stops.length
@@ -29,7 +29,7 @@ export function progressoDoDia(day, st, marcas, agoraMin, statsDe = null) {
     const b = base[i], m = marca(i)
     const feita = Boolean(m.fim)
     const p = { ini: b ? b.ini : null, fim: b ? b.fim : null, iniPrevisto: st.inicios[i], fimPrevisto: st.fins[i], feita, pulada: pulada(i),
-      inicioReal: real(m.inicio), fimReal: real(m.fim), dur: b ? b.dur : (s.dur || 0), leg: b ? b.leg : null,
+      inicioReal: real(m.inicio), fimReal: real(m.fim), dur: b ? b.dur : (m.ajuste ? durEfetiva(s.dur, m.ajuste) : (s.dur || 0)), leg: b ? b.leg : null,
       // parada já começada ou feita: a espera/atraso planejados do horário fixo não valem mais
       espera: b && !feita && !m.inicio ? b.espera : 0, atraso: b && !feita && !m.inicio ? b.atraso : 0 }
     if (feita) { p.ini = p.inicioReal ?? p.ini; p.fim = p.fimReal }

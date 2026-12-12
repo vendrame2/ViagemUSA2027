@@ -13,9 +13,13 @@ const inicio = ref(marcaDe(props.stopUid)?.inicio || '')
 const fim = ref(marcaDe(props.stopUid)?.fim || '')
 const erro = ref('')
 const caixa = ref(null)
+const campoInicio = ref(null)
+const campoFim = ref(null)
 const fechar = () => emit('fechar')
 useJanela(caixa, { aberta: () => true, fechar })
 function salvar() {
+  // hora digitada pela metade chega vazia no v-model: sem esta checagem, apagaria o horário
+  if (campoInicio.value?.validity.badInput || campoFim.value?.validity.badInput) { erro.value = 'Hora inválida: use HH:MM.'; return }
   const r = corrigirHorarios(props.stopUid, { inicio: inicio.value, fim: fim.value })
   if (r === true) fechar()
   else erro.value = r
@@ -27,8 +31,8 @@ function salvar() {
     <div ref="caixa" class="box corrigir-horario" role="dialog" aria-modal="true" aria-labelledby="titulo-corrigir">
       <h3 id="titulo-corrigir">Corrigir horário · {{ nome }}</h3>
       <div class="ch-campos">
-        <label>Chegou às <input v-model="inicio" type="time"></label>
-        <label>Saiu às <input v-model="fim" type="time"></label>
+        <label>Chegou às <input ref="campoInicio" v-model="inicio" type="time"></label>
+        <label>Saiu às <input ref="campoFim" v-model="fim" type="time"></label>
       </div>
       <p class="muted">Fica só neste aparelho. Apague um campo para tirar o horário.</p>
       <p v-if="erro" class="ch-erro" role="alert">{{ erro }}</p>
