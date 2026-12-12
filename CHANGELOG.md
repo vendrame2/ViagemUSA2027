@@ -9,7 +9,13 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 - **Card resumido da lista (#19):** cada local mostra, quando se sabe, categoria, duração recomendada, preço curto e reserva ("Observatório · 1h30 · a partir de US$ 42 · reserva recomendada"); "reserva obrigatória" em destaque.
 - **Ficha do local (#20):** botão "Copiar" (nome, endereço, horário, link do mapa e site, para mandar à família); resumo de relance no alto (duração, entrada, esforço, acessibilidade, ambiente, reserva, com "a verificar" no que não se sabe); "Perto daqui" com os 5 locais mais próximos; fotos com autor e licença, "Foto não é deste local", "Voltar à capa automática" e capa que não carrega caindo numa alternativa.
 - **Nome do lugar pelo link (#39):** colar um link do Google Maps (ou o texto compartilhado pelo app) numa atividade traz o nome do lugar: preenche o título se ele ainda é o padrão; se já foi escrito, aparece "Usar o nome do link".
+- **Layout do PC (#40):** dias empilhados em ordem, um aberto por vez; os outros numa linha (paradas, início→fim, esforço, alertas) que abre o dia ao tocar e aceita soltar local ou parada (vai para o fim daquele dia, sem trocar o dia aberto). "Todos os dias no mapa" no lugar das abas, "+ dia" no fim da pilha, cabeçalho enxuto com "Ajustes do dia" recolhido (data, saída, volta, folga e observação, com prévia da observação) e alça arrastável entre os dias e o mapa (mouse e teclado, guardada no aparelho; acima de 1100 px).
 - **Rodada complementar dos detalhes (#21):** `npm run detalhes:pedido` gera o pedido do próximo lote para a pesquisa externa, e a mesclagem em modo complemento troca só os campos trazidos.
+
+### Corrigido
+
+- Importar (ou usar a Proposta inicial) durante a viagem abre o dia de hoje, não o primeiro.
+- O mapa não quebra mais quando a janela cruza a largura do celular no meio de uma animação de zoom.
 
 ## 2026-12-12 — publicado (2ª publicação do dia)
 

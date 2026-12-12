@@ -75,7 +75,7 @@ Para editar um local, altere a linha dele em `src/data/locais.json`. O `id` (`NY
 
 ## Layout
 
-- **PC** (> 768 px): três painéis (Locais · Dias · Mapa). Arraste da lista para um dia; clique num local, pin ou parada para abrir a ficha sobre o mapa.
+- **PC** (> 768 px): três painéis (Locais · Dias · Mapa). Os dias ficam empilhados, um aberto por vez (os outros numa linha; toque para abrir). Arraste da lista para o dia aberto ou para a linha de outro dia; clique num local, pin ou parada para abrir a ficha sobre o mapa. Acima de 1100 px, arraste a alça entre os dias e o mapa para mudar a largura (duplo clique volta ao padrão).
 - **Celular**: duas abas embaixo.
   - **Locais**: busca, filtros e "+" em cada local para agendar; tocar abre a ficha por cima.
   - **Roteiro**: mapa em tela cheia + folha com o dia (puxe pela alça: recolhida, meio, cheia). Tocar numa parada abre a ficha na folha ("‹" volta). Segure uma parada para reordenar; em "Todos", dá para arrastar entre dias.
