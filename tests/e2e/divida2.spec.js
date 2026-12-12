@@ -190,15 +190,15 @@ test('no Agora, duplicar um dia anterior mostra a cópia (não pula para hoje)',
   await expect(page.locator('.day.on').getByLabel('Tema do dia')).toHaveValue('Cópia · Chegada e descanso')
 })
 
-test('no Agora, remover um dia anterior mantém o dia que estava na tela', async ({ page, isMobile }) => {
+// PC empilhado (#40): só o dia aberto tem "Remover dia"; ao remover, abre o que passa a ocupar o lugar dele
+test('no Agora, remover o dia aberto (anterior a hoje) abre o de hoje, com o cartão Agora', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   page.on('dialog', d => d.accept())
   await abrirApp(page, { url: '?hoje=2027-05-17&hora=10:30' })
-  await (await diaPc(page, 3)).locator('.dh').click() // 19/05
-  await expect(page.locator('.day.on')).toContainText('19/05')
-  await (await diaPc(page, 0)).getByRole('button', { name: 'Remover dia' }).click()
+  await (await diaPc(page, 0)).getByRole('button', { name: 'Remover dia' }).click() // 16/05
   await expect(page.locator('.day')).toHaveCount(5)
-  await expect(page.locator('.day.on')).toContainText('19/05')
+  await expect(page.locator('.day.on')).toContainText('17/05')
+  await expect(page.locator('.day.on .cartao-agora')).toBeVisible()
 })
 
 test('"Como chegar" não aparece para atividade no hotel já estando no hotel', async ({ page }) => {
@@ -278,16 +278,12 @@ test('Desfazer a remoção de um dia volta ao dia que estava na tela', async ({ 
   test.skip(isMobile, 'PC')
   page.on('dialog', d => d.accept())
   await abrirApp(page)
-  await (await diaPc(page, 3)).locator('.dh').click() // 19/05
-  await (await diaPc(page, 0)).getByRole('button', { name: 'Remover dia' }).click()
+  // estava no dia removido: abre o seguinte; o Desfazer volta a ele (PC empilhado, #40)
+  await (await diaPc(page, 2)).getByRole('button', { name: 'Remover dia' }).click() // 18/05
+  await expect(page.locator('.day')).toHaveCount(5)
   await expect(page.locator('.day.on')).toContainText('19/05')
   await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
   await expect(page.locator('.day')).toHaveCount(6)
-  await expect(page.locator('.day.on')).toContainText('19/05')
-  // estava no dia removido: o Desfazer volta a ele
-  await (await diaPc(page, 2)).locator('.dh').click() // 18/05
-  await (await diaPc(page, 2)).getByRole('button', { name: 'Remover dia' }).click()
-  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
   await expect(page.locator('.day.on')).toContainText('18/05')
 })
 

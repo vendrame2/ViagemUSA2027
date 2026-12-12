@@ -53,7 +53,7 @@ test('sem espaço para salvar: faixa com Exportar, que some quando volta a salva
       return original.call(this, k, v)
     }
   })
-  const n0 = await page.locator('.stop').count()
+  const n0 = (await page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))).days.flatMap(d => d.stops).length
   await page.locator('.day').first().locator('.stop').first().getByRole('button', { name: 'Tirar do dia' }).click()
   const faixa = page.locator('.aviso-bloqueio')
   await expect(faixa).toContainText('Sem espaço no navegador')

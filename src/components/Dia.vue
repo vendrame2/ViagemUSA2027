@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import draggable from 'vuedraggable'
-import { BedDouble, Clock, Footprints, Trash2, Check, Lock, Plus, Copy, CloudRain, Armchair, BarChart3 } from 'lucide-vue-next'
+import { BedDouble, Clock, Footprints, Trash2, Check, Lock, Plus, Copy, CloudRain, Armchair, BarChart3, ChevronRight, TriangleAlert } from 'lucide-vue-next'
 import Marcas from './Marcas.vue'
 import SeloAlertas from './SeloAlertas.vue'
 import CartaoAgora from './CartaoAgora.vue'
@@ -9,7 +9,7 @@ import { ICONE_MODO, ICONE_ATIVIDADE } from '../lib/icones.js'
 import { ehAtividade, nomeDaParada, numerosDoDia } from '../lib/atividades.js'
 import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
 import { dataISODoDia, rotuloData } from '../lib/datas.js'
-import { plan, byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada, opcoesFolga, definirFolga, duplicarDia } from '../store.js'
+import { plan, byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada, opcoesFolga, definirFolga, duplicarDia, abrirDiaPc, alertasDoDia } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 // atividade de um evento ainda em previsão (ou cancelado): marcada na linha (a previsão nunca parece fato)
 const statusEvento = s => (s.evento && (plan.eventos || []).find(e => e.uid === s.evento)?.status) || ''
@@ -35,6 +35,10 @@ const fimDia = computed(() => (p.value && p.value.voltaAjustada !== null ? hhmm(
 const numeros = computed(() => numerosDoDia(props.day.stops))
 const espera = k => (p.value ? p.value.paradas[k].espera : st.value.esperas[k])
 const atrasoFixo = k => (p.value ? p.value.paradas[k].atraso : st.value.atrasos[k])
+// PC (#40): só o dia aberto mostra tudo; os outros viram uma linha (paradas, início→fim, esforço, alertas)
+const recolhido = computed(() => !props.compacto && !isMobile.value && ui.active !== props.index)
+const nAlertas = computed(() => (recolhido.value ? alertasDoDia(props.index).length : 0))
+const nParadas = computed(() => props.day.stops.length)
 
 // No celular, com "Todos" empilhados, não troca para a visão de um dia só ao soltar
 function trocarData(iso) { const r = rotuloData(iso); if (r) props.day.date = r }
@@ -42,7 +46,20 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
 </script>
 
 <template>
-  <div class="day" :class="{ on: ui.active === index }" :style="{ '--dc': c }">
+  <div class="day" :class="{ on: ui.active === index, recolhido }" :style="{ '--dc': c }">
+    <button v-if="recolhido" type="button" class="dia-linha" aria-expanded="false" :aria-label="'Abrir ' + day.date + ' · ' + (day.title || '')" @click="abrirDiaPc(index)">
+      <ChevronRight class="ic seta" aria-hidden="true" />
+      <i class="dot" :style="{ background: c }"></i>
+      <b>{{ day.date }}</b>
+      <span class="dl-tema">{{ day.title }}</span>
+      <span class="dl-resumo">
+        <span>{{ nParadas }} {{ nParadas === 1 ? 'parada' : 'paradas' }}</span>
+        <span v-if="nParadas">{{ day.start }}<template v-if="fimDia"> → {{ fimDia }}</template></span>
+        <span v-if="st.level.label" class="esf" :class="NIVEL[st.level.cls]">{{ st.level.label }}</span>
+        <span v-if="nAlertas" class="dl-alertas"><TriangleAlert class="ic" aria-hidden="true" />{{ nAlertas }}</span>
+      </span>
+    </button>
+    <template v-else>
     <div v-if="!semCabecalho" class="dh" @click="setActive(index)">
       <div class="r1">
         <i class="dot" :style="{ background: c }"></i>
@@ -124,5 +141,6 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
       </div>
       <button type="button" class="mais-atividade" aria-label="Adicionar atividade" @click="ui.atividadePara = index"><Plus class="ic" aria-hidden="true" />atividade</button>
     </div>
+    </template>
   </div>
 </template>

@@ -370,7 +370,16 @@ test.describe('posição', () => {
 test.describe('posição no mapa', () => {
   const B = { lat: 40.7536, lng: -73.9832 }
   const noLocal = (titulo = 'Almoço') => ({ atividade: { tipo: 'almoco', titulo, onde: 'local', pos: { ...B } } })
-  const pontoLivre = async page => { const b = await page.locator('.leaflet-container').boundingBox(); return { x: b.width * 0.75, y: b.height * 0.4 } }
+  // ponto do mapa sem pino, controle ou painel por cima (o enquadramento muda conforme o dia aberto)
+  const pontoLivre = page => page.locator('.leaflet-container').evaluate(el => {
+    const b = el.getBoundingClientRect()
+    for (const [fx, fy] of [[0.75, 0.4], [0.85, 0.8], [0.6, 0.85], [0.9, 0.55], [0.7, 0.65], [0.8, 0.25], [0.65, 0.3]]) {
+      const x = b.width * fx, y = b.height * fy
+      const alvo = document.elementFromPoint(b.left + x, b.top + y)
+      if (alvo && el.contains(alvo) && !alvo.closest('.leaflet-marker-icon, .leaflet-control, .leaflet-interactive')) return { x, y }
+    }
+    throw new Error('sem ponto livre no mapa')
+  })
 
   test('pino próprio para atividade com posição', async ({ page, isMobile }) => {
     test.skip(isMobile, 'mapa coberto no PC')
@@ -472,7 +481,16 @@ test.describe('posição: revisão', () => {
   const HOUSTON = { lat: '40.7224400', lon: '-73.9873270', display_name: '205, East Houston Street, Manhattan, New York, 10002, United States' }
   const JANTAR = { uid: 'at3', atividade: { tipo: 'jantar', titulo: 'Jantar', onde: 'aqui' }, dur: 75, note: '', mode: 'auto' }
   const comDuas = () => { const p = comAlmoco(); p.days[1].stops.push(structuredClone(JANTAR)); return p }
-  const pontoLivre = async page => { const b = await page.locator('.leaflet-container').boundingBox(); return { x: b.width * 0.75, y: b.height * 0.4 } }
+  // ponto do mapa sem pino, controle ou painel por cima (o enquadramento muda conforme o dia aberto)
+  const pontoLivre = page => page.locator('.leaflet-container').evaluate(el => {
+    const b = el.getBoundingClientRect()
+    for (const [fx, fy] of [[0.75, 0.4], [0.85, 0.8], [0.6, 0.85], [0.9, 0.55], [0.7, 0.65], [0.8, 0.25], [0.65, 0.3]]) {
+      const x = b.width * fx, y = b.height * fy
+      const alvo = document.elementFromPoint(b.left + x, b.top + y)
+      if (alvo && el.contains(alvo) && !alvo.closest('.leaflet-marker-icon, .leaflet-control, .leaflet-interactive')) return { x, y }
+    }
+    throw new Error('sem ponto livre no mapa')
+  })
   async function abrir(page, isMobile, texto = 'Almoço') {
     await abrirParada(page, isMobile, 1, texto)
     const painel = page.locator('.painel-atividade')

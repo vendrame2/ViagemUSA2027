@@ -144,6 +144,7 @@ function carregarPrefs() {
 export const ui = reactive({
   planoBloqueado: bloqueioInicial, // plano salvo é de uma versão mais nova do app (mensagem)
   active: 0,            // índice do dia em foco, ou 'all'
+  mapaTodos: false,     // PC: mapa com todos os dias sem fechar o dia aberto (#40); não é guardado
   ficha: null,          // { localId, stopUid, foco } da ficha aberta, ou null
   focusSeq: 0,          // incrementa a cada seleção, para o mapa centralizar
   mapa: carregarPrefs(), // { fundoNeutro, mostrarCatalogo, trajetoRuas }, lembrado no aparelho
@@ -172,6 +173,8 @@ export const ui = reactive({
   imprimir: false,      // modal de opções de impressão aberto
   impressao: { escopo: 'todos', dia: 0, mapa: false, ruas: false, notas: true }, // o que sai no papel (também no Ctrl+P)    // uma parada está sendo arrastada (trava a folha no celular)
 })
+// o mapa mostra todos os dias: visão "Todos" (celular, ou nenhum dia aberto no PC) ou o botão "Todos os dias no mapa" (PC)
+export const verTodosNoMapa = computed(() => ui.active === 'all' || (!isMobile.value && ui.mapaTodos))
 
 watch(() => ui.mapa, v => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(v)) } catch { /* opcional */ } }, { deep: true })
 
@@ -306,7 +309,7 @@ export function abrirFicha(localId, stopUid = null, foco = null) {
   ui.ficha = { localId, stopUid, foco }
   // aberta por uma parada: o mapa passa a mostrar o dia dela (exceto na visão "Todos")
   const pos = localizarParada(stopUid)
-  if (pos && ui.active !== 'all') ui.active = pos.dayIdx
+  if (pos && !verTodosNoMapa.value) ui.active = pos.dayIdx
   ui.focusSeq++
 }
 export function fecharFicha() { ui.ficha = null }
@@ -353,10 +356,13 @@ export function localizarParada(stopUid) {
   return null
 }
 export function setActive(i) { ui.active = i }
+// PC (#40): abrir um dia pela pilha; quem abre outro dia quer ver o caminho dele (desliga "Todos os dias no mapa")
+export function abrirDiaPc(i) { ui.active = i; ui.mapaTodos = false }
 
-export function addTo(i, id) {
+// manterAberto (PC): adicionar a outro dia sem fechar o dia em que se está trabalhando
+export function addTo(i, id, { manterAberto = false } = {}) {
   plan.days[i].stops.push(makeStop(id))
-  ui.active = i
+  if (!manterAberto) ui.active = i
   notify(`${byId[id].name} → ${plan.days[i].date}`)
 }
 
@@ -591,7 +597,7 @@ function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
   const lancs = normalizarLancamentos(plan.lancamentos, refsDoPlano(plan.days, plan.grupo))
   if (lancs) plan.lancamentos = lancs
   else delete plan.lancamentos
-  if (!keepActive) ui.active = 0
+  if (!keepActive) ui.active = diaHojeIdx.value >= 0 ? diaHojeIdx.value : 0 // durante a viagem, o dia de hoje
   else if (ui.active !== 'all' && ui.active >= plan.days.length) ui.active = plan.days.length ? plan.days.length - 1 : 'all'
 }
 

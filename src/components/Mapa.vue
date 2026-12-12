@@ -9,7 +9,7 @@ import { rotaAPe } from '../lib/rotas.js'
 import { trechosReais } from '../lib/calculos.js'
 import { ehAtividade, numerosDoDia, temPosicao } from '../lib/atividades.js'
 import { iconeAtividade, tooltipTexto } from '../lib/pinoAtividade.js'
-import { plan, byId, stats, usage, filtered, ui, color, sel, abrirFicha, notify, definirPosicao, localizarParada, pararMarcacao } from '../store.js'
+import { plan, byId, stats, usage, filtered, ui, color, sel, abrirFicha, notify, definirPosicao, localizarParada, pararMarcacao, verTodosNoMapa } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 import { classeDe } from '../lib/curadoria.js'
 
@@ -49,7 +49,7 @@ async function draw(fit) {
   const token = ++drawToken
   layerCat.clearLayers(); layerPlan.clearLayers()
   const planned = usage.value
-  const all = ui.active === 'all'
+  const all = verTodosNoMapa.value
   const fichaLocal = ui.ficha?.localId
 
   if (ui.mapa.mostrarCatalogo) filtered.value.forEach(i => {
@@ -191,7 +191,13 @@ onMounted(() => {
   else draw(true)
   document.addEventListener('visibilitychange', aoOcultar)
 })
-onBeforeUnmount(() => { document.removeEventListener('visibilitychange', aoOcultar); geo.desligar(); map?.remove(); map = null })
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', aoOcultar); geo.desligar()
+  // removido no meio de uma animação de zoom (ex.: a janela cruza a largura do celular), o Leaflet 1.9 ainda
+  // dispara o fim da animação depois e quebra ('_leaflet_pos'): encerra a animação antes de remover
+  if (map) { map.stop(); map._animatingZoom = false; map.remove() }
+  map = null
+})
 
 // Ao mostrar o mapa (aba no celular) o Leaflet precisa recalcular o tamanho (senão fica cinza)
 watch(() => props.visible, v => {
@@ -199,7 +205,7 @@ watch(() => props.visible, v => {
   if (!v) { geo.desligar(); return }
   nextTick(() => { map.invalidateSize(); if (pendingFit) draw(true); else { const p = emFoco(); if (p) centralizar(p.lat, p.lng) } })
 })
-watch(() => ui.active, () => nextTick(() => draw(true)))
+watch([() => ui.active, verTodosNoMapa], () => nextTick(() => draw(true)))
 // a altura da folha só chega depois do 1º desenho: reenquadra quando ela passa a ser conhecida
 let enquadrouComFolha = false
 watch(() => props.paddingInferior, n => {
@@ -223,7 +229,7 @@ watch(() => posAtividade.value && `${posAtividade.value.lat},${posAtividade.valu
       <button type="button" class="mapa-btn" :class="{ on: geo.ativo.value }" aria-label="Minha localização" title="Minha localização" @click="botaoLocalizacao"><LocateFixed class="ic" /></button>
     </div>
     <div v-if="camadas" class="mapa-camadas">
-      <b>{{ ui.active === 'all' ? 'Todos os dias' : plan.days[ui.active]?.date + ' · ' + (plan.days[ui.active]?.title || '') }}</b>
+      <b>{{ verTodosNoMapa ? 'Todos os dias' : plan.days[ui.active]?.date + ' · ' + (plan.days[ui.active]?.title || '') }}</b>
       <label><input type="checkbox" v-model="ui.mapa.fundoNeutro"> Fundo neutro</label>
       <label><input type="checkbox" v-model="ui.mapa.mostrarCatalogo"> Outros locais</label>
       <label><input type="checkbox" v-model="ui.mapa.trajetoRuas"> Trajeto pelas ruas (a pé)</label>

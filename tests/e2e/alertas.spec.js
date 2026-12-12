@@ -40,6 +40,7 @@ test('dispensar e restaurar', async ({ page, isMobile }) => {
   const chave = `fixo:${p.days[1].uid}:${p.days[1].stops[1].uid}`
   expect((await planoSalvo(page)).alertasDispensados).toContain(chave)
   await page.reload()
+  await diaPc(page, 1) // ao recarregar, o dia aberto volta a ser o primeiro
   await expect(selo).toContainText(String(antes - 1))
   await abrirAlertas(page, false)
   await secao(page).locator('summary', { hasText: 'Dispensados (1)' }).click()

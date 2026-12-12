@@ -4,11 +4,12 @@ import { useJanela } from '../lib/useJanela.js'
 import { X } from 'lucide-vue-next'
 import Marcas from './Marcas.vue'
 import { plan, byId, ui, color, usage, addTo } from '../store.js'
+import { isMobile } from '../lib/useMobile.js'
 
 const item = computed(() => ui.pickFor && byId[ui.pickFor])
 const inDay = d => d.stops.some(s => s.id === ui.pickFor)
 const fechar = () => { ui.pickFor = null }
-function pick(i) { addTo(i, ui.pickFor); fechar() }
+function pick(i) { addTo(i, ui.pickFor, { manterAberto: !isMobile.value }); fechar() } // no PC não troca o dia aberto (#40)
 const caixa = ref(null)
 useJanela(caixa, { aberta: () => item.value, fechar })
 </script>
