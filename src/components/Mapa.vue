@@ -43,6 +43,7 @@ function centralizar(lat, lng) {
   map.panTo(map.unproject(p, z))
 }
 
+let redimensionar = null
 let drawToken = 0
 async function draw(fit) {
   if (!map) return
@@ -190,9 +191,12 @@ onMounted(() => {
   if (focoPendente) draw(false).then(irAoFocoPendente)
   else draw(true)
   document.addEventListener('visibilitychange', aoOcultar)
+  // a largura do mapa muda (alça entre os dias e o mapa, #40): o Leaflet precisa recalcular o tamanho
+  redimensionar = new ResizeObserver(() => map?.invalidateSize())
+  redimensionar.observe(el.value)
 })
 onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', aoOcultar); geo.desligar()
+  document.removeEventListener('visibilitychange', aoOcultar); geo.desligar(); redimensionar?.disconnect()
   // removido no meio de uma animação de zoom (ex.: a janela cruza a largura do celular), o Leaflet 1.9 ainda
   // dispara o fim da animação depois e quebra ('_leaflet_pos'): encerra a animação antes de remover
   if (map) { map.stop(); map._animatingZoom = false; map.remove() }

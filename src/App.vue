@@ -2,6 +2,7 @@
 import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2, History, BarChart3, Users, Wallet, Ticket, CalendarDays } from 'lucide-vue-next'
 import Catalogo from './components/Catalogo.vue'
 import Dias from './components/Dias.vue'
+import Divisoria from './components/Divisoria.vue'
 import { MapaSobDemanda as Mapa } from './components/MapaSobDemanda.js'
 import Roteiro from './components/Roteiro.vue'
 import Ficha from './components/Ficha.vue'
@@ -79,6 +80,7 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
       <div class="main">
         <Catalogo />
         <Dias />
+        <Divisoria />
         <Mapa />
       </div>
     </template>

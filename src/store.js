@@ -138,7 +138,7 @@ export function restaurarVersao(i) {
 // ---------- UI ----------
 const PREFS_KEY = 'nyc2027-prefs-v1'
 function carregarPrefs() {
-  const padrao = { fundoNeutro: false, mostrarCatalogo: false, trajetoRuas: false } // colorido, como o mapa do projeto AIS
+  const padrao = { fundoNeutro: false, mostrarCatalogo: false, trajetoRuas: false, larguraMapa: null } // colorido, como o mapa do projeto AIS; larguraMapa: PC (#40), null = padrão
   try { return { ...padrao, ...JSON.parse(localStorage.getItem(PREFS_KEY)) } } catch { return padrao }
 }
 export const ui = reactive({
