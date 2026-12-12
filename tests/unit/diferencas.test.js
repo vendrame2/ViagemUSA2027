@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest'
 import catalogo from '../../src/data/locais.json'
 import { diferencasPlanos, resumoPerdas } from '../../src/lib/diferencas.js'
+import { soltarReferencias, paraExportar } from '../../src/lib/plano.js'
 
 // Diferenças item a item na importação (#15). Planos FICTÍCIOS com locais reais do catálogo.
 const byId = Object.fromEntries(catalogo.items.map(i => [i.id, i]))
@@ -48,7 +49,7 @@ test('dia muda: data, tema, início, volta, folga, observação', () => {
   Object.assign(b.days[0], { date: '16/05 dom', title: 'Midtown e Chelsea', start: '08:30', back: false, folga: 10, note: '' })
   const r = comparar(a, b)
   expect(textos(r.dias)).toEqual(["17/05: data 17/05 seg → 16/05 dom; tema 'Midtown' → 'Midtown e Chelsea'; início 09:00 → 08:30; volta ao hotel sim → não; folga 0 → 10 min; observação removida"])
-  expect(r.dias[0]).toMatchObject({ perda: true, tipo: 'detalhe' })
+  expect(r.dias[0]).toMatchObject({ perda: true, tipo: 'nota' })
 })
 
 test('só a ordem das paradas mudou: "17/05: ordem das paradas mudou" (nunca "iguais")', () => {
@@ -79,16 +80,16 @@ test('parada muda: duração, fixo, observação, prioridade, modo, reserva, pla
   Object.assign(b.days[0].stops[3], { dur: 90, fixo: '11:45' })
   b.days[0].stops[0].reserva = { status: 'confirmada', horario: '09:30' }
   b.days[0].stops[1].note = ''
-  Object.assign(b.days[0].stops[2], { prioridade: 'alta', mode: 'walk', planoB: { chuva: 'NYC-02-01' }, extra: 1 })
+  Object.assign(b.days[0].stops[2], { prioridade: 'essencial', mode: 'walk', planoB: { chuva: 'NYC-02-01' }, extra: 1 })
   const r = comparar(a, b)
   expect(textos(r.paradas)).toEqual([
     'Rockefeller Center (17/05): reserva alterada',
     "St. Patrick's Cathedral (17/05): observação removida",
-    'FAO Schwarz (17/05): prioridade — → alta; modo auto → walk; plano B alterado; outros detalhes alterados',
+    'FAO Schwarz (17/05): prioridade — → Essencial; modo automático → a pé; plano B alterado; outros detalhes alterados',
     'Top of the Rock (17/05): duração 75 → 90 min; horário fixo — → 11:45',
   ])
   expect(r.paradas.map(l => l.perda)).toEqual([true, true, false, false])
-  expect(r.perdas.detalhes).toBe(2)
+  expect(r.perdas).toMatchObject({ reservas: 1, notas: 1, detalhes: 0 })
 })
 
 test('atividade: título e endereço; evento', () => {
@@ -142,7 +143,30 @@ test('plano na proposta inicial: dias e paradas não são perda; avaliações si
 })
 
 test('resumoPerdas junta as perdas por tipo, com singular e plural', () => {
-  expect(resumoPerdas({ dias: 1, paradas: 3, avaliacoes: 2, detalhes: 0 }, { pessoas: 0, lancamentos: 1, eventos: 0 })).toBe('1 dia, 3 paradas, 2 avaliações, 1 lançamento')
-  expect(resumoPerdas({ dias: 0, paradas: 1, avaliacoes: 0, detalhes: 2 }, { pessoas: 2, lancamentos: 0, eventos: 3 })).toBe('1 parada, 2 detalhes, 2 pessoas do grupo, 3 eventos')
-  expect(resumoPerdas({ dias: 0, paradas: 0, avaliacoes: 0, detalhes: 0 }, { pessoas: 0, lancamentos: 0, eventos: 0 })).toBe('')
+  expect(resumoPerdas({ dias: 1, paradas: 3, avaliacoes: 2, reservas: 0, notas: 0, detalhes: 0 }, { pessoas: 0, lancamentos: 1, eventos: 0 })).toBe('1 dia, 3 paradas, 2 avaliações, 1 lançamento')
+  expect(resumoPerdas({ dias: 0, paradas: 1, avaliacoes: 0, reservas: 1, notas: 2, detalhes: 2 }, { pessoas: 2, lancamentos: 0, eventos: 3 })).toBe('1 parada, 1 reserva, 2 notas, 2 outros detalhes, 2 pessoas do grupo, 3 eventos')
+  expect(resumoPerdas({ dias: 0, paradas: 0, avaliacoes: 0, reservas: 0, notas: 0, detalhes: 0 }, { pessoas: 0, lancamentos: 0, eventos: 0 })).toBe('')
+})
+
+// ---------- revisão final do #15 ----------
+test('plano na proposta inicial: perda de reserva (que não é da proposta) continua marcada', () => {
+  const a = base()
+  a.days[0].stops[1].reserva = { status: 'pendente', link: 'https://exemplo.com/r', valor: 30, moeda: 'USD' }
+  const r = comparar(a, base(), { inicial: true })
+  expect(r.paradas).toEqual([{ texto: "St. Patrick's Cathedral (17/05): reserva removida", perda: true, tipo: 'reserva' }])
+  expect(r.perdas.reservas).toBe(1)
+})
+test('referências que o app deixa penduradas para o Desfazer não viram perda contra o próprio arquivo exportado', () => {
+  const a = base()
+  a.days[0].stops[0].evento = 'ev-removido' // o evento saiu do plano; a atividade guarda a ligação para o Desfazer
+  const r = comparar(soltarReferencias(a), paraExportar(a, '2026-12-12T10:00:00.000Z'))
+  expect([r.dias, r.paradas, r.avaliacoes]).toEqual([[], [], []])
+})
+test('tema do dia e título da atividade esvaziados são perda', () => {
+  const atv = titulo => ({ uid: 'a1', atividade: { tipo: 'almoco', titulo, onde: 'aqui' }, dur: 60, note: '', mode: 'auto' })
+  const a = base(); a.days[0].stops.push(atv('Almoço'))
+  const b = base(); b.days[0].title = ''; b.days[0].stops.push(atv(''))
+  const r = comparar(a, b)
+  expect(r.dias[0]).toMatchObject({ texto: "17/05: tema 'Midtown' → —", perda: true })
+  expect(r.paradas[0]).toMatchObject({ perda: true })
 })

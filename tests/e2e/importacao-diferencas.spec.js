@@ -19,6 +19,11 @@ async function escolherArquivo(page, testInfo, conteudo, nome = 'plano.json') {
   await expect(page.locator('.modal textarea')).not.toHaveValue('')
 }
 const importar = page => page.locator('.modal').getByRole('button', { name: 'Importar' }).click()
+// contraste do texto com o fundo branco da janela (WCAG)
+const contraste = (page, sel) => page.locator(sel).first().evaluate(e => {
+  const lum = c => { const [r, g, b] = c.match(/\d+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  return 1.05 / (lum(getComputedStyle(e).color) + 0.05)
+})
 
 test.use({ timezoneId: 'America/Sao_Paulo' })
 const soPC = isMobile => test.skip(isMobile, 'importação coberta no PC')
@@ -82,6 +87,7 @@ test('datas: alterado em, última importação e arquivo exportado em; arquivo s
   const datas = page.locator('.modal .import-datas')
   await expect(datas).toContainText('Este aparelho: alterado em 10/12 12:00 · última importação 11/12 12:05 (arquivo de 11/12 11:58)')
   await expect(datas).toContainText('Arquivo: exportado em 12/12 12:00')
+  expect(await contraste(page, '.modal .import-datas p')).toBeGreaterThanOrEqual(4.5)
   await escolherArquivo(page, testInfo, editado(), 'sem-data.json')
   await expect(datas).toContainText('Arquivo: sem data de exportação')
   await expect(page.locator('.modal .aviso-novo, .modal .aviso-antigo')).toHaveCount(0)
@@ -107,6 +113,8 @@ test('mais de 30 linhas: perdas primeiro e "e mais N"', async ({ page, isMobile 
   await expect(av.locator('li')).toHaveCount(30)
   await expect(av.locator('li').first()).toHaveClass(/dif-perda/)
   await expect(av.locator('.dif-resto')).toHaveText('e mais 6')
+  expect(await contraste(page, '.modal .dif-resto')).toBeGreaterThanOrEqual(4.5)
+  await expect(av.locator('summary svg')).toHaveCount(1) // sinal de que a seção abre e fecha
 })
 
 test('celular: textos ≥ 12 px e resumos das seções com 44 px', async ({ page, isMobile }, testInfo) => {
@@ -132,4 +140,41 @@ test('Versões mostra a última alteração e a última importação', async ({ 
     'nyc2027-importado-v1': JSON.stringify({ em: '2026-12-11T15:05:00.000Z', arquivo: '2026-12-11T14:58:00.000Z' }) })
   await page.getByRole('button', { name: 'Versões' }).click()
   await expect(page.getByRole('dialog', { name: 'Versões anteriores' })).toContainText('Este aparelho: alterado em 10/12 12:00 · última importação 11/12 12:05 (arquivo de 11/12 11:58)')
+})
+
+test('exported numérico (JSON feito à mão): sem data de exportação e sem aviso de mais antigo/mais novo', async ({ page, isMobile }, testInfo) => {
+  soPC(isMobile)
+  await abrirApp(page, { plano: editado() })
+  await gravarChaves(page, { 'nyc2027-editado-v1': '2026-12-10T15:00:00.000Z' })
+  await escolherArquivo(page, testInfo, { ...editado(), exported: 2026 })
+  await expect(page.locator('.modal .import-datas')).toContainText('Arquivo: sem data de exportação')
+  await expect(page.locator('.modal .aviso-novo, .modal .aviso-antigo')).toHaveCount(0)
+})
+
+test('Desfazer devolve a importação anterior (não só a ausência dela)', async ({ page, isMobile }, testInfo) => {
+  soPC(isMobile)
+  page.on('dialog', d => d.accept())
+  await abrirApp(page, { plano: editado() })
+  const anterior = { em: '2026-12-11T15:05:00.000Z', arquivo: '2026-12-11T14:58:00.000Z' }
+  await gravarChaves(page, { 'nyc2027-editado-v1': '2026-12-11T15:05:00.000Z', 'nyc2027-importado-v1': JSON.stringify(anterior) })
+  await escolherArquivo(page, testInfo, { ...editado(), exported: '2026-12-12T15:00:00.000Z' })
+  await importar(page)
+  await expect.poll(() => ler(page, 'nyc2027-importado-v1')).toMatchObject({ arquivo: '2026-12-12T15:00:00.000Z' })
+  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+  await expect.poll(() => ler(page, 'nyc2027-importado-v1')).toEqual(anterior)
+})
+
+test('evento tirado nesta sessão: importar o próprio arquivo exportado não acusa perda', async ({ page, isMobile }, testInfo) => {
+  soPC(isMobile)
+  const p = { ...editado(), eventos: [{ uid: 'e1', nome: 'Festival Fictício', inicio: '2027-05-17', status: 'previsao' }] }
+  await abrirApp(page, { plano: p })
+  await page.locator('header').getByRole('button', { name: 'Eventos' }).click()
+  const lista = page.locator('.eventos-viagem .eventos-lista li', { hasText: 'Festival Fictício' })
+  await lista.getByRole('button', { name: 'Incluir no dia: Festival Fictício' }).click()
+  await lista.getByRole('button', { name: 'Tirar Festival Fictício' }).click()
+  await page.locator('.eventos-viagem').getByRole('button', { name: 'Fechar' }).click()
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Exportar' }).click()])
+  const exportado = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'))
+  await escolherArquivo(page, testInfo, exportado)
+  await expect(page.locator('.modal li.dif-perda')).toHaveCount(0)
 })

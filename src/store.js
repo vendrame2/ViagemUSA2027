@@ -862,7 +862,7 @@ export function comparacaoImportacao(lido) {
     inicial && (l.campo === 'paradas' || (l.campo === 'notas' && !notaPropria)) ? { ...l, perde: false } : l)
   const arquivoEm = isoValido(lido.bruto.exported) ? lido.bruto.exported : null
   const maisNovo = Boolean(arquivoEm && isoValido(editadoEm) && Date.parse(arquivoEm) > Date.parse(editadoEm))
-  return { linhas, inicial, maisAntigo: maisAntigo(lido.bruto.exported, editadoEm), maisNovo, editadoEm, arquivoEm, importado: lerImportado(), avisos: lido.avisos }
+  return { linhas, inicial, maisAntigo: maisAntigo(arquivoEm, editadoEm), maisNovo, editadoEm, arquivoEm, importado: lerImportado(), avisos: lido.avisos }
 }
 
 // ---------- sync futuro (no-op com o adaptador local) ----------

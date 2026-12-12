@@ -346,18 +346,21 @@ button.primary:hover{background:#1d4ed8}
 .corrigir-horario input{min-height:44px;font-size:16px}
 .corrigir-horario .modal-acts button{min-height:44px}
 .ch-erro{color:var(--bad);font-weight:600;font-size:13px}
-.import-datas{font-size:12.5px;color:var(--cinza-4,#4b5563);margin:6px 0}
+.import-datas{font-size:12.5px;color:var(--cinza-1);margin:6px 0}
 .import-datas p{margin:2px 0}
 .import-dif{margin:8px 0}
 .import-dif h4{margin:0 0 4px;font-size:14px}
 .dif-secao{border:1px solid var(--cinza-3,#d1d5db);border-radius:10px;padding:0 10px;margin:4px 0}
-.dif-secao summary{cursor:pointer;font-weight:600;font-size:13.5px;min-height:36px;display:flex;align-items:center}
+.dif-secao summary{cursor:pointer;font-weight:600;font-size:13.5px;min-height:36px;display:flex;align-items:center;gap:4px;list-style:none}
+.dif-secao summary::-webkit-details-marker{display:none}
+.dif-secao summary .seta{width:16px;height:16px;transition:transform .15s}
+.dif-secao[open] summary .seta{transform:rotate(180deg)}
 .dif-secao ul{margin:0 0 8px;padding-left:18px;font-size:13px}
 .dif-secao li{margin:2px 0}
 .dif-perda{color:var(--bad)}
 .dif-aqui{font-weight:600;white-space:nowrap}
 .dif-aqui .ic{width:13px;height:13px;vertical-align:-2px}
-.dif-resto{font-size:12.5px;margin:0 0 8px;color:var(--cinza-4,#4b5563)}
+.dif-resto{font-size:12.5px;margin:0 0 8px;color:var(--cinza-1)}
 .aviso-novo{display:flex;gap:6px;align-items:flex-start;color:var(--bad);font-weight:600;font-size:13px}
 .aviso-novo .ic{width:15px;height:15px;flex:none;margin-top:1px}
 .ca-perto{display:flex;flex-direction:column;gap:4px;margin-top:4px}

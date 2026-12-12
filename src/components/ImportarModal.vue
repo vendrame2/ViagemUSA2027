@@ -1,9 +1,10 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useJanela } from '../lib/useJanela.js'
-import { TriangleAlert, Download, Lock } from 'lucide-vue-next'
+import { TriangleAlert, Download, Lock, ChevronDown } from 'lucide-vue-next'
 import { ui, plan, byId, importPlan, comparacaoImportacao, baixarArquivo, dadosParaContexto, dataHora, linhaDoAparelho } from '../store.js'
 import { diferencasPlanos, resumoPerdas } from '../lib/diferencas.js'
+import { soltarReferencias } from '../lib/plano.js'
 import { lerPlano, ehRespostaDeIA } from '../lib/validacao.js'
 import { montarContexto } from '../lib/contextoIA.js'
 import catalogo from '../data/locais.json'
@@ -25,7 +26,8 @@ const LIMITE_LINHAS = 30
 const diferencas = computed(() => {
   const c = comparacao.value
   if (!c || c.erro || !lido.value?.plano) return null
-  const d = diferencasPlanos(plan, lido.value.plano, byId, { inicial: c.inicial })
+  // sem as referências que o app deixa penduradas para o Desfazer (o arquivo exportado não as leva)
+  const d = diferencasPlanos(soltarReferencias(plan), lido.value.plano, byId, { inicial: c.inicial })
   const SECOES = [['dias', 'Dias'], ['paradas', 'Paradas'], ...(modo.value === 'roteiro' ? [] : [['avaliacoes', 'Avaliações']])]
   const secoes = SECOES.map(([k, rotulo]) => {
     const ls = [...d[k].filter(l => l.perda), ...d[k].filter(l => !l.perda)]
@@ -36,7 +38,7 @@ const diferencas = computed(() => {
   const falta = resumoPerdas(d.perdas, { pessoas: perdido('pessoas'), lancamentos: perdido('lancamentos'), eventos: perdido('eventos') })
   return { secoes, falta }
 })
-const linhaAparelho = computed(() => linhaDoAparelho(comparacao.value.editadoEm, comparacao.value.importado))
+const linhaAparelho = computed(() => (comparacao.value && !comparacao.value.erro ? linhaDoAparelho(comparacao.value.editadoEm, comparacao.value.importado) : ''))
 const erroVazio = ref(false)
 watch(text, () => { erroVazio.value = false }) // inclusive quando o texto vem do arquivo escolhido
 function close() { ui.showImport = false; text.value = '' }
@@ -95,7 +97,7 @@ function baixarContexto() {
           <h4 id="titulo-dif">O que muda</h4>
           <p v-if="!diferencas.secoes.length" class="nota-copia">{{ modo === 'roteiro' ? 'O roteiro do arquivo é igual ao deste aparelho.' : 'O roteiro e as avaliações do arquivo são iguais aos deste aparelho.' }}</p>
           <details v-for="s in diferencas.secoes" :key="s.k" class="dif-secao" :open="s.temPerda">
-            <summary>{{ s.rotulo }} ({{ s.total }})</summary>
+            <summary><ChevronDown class="seta" aria-hidden="true" />{{ s.rotulo }} ({{ s.total }})</summary>
             <ul>
               <li v-for="(l, i) in s.linhas" :key="i" :class="{ 'dif-perda': l.perda }">{{ l.texto }}<span v-if="l.perda" class="dif-aqui"> <TriangleAlert class="ic" aria-hidden="true" />só neste aparelho</span></li>
             </ul>
