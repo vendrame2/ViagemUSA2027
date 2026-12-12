@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { MOTIVOS, sugestoesPlanoB, buscarAlternativas } from '../lib/planoB.js'
 import { ICONE_MARCA } from '../lib/icones.js'
-import { plan, items, byId, localizarParada, definirPlanoB, aplicarPlanoB } from '../store.js'
+import { plan, items, byId, feitos, localizarParada, definirPlanoB, aplicarPlanoB } from '../store.js'
 
 // Plano B de uma parada (local do catálogo): alternativa para chuva e para cansaço
 const props = defineProps({ stopUid: { type: String, required: true } })
@@ -37,7 +37,9 @@ function escolher(id) { definirPlanoB(props.stopUid, aberto.value, id); aberto.v
         <template v-if="stop.planoB?.[m.k]">
           <span class="pb-nome">{{ byId[stop.planoB[m.k]]?.name }}<small v-if="jaNoRoteiro(stop.planoB[m.k])" class="pb-ja"> · {{ jaNoRoteiro(stop.planoB[m.k]) }}</small></span>
           <span class="pb-acoes">
-            <button type="button" :aria-label="`Usar o plano B (${m.rotulo.toLowerCase()}): ${byId[stop.planoB[m.k]]?.name}`" @click="aplicarPlanoB(stopUid, m.k)">Usar</button>
+            <!-- parada já feita: trocar o local passaria o Feito para o outro (o Feito é da parada) -->
+            <small v-if="feitos[stopUid]" class="pb-ja">parada já feita</small>
+            <button v-else type="button" :aria-label="`Usar o plano B (${m.rotulo.toLowerCase()}): ${byId[stop.planoB[m.k]]?.name}`" @click="aplicarPlanoB(stopUid, m.k)">Usar</button>
             <button type="button" :aria-label="`Tirar o plano B (${m.rotulo.toLowerCase()}): ${byId[stop.planoB[m.k]]?.name}`" @click="definirPlanoB(stopUid, m.k, null)">Tirar</button>
           </span>
         </template>

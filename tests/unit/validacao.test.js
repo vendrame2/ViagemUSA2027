@@ -50,7 +50,7 @@ test('avisos do que foi ignorado (nada some em silêncio)', () => {
         { uid: 's2', id: 'NYC-98-01', dur: 30 },
         { uid: 's3', atividade: { tipo: 'mergulho' }, dur: 30 },
         null,
-        { uid: 's4', id: 'NYC-01-02', dur: 30, fixo: '25:00', prioridade: 'urgente', planoB: { chuva: 'NYC-99-99' }, reserva: { status: 'talvez' }, evento: 'sumiu' },
+        { uid: 's4', id: 'NYC-01-02', dur: 30, fixo: '25:00', prioridade: 'urgente', planoB: { chuva: 'NYC-99-99' }, reserva: { status: 'talvez' }, evento: 'e' }, // evento presente mas inválido (o que some do arquivo sai em silêncio)
         { uid: 's4', id: 'NYC-01-04', dur: 30 },
         { uid: 's5', atividade: { tipo: 'jantar', onde: 'local', pos: { lat: 10, lng: 10 } }, dur: 30 },
       ] },

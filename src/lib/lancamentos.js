@@ -29,6 +29,26 @@ export const diaEfetivo = (l, pDia) => (l.parada && pDia.get(l.parada)) || l.dia
 
 export const novoLancamento = () => ({ uid: uid(), categoria: 'outros', descricao: '', valor: 0, moeda: 'USD', situacao: 'estimado' })
 
+// Ao trocar os dias (proposta inicial, "Só o roteiro"): o lançamento ligado a uma parada ou a um dia que
+// não está em `days` perde a ligação — a parada sai; o dia fica se ainda existe (senão, vale para a viagem
+// inteira). soltos: quantos perderam alguma ligação, para avisar antes. A lista não é normalizada aqui.
+export function soltarDeDias(lista, days) {
+  if (!Array.isArray(lista)) return { lista, soltos: 0 }
+  const ds = (Array.isArray(days) ? days : []).filter(d => d && typeof d === 'object')
+  const dias = new Set(ds.map(d => d.uid)), paradas = new Set(ds.flatMap(d => (Array.isArray(d.stops) ? d.stops : []).map(s => s?.uid)))
+  let soltos = 0
+  const nova = lista.map(l => {
+    if (!l || typeof l !== 'object') return l
+    const x = { ...l }
+    let perdeu = false
+    if (x.parada != null && !paradas.has(x.parada)) { delete x.parada; perdeu = true }
+    if (x.dia != null && !dias.has(x.dia)) { delete x.dia; perdeu = true }
+    if (perdeu) soltos++
+    return x
+  })
+  return { lista: nova, soltos }
+}
+
 // lançamento inválido some; campo opcional inválido some; undefined = nenhum lançamento
 export function normalizarLancamentos(lista, refs) {
   if (!Array.isArray(lista)) return undefined

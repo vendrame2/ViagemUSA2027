@@ -1,0 +1,65 @@
+import { test, expect } from './fixtures.js'
+import fs from 'node:fs'
+import { abrirApp } from './helpers.js'
+
+// Dívida, rodada 3 (itens de alto risco de #24, #25 e #38). Dados FICTÍCIOS.
+const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
+const MET = 'NYC-07-01'
+const LANC = extra => ({ uid: 'l1', categoria: 'ingressos', descricao: 'Ingresso', valor: 30, moeda: 'USD', situacao: 'pago', ...extra })
+
+test('parada já feita não oferece "Usar" o plano B (o Feito passaria para o outro local)', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'coberto no PC')
+  const p = structuredClone(REFERENCIA)
+  p.days[1].stops[0].planoB = { chuva: MET }
+  await abrirApp(page, { plano: p })
+  await page.evaluate(uid => localStorage.setItem('nyc2027-progress-v1', JSON.stringify({ [uid]: '2027-05-17T10:00:00.000Z' })), p.days[1].stops[0].uid)
+  await page.reload()
+  await page.waitForSelector('.app')
+  await page.locator('.day').nth(1).locator('.stop', { hasText: 'Rockefeller' }).locator('.t').click()
+  const chuva = page.locator('.ficha .plano-b .pb-linha', { hasText: 'Com chuva' })
+  await expect(chuva).toContainText('parada já feita')
+  await expect(chuva.getByRole('button', { name: 'Usar' })).toHaveCount(0)
+  await expect(chuva.getByRole('button', { name: /^Tirar/ })).toBeVisible()
+})
+
+test('"Proposta inicial" avisa antes quando um ingresso ligado a uma parada vai valer para a viagem inteira', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'botões do cabeçalho do PC')
+  const p = structuredClone(REFERENCIA)
+  p.lancamentos = [LANC({ parada: p.days[1].stops[0].uid })]
+  await abrirApp(page, { plano: p })
+  let mensagem = ''
+  page.once('dialog', d => { mensagem = d.message(); d.dismiss() })
+  await page.getByRole('button', { name: 'Proposta inicial' }).click()
+  await expect.poll(() => mensagem).toContain('1 lançamento de custo ligado a um dia ou parada passa a valer para a viagem inteira')
+})
+
+test('exportar põe a data desta exportação por cima de um "exported" antigo do plano', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'exportação coberta no PC')
+  await abrirApp(page, { plano: { ...structuredClone(REFERENCIA), exported: '2020-01-01T00:00:00.000Z' } })
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Exportar' }).click()])
+  const json = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'))
+  expect(Date.parse(json.exported)).toBeGreaterThan(Date.parse('2026-01-01'))
+})
+
+test('sem espaço para salvar: faixa com Exportar, que some quando volta a salvar', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'coberto no PC')
+  await abrirApp(page)
+  // o navegador recusa gravar o plano (cota cheia), como num aparelho sem espaço
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem
+    window.__cheio = true
+    Storage.prototype.setItem = function (k, v) {
+      if (window.__cheio && k === 'nyc2027-plan-v1') throw new DOMException('cheio', 'QuotaExceededError')
+      return original.call(this, k, v)
+    }
+  })
+  const n0 = await page.locator('.stop').count()
+  await page.locator('.day').first().locator('.stop').first().getByRole('button', { name: 'Tirar do dia' }).click()
+  const faixa = page.locator('.aviso-bloqueio')
+  await expect(faixa).toContainText('Sem espaço no navegador')
+  await expect(faixa.getByRole('button', { name: 'Exportar' })).toBeVisible()
+  await page.evaluate(() => { window.__cheio = false })
+  await page.locator('.day').first().locator('.stop').first().getByRole('button', { name: 'Tirar do dia' }).click()
+  await expect(faixa).toHaveCount(0)
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))).days.flatMap(d => d.stops)).toHaveLength(n0 - 2)
+})

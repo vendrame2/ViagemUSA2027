@@ -11,7 +11,8 @@
  * Contrato de um adaptador:
  *   name: string
  *   load(): Plano | null                    leitura inicial, síncrona (cache local)
- *   save(plano: Plano): void                chamada a cada mudança; o adaptador remoto deve agrupar (debounce)
+ *   save(plano: Plano): {ok, liberou}|void  chamada a cada mudança; o adaptador remoto deve agrupar (debounce);
+ *                                           ok false = não salvou (o app mostra a faixa "sem espaço")
  *   pull?(): Promise<Plano | null>          versão remota mais nova, ao abrir o app
  *   subscribe?(cb: (Plano) => void): () => void   mudanças feitas por outra pessoa (realtime)
  *

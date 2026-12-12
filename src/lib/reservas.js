@@ -63,8 +63,15 @@ function cpfValido(d) {
   const dv = n => { let s = 0; for (let i = 0; i < n; i++) s += +d[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r }
   return dv(9) === +d[9] && dv(10) === +d[10]
 }
+// prefixo e quantidade de dígitos das bandeiras (Visa, Mastercard, Amex, Diners, JCB, Elo, 6: Discover/
+// Hipercard/UnionPay/Elo): sem isso, ~10% dos números longos (bilhete aéreo, id de reserva) passariam no Luhn
+const BANDEIRAS = [
+  [/^4/, [16, 19]], [/^(5[1-5]|222[1-9]|22[3-9]\d|2[3-6]\d\d|27[01]\d|2720)/, [16]], [/^3[47]/, [15]],
+  [/^3(0[0-5]|[68])/, [14]], [/^35(2[89]|[3-8]\d)/, [16, 17, 18, 19]], [/^50/, [16]], [/^6/, [16, 17, 18, 19]],
+]
+const ehBandeira = d => BANDEIRAS.some(([re, tamanhos]) => tamanhos.includes(d.length) && re.test(d))
 // sequências de dígitos separadas por espaço ou hífen (ex.: "4111 1111 1111 1111 12/28" → grupos);
-// cartão: grupos consecutivos (a partir de qualquer grupo) com 13 a 19 dígitos, começando em 2–6, que
+// cartão: grupos consecutivos (a partir de qualquer grupo) com prefixo e tamanho de bandeira, que
 // passam no Luhn — assim a validade/CVV colados depois não escondem o número. Depois de "+" é telefone.
 export function pareceSegredo(texto) {
   const s = String(texto || '')
@@ -78,7 +85,7 @@ export function pareceSegredo(texto) {
       let d = ''
       for (let j = i; j < grupos.length && d.length < 19; j++) {
         d += grupos[j]
-        if (d.length >= 13 && d.length <= 19 && /^[2-6]/.test(d) && luhn(d)) return 'cartao'
+        if (ehBandeira(d) && luhn(d)) return 'cartao'
       }
     }
   }

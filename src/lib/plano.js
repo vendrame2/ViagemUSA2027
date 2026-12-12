@@ -211,7 +211,7 @@ export function prepararPlano(p, byId, A = null, opcoes) {
 
 // Coletor de avisos da leitura de um plano: conta o que foi ignorado (mensagens em validacao.js)
 export const novosAvisos = () => ({ completados: { dias: 0, paradas: 0 }, versao: false, dias: 0, desconhecidos: [], atividades: 0, paradas: 0, campos: {}, posicoes: 0, uids: 0, uidsInvalidos: 0,
-  capas: 0, curadoria: 0, limites: false, grupo: 0, cambio: false, eventos: 0, lancamentos: 0, blocos: [],
+  capas: 0, curadoria: 0, limites: false, grupo: 0, cambio: false, eventos: 0, lancamentos: 0, lancamentosSoltos: 0, blocos: [],
   internos: { reserva: 0, atividade: 0, evento: 0, lancamento: 0, pessoa: 0, avaliacao: 0 } })
 
 // Plano guardado neste aparelho, ao abrir o app: perdas = algo foi ignorado na leitura (ex.: data
@@ -223,7 +223,7 @@ const algum = v => (typeof v === 'number' ? v > 0 : typeof v === 'boolean' ? v :
 // ligada a um evento removido, lançamento de uma parada ou dia removidos, participante tirado do grupo.
 // Saem em silêncio antes da leitura que conta as perdas (um evento ignorado por data inválida continua
 // contando: ele está no arquivo, só não é válido).
-function soltarReferencias(p) {
+export function soltarReferencias(p) {
   if (!ehObj(p) || !Array.isArray(p.days)) return p
   const c = JSON.parse(JSON.stringify(p))
   const lista = v => (Array.isArray(v) ? v.filter(ehObj) : [])
@@ -249,6 +249,10 @@ function soltarReferencias(p) {
   }
   return c
 }
+
+// Plano como vai para o arquivo exportado: sem as referências do Desfazer (o outro aparelho as acusaria
+// como "ignoradas") e com a data desta exportação (por cima de um "exported" antigo guardado no plano)
+export const paraExportar = (plano, agora) => ({ ...soltarReferencias(plano), exported: agora })
 
 export function prepararSalvo(salvo, byId) {
   const A = novosAvisos()

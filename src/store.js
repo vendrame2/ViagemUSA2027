@@ -2,7 +2,7 @@
 import { reactive, computed, watch, ref } from 'vue'
 import catalog from './data/locais.json'
 import { proposal, makeStop, makeDay } from './data/proposta.js'
-import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia } from './lib/plano.js'
+import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia, paraExportar } from './lib/plano.js'
 import { ErroPlano, versaoMaisNova } from './lib/versao.js'
 import { COLORS, MODES } from './lib/constantes.js'
 import { dayStats, hhmm } from './lib/calculos.js'
@@ -21,7 +21,7 @@ import { carregarDetalhes, detalhesDados, detalhesEstado } from './lib/detalhes.
 import { custoDaViagem, custoDaParada } from './lib/custos.js'
 import { lancamentosDasReservas, reservaAtiva, reservaDaParada } from './lib/reservas.js'
 import { atividadeDoEvento, posicaoPorHorario, sincronizarComEvento } from './lib/eventos.js'
-import { normalizarLancamentos, refsDoPlano, ligacoesDeIngresso, totaisDeCustos, somaLancamentos, paradaDia, diaEfetivo } from './lib/lancamentos.js'
+import { normalizarLancamentos, refsDoPlano, ligacoesDeIngresso, totaisDeCustos, somaLancamentos, paradaDia, diaEfetivo, soltarDeDias } from './lib/lancamentos.js'
 
 // ---------- catálogo ----------
 export const items = catalog.items
@@ -63,9 +63,23 @@ function planoInicial() {
   }
 }
 export const plan = reactive(planoInicial())
+const lerVersoesLocais = () => { try { return lerVersoes(localStorage) } catch { return [] } }
+export const versoes = ref(lerVersoesLocais())
+// semEspaco: a última gravação falhou mesmo depois de liberar caches e cópias antigas (faixa com Exportar)
+export const salvamento = reactive({ semEspaco: false })
 // immediate: grava já na abertura — senão a proposta inicial ganharia uids novos a cada
 // carga até a 1ª edição, e as marcações de "Feito" (por uid) se perderiam
-watch(plan, v => { if (!bloqueioInicial) storage.save(v) }, { deep: true, immediate: true })
+watch(plan, v => {
+  if (bloqueioInicial) return
+  const r = storage.save(v)
+  if (!r) return
+  if (r.liberou) {
+    versoes.value = lerVersoesLocais()
+    // o aviso espera o módulo terminar de carregar (na abertura, ui ainda não existe)
+    if (r.ok) queueMicrotask(() => notify('Pouco espaço no navegador: cópias antigas e dados temporários foram apagados para salvar o plano'))
+  }
+  salvamento.semEspaco = !r.ok
+}, { deep: true, immediate: true })
 
 // Última alteração local do plano (para avisar quando um arquivo importado é mais antigo).
 // A gravação da abertura não conta; ao importar vale o "exported" do arquivo.
@@ -77,8 +91,6 @@ watch(plan, () => {
 }, { deep: true })
 
 // ---------- cópias de segurança (antes de importar, proposta inicial, limpar e restaurar) ----------
-const lerVersoesLocais = () => { try { return lerVersoes(localStorage) } catch { return [] } }
-export const versoes = ref(lerVersoesLocais())
 const copiaDoPlano = () => JSON.parse(JSON.stringify(plan))
 // Guarda uma cópia do plano atual e a devolve (para o Desfazer). Sem espaço no navegador,
 // pergunta antes de seguir; null = a pessoa cancelou.
@@ -415,7 +427,8 @@ export function definirPlanoB(stopUid, motivo, id) {
 // Usa o plano B: a parada vira o local alternativo (o original fica como plano B de volta), com Desfazer
 export function aplicarPlanoB(stopUid, motivo) {
   const p = localizarParada(stopUid)
-  if (!p) return
+  // parada já feita não troca de local: o Feito é da parada e passaria para o local alternativo
+  if (!p || feitos[stopUid]) return
   const s = plan.days[p.dayIdx].stops[p.stopIdx]
   const novo = usarPlanoB(s, motivo, byId)
   if (!novo) return
@@ -553,10 +566,14 @@ function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
 }
 
 export function resetPlan() {
-  if (!confirm('Substituir o plano atual pela proposta inicial do roteiro?')) return
+  const nova = normalizarPlano(proposal(), byId)
+  // os dias da proposta são outros: lançamento ligado a um dia ou parada passa a valer para a viagem inteira
+  const { soltos } = soltarDeDias(plan.lancamentos, nova.days)
+  const aviso = soltos ? `\n\n${soltos === 1 ? '1 lançamento de custo ligado a um dia ou parada passa' : `${soltos} lançamentos de custo ligados a dias ou paradas passam`} a valer para a viagem inteira.` : ''
+  if (!confirm('Substituir o plano atual pela proposta inicial do roteiro?' + aviso)) return
   const copia = prepararTroca('antes da proposta inicial')
   if (!copia) return
-  replacePlan(normalizarPlano(proposal(), byId), { manterCuradoria: true })
+  replacePlan(nova, { manterCuradoria: true })
   avisoComDesfazer('Proposta inicial aplicada', copia)
 }
 export function clearPlan() {
@@ -570,7 +587,7 @@ export function clearPlan() {
 // ---------- Exportar / Importar (compartilhamento via OneDrive) ----------
 export async function exportJson() {
   const name = 'nyc2027-plano-' + new Date().toISOString().slice(0, 10) + '.json'
-  return baixarArquivo(name, JSON.stringify({ exported: new Date().toISOString(), ...plan }, null, 2), 'Plano NYC 2027')
+  return baixarArquivo(name, JSON.stringify(paraExportar(plan, new Date().toISOString()), null, 2), 'Plano NYC 2027')
 }
 // Resumo dos dias e totais dos custos para o contexto para IA (o resto vem do plano e do catálogo).
 // Sem o grupo (grupo: false), os alertas são refeitos sem o perfil: a restrição de idade/altura não

@@ -1,7 +1,8 @@
 // Leitura de um plano importado: JSON → formato mínimo → migração → normalização, com mensagens
 // compreensíveis. Nada é descartado em silêncio: o normalizador conta o que ignora (avisos), e a tela
 // de importação mostra antes de importar.
-import { normalizarPlano, novosAvisos } from './plano.js'
+import { normalizarPlano, novosAvisos, soltarReferencias } from './plano.js'
+import { soltarDeDias } from './lancamentos.js'
 import { migrarPlano, ErroPlano, versaoMaisNova } from './versao.js'
 
 export const MSG_INESPERADO = 'Não foi possível ler este plano (formato inesperado).'
@@ -43,6 +44,7 @@ export function mensagensDeAvisos(a) {
   if (a.grupo) m.push(`${pl(a.grupo, 'pessoa do grupo ignorada', 'pessoas do grupo ignoradas')} (faixa inválida)`)
   if (a.cambio) m.push('Câmbio inválido ignorado')
   if (a.eventos) m.push(`${pl(a.eventos, 'evento ignorado', 'eventos ignorados')} (${a.eventos === 1 ? 'inválido' : 'inválidos'})`)
+  if (a.lancamentosSoltos) m.push(`${pl(a.lancamentosSoltos, 'lançamento de custo perde', 'lançamentos de custo perdem')} a ligação com a parada ou o dia que sai do roteiro`)
   if (a.lancamentos) m.push(`${pl(a.lancamentos, 'lançamento de custos ignorado', 'lançamentos de custos ignorados')} (${a.lancamentos === 1 ? 'inválido' : 'inválidos'})`)
   return m
 }
@@ -136,9 +138,16 @@ export function lerPlano(texto, byId, opcoes = {}) {
     const m = migrarPlano(bruto, opcoes)
     const a = novosAvisos()
     a.versao = m.versaoInvalida
-    const entrada = opcoes.base
-      ? { ...JSON.parse(JSON.stringify(opcoes.base)), days: completarComBase(m.plano.days, opcoes.base, a), version: m.plano.version }
-      : m.plano
+    // "Tudo": as referências que o app deixa penduradas para o Desfazer saem em silêncio (como ao abrir).
+    // "Só o roteiro": o grupo, os eventos e os lançamentos são do plano atual — o lançamento cuja parada ou
+    // dia sai do roteiro perde a ligação com um aviso próprio (não o genérico de campo ignorado)
+    let entrada
+    if (opcoes.base) {
+      entrada = { ...JSON.parse(JSON.stringify(opcoes.base)), days: completarComBase(m.plano.days, opcoes.base, a), version: m.plano.version }
+      const s = soltarDeDias(entrada.lancamentos, entrada.days)
+      if (s.lista) entrada.lancamentos = s.lista
+      a.lancamentosSoltos = s.soltos
+    } else entrada = soltarReferencias(m.plano)
     const plano = normalizarPlano(entrada, byId, a)
     return { bruto, plano, avisos: mensagensDeAvisos(a), migrado: m.migrado, ia, explicacao }
   } catch (e) {
