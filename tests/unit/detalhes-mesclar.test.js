@@ -149,7 +149,7 @@ test('mesma fonte com barra final ou maiúsculas no host não é conflito', () =
   const url = c.fontes['ex-topofrock'].url
   r.fontes = { 'ex-topofrock': { ...c.fontes['ex-topofrock'], url: url.replace('https://www.', 'https://WWW.') + '/' } }
   expect(mesclar(c, r).erros).toEqual([])
-  expect(normalizarUrl('https://WWW.Example.org/a/#x')).toBe('https://www.example.org/a')
+  expect(normalizarUrl('https://WWW.Example.org/a/#x')).toBe('https://example.org/a')
 })
 
 test('erro do schema diz o local e o campo', () => {
@@ -163,7 +163,7 @@ test('dataLocal usa o dia do relógio local, não o UTC', () => {
 
 // ---------- revisão do #21 ----------
 test('parâmetros de rastreio (utm_*, fbclid, gclid) não fazem a mesma fonte virar conflito', () => {
-  expect(normalizarUrl('https://www.example.org/a/?utm_source=x&b=1&fbclid=z')).toBe('https://www.example.org/a?b=1')
+  expect(normalizarUrl('https://www.example.org/a/?utm_source=x&b=1&fbclid=z')).toBe('https://example.org/a?b=1')
 })
 test('resumo conta campos removidos na rodada completa e "acrescentado" quando o campo era desconhecido', () => {
   const c = mesclar(vazio(), rodada()).resultado
@@ -176,4 +176,50 @@ test('resumo conta campos removidos na rodada completa e "acrescentado" quando o
   const { resumo } = mesclar(c, r)
   expect(resumo.join('\n')).toContain('NYC-01-03: removidos dicas_foto')
   expect(resumo.join('\n')).toContain('endereco: 1 acrescentado')
+})
+
+// ---------- rodada 4 (#23) ----------
+import { normalizarUrl } from '../../scripts/detalhes/mesclar.mjs'
+test('www. e o host sem www. são a mesma fonte', () => {
+  expect(normalizarUrl('https://www.site.com/a/')).toBe(normalizarUrl('https://site.com/a'))
+})
+test('complemento: "não se aplica" não vira "desconhecido"; categoria diferente e nada aceito são avisados', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  expect(c.locais['NYC-06-16'].restricoes).toEqual({ status: 'nao_se_aplica' })
+  const r = complemento({ 'NYC-06-16': { categoria: 'parque', verificado_em: '2026-12-20', restricoes: { status: 'desconhecido' } } })
+  const { resultado, avisos } = mesclar(c, r)
+  expect(resultado.locais['NYC-06-16'].restricoes).toEqual({ status: 'nao_se_aplica' })
+  expect(resultado.locais['NYC-06-16'].categoria).toBe('museu')
+  expect(resultado.locais['NYC-06-16'].verificado_em).toBe(c.locais['NYC-06-16'].verificado_em) // nada aceito: a data não avança
+  const txt = avisos.join('\n')
+  expect(txt).toContain('NYC-06-16: restricoes era "não se aplica" e voltou "desconhecido"; mantido o consolidado')
+  expect(txt).toContain('NYC-06-16: categoria "parque" diferente da consolidada ("museu"); ignorada')
+  expect(txt).toContain('NYC-06-16: nenhum campo aceito; verificado_em mantido')
+})
+test('resumo lista as fontes acrescentadas e removidas', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  const { resumo } = mesclar(c, complemento({ 'NYC-01-03': { categoria: 'observatorio', verificado_em: '2026-12-20', precos: precoGratis } }))
+  expect(resumo.join('\n')).toContain('fontes acrescentadas: top-precos')
+  c.fontes.orfa = { titulo: 'Sem uso', url: 'https://site.com/x', consultado_em: '2026-12-15' } // nenhum registro a usa: a limpeza tira
+  const removida = mesclar(c, complemento({ 'NYC-01-03': { categoria: 'observatorio', verificado_em: '2026-12-20', precos: precoGratis } }))
+  expect(removida.resumo.join('\n')).toContain('fontes removidas: orfa')
+})
+test('rodada em que todo local foi pulado (mais antigo) não muda nada: inalterado', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  const r = mesclar(c, complemento({ 'NYC-01-03': { categoria: 'observatorio', verificado_em: '2026-01-01', precos: precoGratis } }))
+  expect(r.inalterado).toBe(true)
+  expect(mesclar(c, complemento({ 'NYC-01-03': { categoria: 'observatorio', verificado_em: '2026-12-20', precos: precoGratis } })).inalterado).toBeFalsy()
+})
+test('com rejeitarExemplo (a linha de comando), rodada com example.org ou "[EXEMPLO]" é recusada', () => {
+  const r = mesclarRodada(vazio(), rodada(), catalogo, { hoje: HOJE, rejeitarExemplo: true })
+  expect(r.resultado).toBeNull()
+  expect(r.erros.join('\n')).toMatch(/example\.org|\[EXEMPLO\]/)
+})
+test('rodada com mais de 20 locais é recusada', () => {
+  const r = rodada()
+  const modelo = r.locais['NYC-01-03']
+  const ids = catalogo.items.map(i => i.id).filter(id => !r.locais[id]).slice(0, 21)
+  for (const id of ids) r.locais[id] = { ...structuredClone(modelo), categoria: modelo.categoria }
+  const { erros } = mesclar(vazio(), r)
+  expect(erros.join('\n')).toContain('locais na rodada (máx. 20)')
 })

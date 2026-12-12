@@ -3,6 +3,7 @@
 //   node scripts/detalhes/cli.mjs mesclar <rodada.json>
 //   node scripts/detalhes/cli.mjs pedido              (próximo lote da rodada complementar, em dados/pedidos/)
 import fs from 'node:fs'
+import { lerJson } from './arquivo.mjs'
 import path from 'node:path'
 import { validarDetalhes } from './validar.mjs'
 import { mesclarRodada, dataLocal } from './mesclar.mjs'
@@ -13,7 +14,7 @@ const CATALOGO = path.join(RAIZ, 'src/data/locais.json')
 const CONSOLIDADO = path.join(RAIZ, 'public/dados/locais-detalhes.json')
 const RODADAS = path.join(RAIZ, 'dados/rodadas')
 
-const ler = f => JSON.parse(fs.readFileSync(f, 'utf8'))
+const ler = f => lerJson(fs.readFileSync(f, 'utf8'), f)
 const [comando, arquivo] = process.argv.slice(2)
 
 if (comando === 'pedido') {
@@ -40,16 +41,16 @@ if (!['validar', 'mesclar'].includes(comando) || !arquivo) {
 }
 
 let dados
-try { dados = ler(arquivo) } catch (e) { console.error(`não consegui ler ${arquivo} como JSON: ${e.message}`); process.exit(1) }
+try { dados = ler(arquivo) } catch (e) { console.error(e.message); process.exit(1) }
 const catalogo = ler(CATALOGO)
 const listar = (titulo, itens) => { if (itens.length) { console.log(titulo); itens.forEach(i => console.log('  - ' + i)) } }
 
 if (comando === 'validar') {
-  const r = validarDetalhes(dados, catalogo, { modo: 'rodada' })
+  const r = validarDetalhes(dados, catalogo, { modo: 'rodada', rejeitarExemplo: true })
   listar('ERROS:', r.erros); listar('AVISOS:', r.avisos)
   const n = Object.keys(r.bytesPorLocal).length
   // válida sozinha: confere também se mescla (ex.: limite de 4 fontes somando as que o local já tem)
-  const m = r.erros.length ? null : mesclarRodada(ler(CONSOLIDADO), dados, catalogo)
+  const m = r.erros.length ? null : mesclarRodada(ler(CONSOLIDADO), dados, catalogo, { rejeitarExemplo: true })
   if (m) listar('AO MESCLAR:', m.erros)
   const ruim = r.erros.length || m?.erros.length
   console.log(`${ruim ? '✗ inválido' : '✓ válido'} — ${n} locais, ${r.total} bytes`)
@@ -57,9 +58,11 @@ if (comando === 'validar') {
 }
 
 const consolidado = ler(CONSOLIDADO)
-const { resultado, avisos, erros, resumo = [] } = mesclarRodada(consolidado, dados, catalogo)
+const { resultado, avisos, erros, resumo = [], inalterado } = mesclarRodada(consolidado, dados, catalogo, { rejeitarExemplo: true })
 listar('ERROS:', erros); listar('AVISOS (revise antes do commit):', avisos); listar('O QUE MUDOU:', resumo)
 if (!resultado) { console.log('✗ nada foi alterado'); process.exit(1) }
+// todo local pulado ou recusado: o consolidado não é regravado (só mudaria a data) nem a rodada guardada
+if (inalterado) { console.log('= nada mudou: consolidado e rodadas ficam como estavam'); process.exit(0) }
 
 fs.mkdirSync(RODADAS, { recursive: true })
 const nomeRodada = (dados.rodada || dados.gerado_em) + '.json'

@@ -130,3 +130,10 @@ test('observações (obs) de cada campo aparecem na ficha', async ({ page, isMob
   for (const t of ['Só para o tour guiado.', 'Ingresso apenas do tour.', 'Visita rápida.', 'Feriados variam.', 'Boa opção para dia de chuva.']) await expect(ficha).toContainText(t)
   await expect(ficha.locator('details.secao', { hasText: 'Acessibilidade e conforto' }).locator('.selo-curadoria')).toHaveText('sugestão')
 })
+
+test('só com relacionados (sem partes), a seção se chama "Combina com"', async ({ page, isMobile }) => {
+  await abrirApp(page, { detalhes: comMudanca(d => { d.locais['NYC-01-03'].relacionados = ['NYC-06-17'] }) })
+  const ficha = await abrirFicha(page, isMobile, 'NYC-01-03')
+  await expect(ficha.locator('summary', { hasText: 'Combina com' })).toHaveCount(1)
+  await expect(ficha.locator('summary', { hasText: 'Também neste local' })).toHaveCount(0)
+})

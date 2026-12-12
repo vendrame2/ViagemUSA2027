@@ -186,7 +186,7 @@ const grade = computed(() => gradeResumo(props.registro, byId[props.localId]))
     </details>
 
     <details v-if="temRelacoes" class="secao" open>
-      <summary>{{ parteDe ? 'Parte de outra atração' : 'Também neste local' }}</summary>
+      <summary>{{ parteDe ? 'Parte de outra atração' : partes.length ? 'Também neste local' : 'Combina com' }}</summary>
       <div class="secao-corpo">
         <p v-if="parteDe">{{ r.relacao.tipo === 'experiencia_interna' ? 'Experiência dentro de' : 'Parte de' }}
           <button type="button" class="link-local" @click="abrirFicha(parteDe)">{{ byId[parteDe].name }}</button>

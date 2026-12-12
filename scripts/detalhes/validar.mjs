@@ -6,6 +6,7 @@ import fs from 'node:fs'
 
 export const LIMITES = {
   bytesPorLocal: 3000,        // teto por registro
+  locaisPorRodada: 20,        // lotes do pedido (§11)
   mediaPorRodada: 2750,       // garante 186 locais + fontes dentro do consolidado
   bytesArquivo: 560 * 1024,   // 573.440 bytes
   fontesPorLocal: 4,
@@ -38,7 +39,7 @@ function ondeNoArquivo(caminho) {
 }
 
 // Valida um arquivo de detalhes. modo 'rodada' aplica também a média por local.
-export function validarDetalhes(dados, catalogo, { modo = 'rodada' } = {}) {
+export function validarDetalhes(dados, catalogo, { modo = 'rodada', rejeitarExemplo = false } = {}) {
   const erros = [], avisos = []
   if (!validarSchema(dados)) {
     for (const e of validarSchema.errors) {
@@ -50,6 +51,15 @@ export function validarDetalhes(dados, catalogo, { modo = 'rodada' } = {}) {
     }
   }
   if (dados?.exemplo === true) avisos.push('arquivo marcado como exemplo (exemplo=true): não pode ser consolidado')
+  if (modo === 'rodada' && dados?.locais && typeof dados.locais === 'object' && Object.keys(dados.locais).length > LIMITES.locaisPorRodada)
+    erros.push(`${Object.keys(dados.locais).length} locais na rodada (máx. ${LIMITES.locaisPorRodada}): divida em lotes`)
+  // fontes de exemplo copiadas do modelo (a IA às vezes devolve o exemplo): recusadas na linha de comando
+  if (rejeitarExemplo) {
+    for (const [k, f] of Object.entries(dados?.fontes || {})) {
+      if (/(^|\.)example\.(org|com|net)$/i.test((() => { try { return new URL(f?.url).hostname } catch { return '' } })())) erros.push(`fonte "${k}": URL de exemplo (${f.url})`)
+      if (/\[EXEMPLO\]/.test(f?.titulo || '')) erros.push(`fonte "${k}": título de exemplo ("[EXEMPLO]")`)
+    }
+  }
 
   const ids = new Set(catalogo.items.map(i => i.id))
   const locais = dados && typeof dados.locais === 'object' && dados.locais ? dados.locais : {}
