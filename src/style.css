@@ -118,6 +118,14 @@ button.primary:hover{background:#1d4ed8}
 .dia-linha:hover{background:var(--cinza-4)}
 /* durante um arraste, as linhas recolhidas mostram que aceitam o soltar (vai para o fim daquele dia) */
 .dia-alvo{border-radius:14px}
+/* "Ajustes do dia" (PC, #40) */
+.dh .ajustes{margin-top:6px;font-size:12px;color:var(--cinza-1)}
+.dh .ajustes>summary{display:flex;align-items:center;gap:4px;cursor:pointer;list-style:none;min-height:28px;white-space:nowrap;overflow:hidden}
+.dh .ajustes>summary::-webkit-details-marker{display:none}
+.dh .ajustes>summary .seta{width:13px;height:13px;flex:none;transition:transform .15s}
+.dh .ajustes[open]>summary .seta{transform:rotate(90deg)}
+.aj-previa{overflow:hidden;text-overflow:ellipsis;color:var(--cinza-2);font-style:italic}
+.dh input.data-ajuste{font:inherit;font-size:12px;border:1px solid var(--cinza-3);border-radius:6px;padding:1px 4px}
 .dia-alvo.aceita{outline:2px dashed var(--dc);outline-offset:-2px;background:color-mix(in srgb,var(--dc) 6%,#fff)}
 .dia-alvo>.ghost{display:none}
 .dia-linha .seta{width:14px;height:14px;color:var(--cinza-2);flex:none}

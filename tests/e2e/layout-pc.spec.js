@@ -122,3 +122,37 @@ test('soltar uma parada do dia aberto na linha de outro dia: sai daqui e vai par
   await linha(page, 1).click()
   await expect(dias(page).nth(1).locator('.stop').last()).toContainText(nome)
 })
+
+// ---------- "Ajustes do dia" ----------
+test('Ajustes do dia começa fechado e abre; o tema fica no cabeçalho', async ({ page }) => {
+  await abrirApp(page)
+  const aberto = dias(page).nth(0)
+  await expect(aberto.getByLabel('Saída do hotel')).toBeHidden()
+  await expect(aberto.getByLabel('Tema do dia')).toBeVisible()
+  await aberto.locator('summary', { hasText: 'Ajustes do dia' }).click()
+  await expect(aberto.getByLabel('Saída do hotel')).toBeVisible()
+  await expect(aberto.getByLabel('Data do dia')).toBeVisible()
+  await expect(aberto.getByLabel('Observações do dia')).toBeVisible()
+})
+
+test('Ajustes aberto continua aberto ao trocar de dia', async ({ page }) => {
+  await abrirApp(page)
+  await dias(page).nth(0).locator('summary', { hasText: 'Ajustes do dia' }).click()
+  await linha(page, 1).click()
+  await expect(dias(page).nth(1).getByLabel('Saída do hotel')).toBeVisible()
+})
+
+test('observação preenchida aparece no resumo com Ajustes fechado', async ({ page }) => {
+  await abrirApp(page)
+  const aberto = dias(page).nth(0)
+  const resumo = aberto.locator('details.ajustes > summary')
+  await resumo.click()
+  await aberto.getByLabel('Observações do dia').fill('')
+  await resumo.click()
+  await expect(resumo).toHaveText('Ajustes do dia')
+  await resumo.click()
+  await aberto.getByLabel('Observações do dia').fill('Chegada 07h30 (confirmar)\nimigração')
+  await resumo.click()
+  await expect(resumo).toContainText('Chegada 07h30 (confirmar)')
+  await expect(resumo).not.toContainText('imigração')
+})

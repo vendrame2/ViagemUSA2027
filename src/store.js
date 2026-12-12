@@ -145,6 +145,7 @@ export const ui = reactive({
   planoBloqueado: bloqueioInicial, // plano salvo é de uma versão mais nova do app (mensagem)
   active: 0,            // índice do dia em foco, ou 'all'
   mapaTodos: false,     // PC: mapa com todos os dias sem fechar o dia aberto (#40); não é guardado
+  ajustesDia: false,    // PC: "Ajustes do dia" aberto (vale para todos os dias até fechar); não é guardado
   ficha: null,          // { localId, stopUid, foco } da ficha aberta, ou null
   focusSeq: 0,          // incrementa a cada seleção, para o mapa centralizar
   mapa: carregarPrefs(), // { fundoNeutro, mostrarCatalogo, trajetoRuas }, lembrado no aparelho
