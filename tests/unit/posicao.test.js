@@ -12,7 +12,7 @@ test('coordenadas', () => {
 
 test('link longo: !3d!4d vence @', () => {
   expect(lerTexto('https://www.google.com/maps/place/Katz%27s+Delicatessen/@40.7223,-73.9894,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d40.7222!4d-73.9874!16s%2Fg%2F1'))
-    .toEqual(pos(40.7222, -73.9874))
+    .toEqual({ ...pos(40.7222, -73.9874), nome: "Katz's Delicatessen" })
 })
 
 test('link com q/query/@', () => {
@@ -30,6 +30,7 @@ test('link curto', () => {
 test('texto compartilhado', () => {
   expect(lerTexto("Katz's Delicatessen\n205 E Houston St, New York, NY 10002, United States\nhttps://maps.app.goo.gl/AbCdEf")).toEqual({
     tipo: 'endereco',
+    nome: "Katz's Delicatessen",
     endereco: "Katz's Delicatessen, 205 E Houston St, New York, NY 10002, United States",
     consultas: ["Katz's Delicatessen, 205 E Houston St, New York, NY 10002, United States", '205 E Houston St, New York, NY 10002, United States'],
   })
@@ -60,4 +61,22 @@ test('q= com vírgula codificada ou +', () => {
 
 test('hemisfério com sinal não inverte duas vezes', () => {
   expect(lerTexto('-40.7484 S, -73.9857 W')).toEqual(pos(-40.7484, -73.9857))
+})
+
+// ---------- #39: nome do lugar a partir do link ----------
+const ELLEN = 'https://www.google.com/maps/place/Ellen%E2%80%99s+Stardust+Diner/@40.7617835,-73.9834774,1436m/data=!3m1!1e3!4m6!3m5!1s0x89c25856265dceff:0x1e8167222d4fd3db!8m2!3d40.7618723!4d-73.9834356!16s%2Fm%2F03wd_38?hl=pt-PT&entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D'
+const BROOKLYN = 'https://www.google.com/maps/place/Brooklyn+Diner+USA/@40.765626,-73.9808191,844m/data=!3m2!1e3!5s0x89c258f84ba28233:0xddd78328f479a8a1!4m14!1m7!3m6!1s0x89c258f7986e5f8f:0x5acf86cddfd87133!2sBrooklyn+Diner+USA!8m2!3d40.765626!4d-73.9808191!16s%2Fg%2F1tnbm122!3m5!1s0x89c258f7986e5f8f:0x5acf86cddfd87133!8m2!3d40.765626!4d-73.9808191!16s%2Fg%2F1tnbm122?hl=pt-PT&entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D'
+test('link do Google Maps traz o nome do lugar junto com a posição (apóstrofo tipográfico preservado)', () => {
+  expect(lerTexto(ELLEN)).toEqual({ ...pos(40.7618723, -73.9834356), nome: 'Ellen’s Stardust Diner' })
+  expect(lerTexto(BROOKLYN)).toEqual({ ...pos(40.765626, -73.9808191), nome: 'Brooklyn Diner USA' })
+})
+test('sem /place/, o nome vem do !2s; "nome" que é coordenada ou vazio não conta; link curto continua sem nome', () => {
+  expect(lerTexto('https://www.google.com/maps/@40.7,-73.9,15z/data=!4m5!3m4!1s0x0:0x0!2sJoe%27s+Pizza!8m2!3d40.73!4d-73.99').nome).toBe("Joe's Pizza")
+  expect(lerTexto('https://www.google.com/maps/place/40.7618,-73.9834/@40.7618,-73.9834,17z')).toEqual(pos(40.7618, -73.9834))
+  expect(lerTexto('https://www.google.com/maps/place//@40.7618,-73.9834,17z')).toEqual(pos(40.7618, -73.9834))
+  expect(lerTexto('https://maps.app.goo.gl/AbCdEf')).toEqual({ tipo: 'link-curto' })
+})
+test('nome do link é cortado no limite do título (60)', () => {
+  const longo = 'A'.repeat(80)
+  expect(lerTexto(`https://www.google.com/maps/place/${longo}/@40.7,-73.9,17z`).nome).toHaveLength(60)
 })

@@ -35,6 +35,20 @@ function decodificado(link) {
   try { return decodeURIComponent(link.replace(/\+/g, ' ')) } catch { return link }
 }
 
+// Nome do lugar num link do Google Maps (#39): o trecho /maps/place/<nome>/ ou, na falta, o !2s<nome> de
+// data=. Já vem com os escapes desfeitos. "Nome" que é coordenada ou vazio não conta; cortado no limite
+// do título da atividade (60).
+const NOME_MAX = 60
+const SO_COORDENADAS = /^[-+]?\d{1,3}(?:\.\d+)?\s*,\s*[-+]?\d{1,3}(?:\.\d+)?$/
+function nomeDoLink(link) {
+  for (const re of [/\/maps\/place\/([^/@?]+)/, /!2s([^!]+)/]) {
+    const n = re.exec(link)?.[1]?.trim()
+    if (n && !SO_COORDENADAS.test(n)) return n.slice(0, NOME_MAX)
+  }
+  return ''
+}
+const comNome = (r, links) => { const nome = links.map(nomeDoLink).find(Boolean); return nome ? { ...r, nome } : r }
+
 export function lerTexto(texto) {
   const t = typeof texto === 'string' ? texto.trim() : ''
   if (!t) return VAZIO
@@ -44,7 +58,7 @@ export function lerTexto(texto) {
     for (const link of links) {
       const m = link.match(re)
       const r = m && comPos(par(m[1], m[2]))
-      if (r) return r
+      if (r) return comNome(r, links)
     }
   }
   const c = t.match(COORDENADAS)
@@ -65,5 +79,6 @@ export function lerTexto(texto) {
   if (!linhas.length) return { tipo: LINK_CURTO.test(t) ? 'link-curto' : 'link-sem-posicao' }
   const endereco = linhas.join(', ')
   // o nome do lugar (1ª linha do texto compartilhado) nem sempre é conhecido do OpenStreetMap
-  return { tipo: 'endereco', endereco, consultas: linhas.length > 1 ? [endereco, linhas.slice(1).join(', ')] : [endereco] }
+  // texto compartilhado pelo Google Maps: a 1ª linha é o nome do lugar (sugestão de título, #39)
+  return { tipo: 'endereco', ...(linhas.length > 1 && { nome: linhas[0].slice(0, NOME_MAX) }), endereco, consultas: linhas.length > 1 ? [endereco, linhas.slice(1).join(', ')] : [endereco] }
 }

@@ -59,6 +59,12 @@ watch(() => props.stopUid, () => {
 }, { immediate: true })
 
 const lido = computed(() => lerTexto(texto.value))
+// nome do lugar no link ou no texto compartilhado (#39): é sugestão — preenche o título só se ele ainda é
+// o padrão do tipo; com título escrito, a pessoa escolhe "Usar o nome do link"
+const tituloPadrao = a => !a.titulo.trim() || a.titulo === TIPO[a.tipo].rotulo
+const nomeSugerido = computed(() => { const n = lido.value.nome, a = atividade.value; return n && a && n !== a.titulo ? n : '' })
+function aplicarNome(uid) { const a = atividade.value; if (uid === props.stopUid && a && lido.value.nome && tituloPadrao(a)) a.titulo = lido.value.nome }
+function usarNome() { if (nomeSugerido.value) atividade.value.titulo = nomeSugerido.value }
 // sem internet só o endereço fica impedido; coordenadas e links funcionam
 const podeLocalizar = computed(() => !buscando.value && lido.value.tipo !== 'vazio' && (online.value || lido.value.tipo !== 'endereco'))
 const mensagem = computed(() => aviso.value || (!online.value ? MSG.offline : ''))
@@ -71,7 +77,7 @@ async function localizar() {
   const r = lido.value
   if (r.tipo === 'link-curto') { aviso.value = MSG.curto; return }
   if (r.tipo === 'link-sem-posicao') { aviso.value = MSG.semPosicao; return }
-  if (r.tipo === 'pos') { definirPosicao(props.stopUid, r.pos); return }
+  if (r.tipo === 'pos') { if (definirPosicao(props.stopUid, r.pos)) aplicarNome(props.stopUid); return }
   if (r.tipo !== 'endereco') return
   const minha = ++busca, uid = props.stopUid, nome = destino.value.nome
   buscando.value = true
@@ -85,7 +91,7 @@ async function localizar() {
 // o endereço só é gravado junto com a posição escolhida (sem resultado, nada é gravado)
 function escolher(r) {
   const { uid, endereco } = resultados.value
-  if (definirPosicao(uid, { lat: r.lat, lng: r.lng }, endereco)) resultados.value = null
+  if (definirPosicao(uid, { lat: r.lat, lng: r.lng }, endereco)) { resultados.value = null; aplicarNome(uid) }
 }
 function marcarNoMapa() {
   ui.marcarNoMapa = props.stopUid
@@ -124,6 +130,7 @@ function marcarNoMapa() {
         <button type="button" @click="marcarNoMapa"><Crosshair class="ic" aria-hidden="true" />Marcar no mapa</button>
       </div>
       <p v-if="mensagem" class="pa-aviso" role="status">{{ mensagem }}</p>
+      <button v-if="nomeSugerido && !tituloPadrao(atividade)" type="button" class="pa-usar-nome" @click="usarNome">Usar o nome do link: {{ nomeSugerido }}</button>
       <div v-if="resultados" class="pa-resultados">
         <ul>
           <li v-for="(r, i) in resultados.lista" :key="i"><button type="button" @click="escolher(r)">{{ r.nome }}</button></li>

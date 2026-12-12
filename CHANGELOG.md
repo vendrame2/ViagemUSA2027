@@ -8,6 +8,7 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 - **Card resumido da lista (#19):** cada local mostra, quando se sabe, categoria, duração recomendada, preço curto e reserva ("Observatório · 1h30 · a partir de US$ 42 · reserva recomendada"); "reserva obrigatória" em destaque.
 - **Ficha do local (#20):** botão "Copiar" (nome, endereço, horário, link do mapa e site, para mandar à família); resumo de relance no alto (duração, entrada, esforço, acessibilidade, ambiente, reserva, com "a verificar" no que não se sabe); "Perto daqui" com os 5 locais mais próximos; fotos com autor e licença, "Foto não é deste local", "Voltar à capa automática" e capa que não carrega caindo numa alternativa.
+- **Nome do lugar pelo link (#39):** colar um link do Google Maps (ou o texto compartilhado pelo app) numa atividade traz o nome do lugar: preenche o título se ele ainda é o padrão; se já foi escrito, aparece "Usar o nome do link".
 - **Rodada complementar dos detalhes (#21):** `npm run detalhes:pedido` gera o pedido do próximo lote para a pesquisa externa, e a mesclagem em modo complemento troca só os campos trazidos.
 
 ## 2026-12-12 — publicado (2ª publicação do dia)
