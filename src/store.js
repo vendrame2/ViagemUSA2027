@@ -1,5 +1,5 @@
 // Estado compartilhado do app: catálogo, plano (dias e paradas), filtros e UI.
-import { reactive, computed, watch, ref } from 'vue'
+import { reactive, computed, watch, ref, nextTick } from 'vue'
 import catalog from './data/locais.json'
 import { proposal, makeStop, makeDay } from './data/proposta.js'
 import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia, paraExportar } from './lib/plano.js'
@@ -813,14 +813,32 @@ export function irParaProximoNaoAvaliado(atualId) {
 // Importa o plano lido (lerPlano); false se ele não serve ou se a pessoa cancelou
 // Devolve false se a pessoa cancelou (sem espaço para a cópia)
 // lido: resultado de lerPlano (src/lib/validacao.js, carregado com a janela de importação)
+// Última importação ({ em, arquivo: exported do arquivo ou null }) e última alteração, para a janela de
+// importação e Versões (#15)
+export const CHAVE_IMPORTADO = 'nyc2027-importado-v1'
+export function lerImportado() {
+  try { const v = JSON.parse(localStorage.getItem(CHAVE_IMPORTADO)); return v && typeof v.em === 'string' ? v : null } catch { return null }
+}
+export function ultimaAlteracao() { try { return localStorage.getItem(CHAVE_EDITADO) } catch { return null } }
+const isoValido = s => typeof s === 'string' && !Number.isNaN(Date.parse(s))
+const gravarOuTirar = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch { /* opcional */ } }
 export function importPlan(lido) {
   if (!lido || lido.erro) return false
   // só depois de validado e normalizado: a cópia e a marca de edição não podem sair de um arquivo ruim
   const copia = prepararTroca('antes de importar')
   if (!copia) return false
-  editadoForcado = Number.isNaN(Date.parse(lido.bruto.exported)) ? null : lido.bruto.exported
+  const antes = { editado: ultimaAlteracao(), importado: lerImportado() }
+  const arquivo = isoValido(lido.bruto.exported) ? lido.bruto.exported : null
+  editadoForcado = arquivo
   replacePlan(lido.plano)
-  avisoComDesfazer('Plano importado', copia)
+  nextTick(() => { editadoForcado = null }) // plano igual ao do arquivo: o vigia não roda e a marca não pode sobrar
+  gravarOuTirar(CHAVE_IMPORTADO, JSON.stringify({ em: new Date().toISOString(), arquivo }))
+  // o Desfazer devolve o plano e as datas de antes (reimportar o mesmo arquivo não acusa "mais antigo" à toa)
+  notify('Plano importado', { rotulo: 'Desfazer', fn: () => {
+    restaurarPlano(copia)
+    gravarOuTirar(CHAVE_IMPORTADO, antes.importado ? JSON.stringify(antes.importado) : null)
+    nextTick(() => gravarOuTirar(CHAVE_EDITADO, antes.editado)) // depois do vigia, que grava "agora"
+  } })
   return true
 }
 // Comparação Atual × Arquivo para o modal de importação, com os avisos do que será ignorado;
@@ -835,7 +853,9 @@ export function comparacaoImportacao(lido) {
   const notaPropria = Object.values(plan.curadoria).some(e => e.nota)
   const linhas = compararPlanos(plan, lido.plano).map(l =>
     inicial && (l.campo === 'paradas' || (l.campo === 'notas' && !notaPropria)) ? { ...l, perde: false } : l)
-  return { linhas, inicial, maisAntigo: maisAntigo(lido.bruto.exported, editadoEm), editadoEm, avisos: lido.avisos }
+  const arquivoEm = isoValido(lido.bruto.exported) ? lido.bruto.exported : null
+  const maisNovo = Boolean(arquivoEm && isoValido(editadoEm) && Date.parse(arquivoEm) > Date.parse(editadoEm))
+  return { linhas, inicial, maisAntigo: maisAntigo(lido.bruto.exported, editadoEm), maisNovo, editadoEm, arquivoEm, importado: lerImportado(), avisos: lido.avisos }
 }
 
 // ---------- sync futuro (no-op com o adaptador local) ----------
