@@ -393,10 +393,10 @@ Atenção: os valores e as URLs `example.org` são **ilustrativos**. Copie só o
 
 ## Rodada complementar (modo complemento)
 
-Para completar só o que falta (rodada 2 em diante), não use este texto inteiro: gere o pedido do lote com
+Para completar só o que falta (rodada 2 em diante), não use este texto inteiro: gere o próximo pedido com
 
 ```
-npm run detalhes:pedido -- 1
+npm run detalhes:pedido
 ```
 
-O comando grava `dados/pedidos/pedido-AAAA-MM-DD-lote-1.md` (fora do Git) com as regras do modo complemento, as fontes que os locais do lote já usam e a tabela dos locais com os campos que faltam (`precos`, `reserva`, `horarios`, `endereco`), em lotes de até 20: museus e observatórios sem preço primeiro, depois os de prioridade alta. Cole o texto numa IA, salve o JSON da resposta em `dados/rodadas/` e rode `npm run detalhes:validar -- <arquivo>` e `npm run detalhes:mesclar -- <arquivo>`. A mesclagem troca só os campos trazidos e lista o que mudou.
+O comando grava `dados/pedidos/pedido-AAAA-MM-DD-rN.md` (fora do Git) com tudo o que a IA precisa: o id da rodada, as regras e os formatos de `precos`, `reserva`, `horarios` e `endereco`, as fontes que os locais já usam (prontas para copiar), o limite de fontes de cada local e a tabela dos até 20 locais com os campos que faltam (museus e observatórios sem preço primeiro, depois os de prioridade alta). Cole o texto numa IA com busca na web, salve o JSON da resposta como `dados/rodadas/AAAA-MM-DD-rN.json` e rode `npm run detalhes:validar -- <arquivo>` (que também confere se mescla) e `npm run detalhes:mesclar -- <arquivo>`. O próximo `npm run detalhes:pedido` já pula os locais pedidos.

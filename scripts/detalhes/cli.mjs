@@ -1,12 +1,12 @@
 // Linha de comando do contrato locais-detalhes.
 //   node scripts/detalhes/cli.mjs validar <arquivo.json>
 //   node scripts/detalhes/cli.mjs mesclar <rodada.json>
-//   node scripts/detalhes/cli.mjs pedido [lote]      (texto da rodada complementar, em dados/pedidos/)
+//   node scripts/detalhes/cli.mjs pedido              (próximo lote da rodada complementar, em dados/pedidos/)
 import fs from 'node:fs'
 import path from 'node:path'
 import { validarDetalhes } from './validar.mjs'
 import { mesclarRodada, dataLocal } from './mesclar.mjs'
-import { montarPedido, CAMPOS_RODADA_2 } from './pedido.mjs'
+import { montarPedido, proximaRodada, pedidosAnteriores, CAMPOS_RODADA_2 } from './pedido.mjs'
 
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const CATALOGO = path.join(RAIZ, 'src/data/locais.json')
@@ -17,15 +17,20 @@ const ler = f => JSON.parse(fs.readFileSync(f, 'utf8'))
 const [comando, arquivo] = process.argv.slice(2)
 
 if (comando === 'pedido') {
-  const lote = Number(arquivo) || 1
-  const p = montarPedido({ catalogo: ler(CATALOGO), consolidado: ler(CONSOLIDADO), campos: CAMPOS_RODADA_2, lote, hoje: dataLocal() })
-  if (!p.ids.length) { console.log(p.totalLotes ? `✓ não há lote ${lote}: são ${p.totalLotes} lotes` : '✓ nada faltando nos campos da rodada'); process.exit(0) }
+  // o próximo lote é sempre o dos locais ainda não pedidos (as rodadas complemento guardadas saem da fila)
+  const nomes = fs.existsSync(RODADAS) ? fs.readdirSync(RODADAS).filter(n => n.endsWith('.json')) : []
+  const guardadas = nomes.map(n => { try { return ler(path.join(RODADAS, n)) } catch { return null } })
+  const hoje = dataLocal()
+  const rodada = proximaRodada(hoje, nomes)
+  const p = montarPedido({ catalogo: ler(CATALOGO), consolidado: ler(CONSOLIDADO), campos: CAMPOS_RODADA_2, hoje, rodada, jaPedidos: pedidosAnteriores(guardadas) })
+  if (!p.ids.length) { console.log('✓ nada a pedir: todos os locais com lacuna já foram pedidos'); process.exit(0) }
   const pasta = path.join(RAIZ, 'dados/pedidos')
   fs.mkdirSync(pasta, { recursive: true })
-  const destino = path.join(pasta, `pedido-${dataLocal()}-lote-${lote}.md`)
+  const destino = path.join(pasta, `pedido-${rodada}.md`)
   fs.writeFileSync(destino, p.texto)
-  console.log(`✓ lote ${lote} de ${p.totalLotes} (${p.ids.length} locais) em ${path.relative(RAIZ, destino)}`)
-  console.log('  cole o texto numa IA, salve o JSON da resposta em dados/rodadas/ e rode: npm run detalhes:validar -- <arquivo> e npm run detalhes:mesclar -- <arquivo>')
+  console.log(`✓ ${p.ids.length} locais em ${path.relative(RAIZ, destino)} (depois deste, faltam ${p.restantes})`)
+  console.log(`  cole o texto numa IA, salve o JSON da resposta como dados/rodadas/${rodada}.json e rode:`)
+  console.log(`  npm run detalhes:validar -- dados/rodadas/${rodada}.json   e   npm run detalhes:mesclar -- dados/rodadas/${rodada}.json`)
   process.exit(0)
 }
 
@@ -43,8 +48,12 @@ if (comando === 'validar') {
   const r = validarDetalhes(dados, catalogo, { modo: 'rodada' })
   listar('ERROS:', r.erros); listar('AVISOS:', r.avisos)
   const n = Object.keys(r.bytesPorLocal).length
-  console.log(`${r.erros.length ? '✗ inválido' : '✓ válido'} — ${n} locais, ${r.total} bytes`)
-  process.exit(r.erros.length ? 1 : 0)
+  // válida sozinha: confere também se mescla (ex.: limite de 4 fontes somando as que o local já tem)
+  const m = r.erros.length ? null : mesclarRodada(ler(CONSOLIDADO), dados, catalogo)
+  if (m) listar('AO MESCLAR:', m.erros)
+  const ruim = r.erros.length || m?.erros.length
+  console.log(`${ruim ? '✗ inválido' : '✓ válido'} — ${n} locais, ${r.total} bytes`)
+  process.exit(ruim ? 1 : 0)
 }
 
 const consolidado = ler(CONSOLIDADO)
@@ -54,6 +63,9 @@ if (!resultado) { console.log('✗ nada foi alterado'); process.exit(1) }
 
 fs.mkdirSync(RODADAS, { recursive: true })
 const nomeRodada = (dados.rodada || dados.gerado_em) + '.json'
-fs.writeFileSync(path.join(RODADAS, nomeRodada), JSON.stringify(dados, null, 2) + '\n')
+// a cópia guardada é a auditoria: outra rodada com o mesmo id não a sobrescreve (a não ser o próprio arquivo)
+const destinoRodada = path.join(RODADAS, nomeRodada)
+if (fs.existsSync(destinoRodada) && path.resolve(arquivo) !== destinoRodada) { console.log(`✗ já existe dados/rodadas/${nomeRodada}: use outro id de rodada`); process.exit(1) }
+fs.writeFileSync(destinoRodada, JSON.stringify(dados, null, 2) + '\n')
 fs.writeFileSync(CONSOLIDADO, JSON.stringify(resultado) + '\n')
 console.log(`✓ consolidado com ${Object.keys(resultado.locais).length} locais, ${Buffer.byteLength(JSON.stringify(resultado))} bytes; rodada guardada em dados/rodadas/${nomeRodada}`)

@@ -160,3 +160,20 @@ test('erro do schema diz o local e o campo', () => {
 test('dataLocal usa o dia do relógio local, não o UTC', () => {
   expect(dataLocal(new Date(2026, 11, 12, 23, 30))).toBe('2026-12-12')
 })
+
+// ---------- revisão do #21 ----------
+test('parâmetros de rastreio (utm_*, fbclid, gclid) não fazem a mesma fonte virar conflito', () => {
+  expect(normalizarUrl('https://www.example.org/a/?utm_source=x&b=1&fbclid=z')).toBe('https://www.example.org/a?b=1')
+})
+test('resumo conta campos removidos na rodada completa e "acrescentado" quando o campo era desconhecido', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  c.locais['NYC-01-03'].endereco = { status: 'desconhecido' }
+  const r = rodada()
+  r.gerado_em = '2026-12-20'
+  delete r.locais['NYC-01-03'].dicas_foto
+  r.locais['NYC-01-03'].verificado_em = '2026-12-20'
+  r.locais['NYC-01-03'].endereco = { valor: '30 Rockefeller Plaza, New York, NY', status: 'confirmado', fonte: 'ex-topofrock' }
+  const { resumo } = mesclar(c, r)
+  expect(resumo.join('\n')).toContain('NYC-01-03: removidos dicas_foto')
+  expect(resumo.join('\n')).toContain('endereco: 1 acrescentado')
+})

@@ -104,3 +104,14 @@ describe('limites de tamanho (bytes UTF-8)', () => {
     comErro(d, 'máx. 573440', 'consolidado')
   })
 })
+
+// ---------- revisão do #21 ----------
+test('campo desconhecido ou valor fora da lista: a mensagem diz qual', async () => {
+  const { validarDetalhes } = await import('../../scripts/detalhes/validar.mjs')
+  const cat = (await import('../../src/data/locais.json')).default
+  const r = { schema: 'nyc2027-locais-detalhes', versao: 1, gerado_em: '2026-12-20', fontes: {},
+    locais: { 'NYC-03-04': { categoria: 'observatorio', verificado_em: '2026-12-20', preco: 1 } } }
+  const erros = validarDetalhes(r, cat, { modo: 'rodada' }).erros.join('\n')
+  expect(erros).toContain('NYC-03-04')
+  expect(erros).toContain('preco')
+})

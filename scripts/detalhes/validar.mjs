@@ -41,7 +41,13 @@ function ondeNoArquivo(caminho) {
 export function validarDetalhes(dados, catalogo, { modo = 'rodada' } = {}) {
   const erros = [], avisos = []
   if (!validarSchema(dados)) {
-    for (const e of validarSchema.errors) erros.push(`schema ${ondeNoArquivo(e.instancePath)}: ${e.message}${e.params?.allowedValues ? ' ' + JSON.stringify(e.params.allowedValues) : ''}`)
+    for (const e of validarSchema.errors) {
+      if (e.keyword === 'if') continue // o erro de verdade vem do "then" logo antes
+      const p = e.params || {}
+      const qual = p.additionalProperty || p.unevaluatedProperty
+      const extra = qual ? `: "${qual}"` : p.allowedValues ? ' ' + JSON.stringify(p.allowedValues) : p.allowedValue !== undefined ? ` (${JSON.stringify(p.allowedValue)})` : ''
+      erros.push(`schema ${ondeNoArquivo(e.instancePath)}: ${e.message}${extra}`)
+    }
   }
   if (dados?.exemplo === true) avisos.push('arquivo marcado como exemplo (exemplo=true): não pode ser consolidado')
 
