@@ -2,7 +2,8 @@
 import { ref, computed, watch } from 'vue'
 import { useJanela } from '../lib/useJanela.js'
 import { TriangleAlert, Download, Lock } from 'lucide-vue-next'
-import { ui, plan, byId, importPlan, comparacaoImportacao, baixarArquivo, dadosParaContexto } from '../store.js'
+import { ui, plan, byId, importPlan, comparacaoImportacao, baixarArquivo, dadosParaContexto, dataHora } from '../store.js'
+import { diferencasPlanos, resumoPerdas } from '../lib/diferencas.js'
 import { lerPlano, ehRespostaDeIA } from '../lib/validacao.js'
 import { montarContexto } from '../lib/contextoIA.js'
 import catalogo from '../data/locais.json'
@@ -19,7 +20,29 @@ watch(text, t => { if (!t.trim()) { modoManual.value = false; modo.value = 'tudo
 // leitura (JSON → migração → normalização, com erro compreensível e avisos do que será ignorado)
 const lido = computed(() => (text.value.trim() ? lerPlano(text.value, byId, modo.value === 'roteiro' ? { base: plan } : {}) : null))
 const comparacao = computed(() => comparacaoImportacao(lido.value))
-const diaMes = iso => { const d = new Date(iso); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') }
+// O que muda item a item (#15): seções com as perdas primeiro, até 30 linhas cada
+const LIMITE_LINHAS = 30
+const diferencas = computed(() => {
+  const c = comparacao.value
+  if (!c || c.erro || !lido.value?.plano) return null
+  const d = diferencasPlanos(plan, lido.value.plano, byId, { inicial: c.inicial })
+  const SECOES = [['dias', 'Dias'], ['paradas', 'Paradas'], ...(modo.value === 'roteiro' ? [] : [['avaliacoes', 'Avaliações']])]
+  const secoes = SECOES.map(([k, rotulo]) => {
+    const ls = [...d[k].filter(l => l.perda), ...d[k].filter(l => !l.perda)]
+    return { k, rotulo, total: ls.length, linhas: ls.slice(0, LIMITE_LINHAS), resto: Math.max(0, ls.length - LIMITE_LINHAS), temPerda: ls.some(l => l.perda) }
+  }).filter(s => s.total)
+  // o que falta no arquivo, por tipo (as seções e, da tabela, grupo, lançamentos e eventos)
+  const perdido = campo => { const l = c.linhas.find(x => x.campo === campo); return l?.perde ? l.atual - l.arquivo : 0 }
+  const falta = resumoPerdas(d.perdas, { pessoas: perdido('pessoas'), lancamentos: perdido('lancamentos'), eventos: perdido('eventos') })
+  return { secoes, falta }
+})
+const linhaAparelho = computed(() => {
+  const c = comparacao.value
+  const partes = []
+  if (c.editadoEm) partes.push(`alterado em ${dataHora(c.editadoEm)}`)
+  if (c.importado) partes.push(`última importação ${dataHora(c.importado.em)}${c.importado.arquivo ? ` (arquivo de ${dataHora(c.importado.arquivo)})` : ''}`)
+  return partes.length ? 'Este aparelho: ' + partes.join(' · ') : ''
+})
 const erroVazio = ref(false)
 watch(text, () => { erroVazio.value = false }) // inclusive quando o texto vem do arquivo escolhido
 function close() { ui.showImport = false; text.value = '' }
@@ -70,6 +93,22 @@ function baixarContexto() {
           <label><input type="radio" name="modo-importar" value="tudo" v-model="modo" @change="modoManual = true"> Tudo (substitui o plano inteiro)</label>
           <label><input type="radio" name="modo-importar" value="roteiro" v-model="modo" @change="modoManual = true"> Só o roteiro (dias e paradas; mantém grupo, avaliações, capas, custos, câmbio e eventos)</label>
         </fieldset>
+        <div class="import-datas">
+          <p v-if="linhaAparelho">{{ linhaAparelho }}</p>
+          <p>{{ comparacao.arquivoEm ? 'Arquivo: exportado em ' + dataHora(comparacao.arquivoEm) : 'Arquivo: sem data de exportação' }}</p>
+        </div>
+        <section v-if="diferencas" class="import-dif" aria-labelledby="titulo-dif">
+          <h4 id="titulo-dif">O que muda</h4>
+          <p v-if="!diferencas.secoes.length" class="nota-copia">{{ modo === 'roteiro' ? 'O roteiro do arquivo é igual ao deste aparelho.' : 'O roteiro e as avaliações do arquivo são iguais aos deste aparelho.' }}</p>
+          <details v-for="s in diferencas.secoes" :key="s.k" class="dif-secao" :open="s.temPerda">
+            <summary>{{ s.rotulo }} ({{ s.total }})</summary>
+            <ul>
+              <li v-for="(l, i) in s.linhas" :key="i" :class="{ 'dif-perda': l.perda }">{{ l.texto }}<span v-if="l.perda" class="dif-aqui"> <TriangleAlert class="ic" aria-hidden="true" />só neste aparelho</span></li>
+            </ul>
+            <p v-if="s.resto" class="dif-resto">e mais {{ s.resto }}</p>
+          </details>
+        </section>
+        <p v-if="comparacao.maisNovo && diferencas?.falta" class="aviso-novo"><TriangleAlert class="ic" aria-hidden="true" />O arquivo é mais novo, mas não tem coisas deste aparelho: {{ diferencas.falta }}</p>
         <table class="comparacao">
           <thead><tr><th></th><th>Atual</th><th>Arquivo</th></tr></thead>
           <tbody>
@@ -83,7 +122,7 @@ function baixarContexto() {
           <ul><li v-for="a in comparacao.avisos" :key="a">{{ a }}</li></ul>
         </div>
         <p v-if="comparacao.inicial" class="nota-copia">O plano atual ainda é a proposta inicial, sem alterações.</p>
-        <p v-if="comparacao.maisAntigo" class="aviso-antigo"><TriangleAlert class="ic" aria-hidden="true" />Arquivo mais antigo que a última alteração deste plano ({{ diaMes(comparacao.editadoEm) }})</p>
+        <p v-if="comparacao.maisAntigo" class="aviso-antigo"><TriangleAlert class="ic" aria-hidden="true" />Arquivo ({{ dataHora(comparacao.arquivoEm) }}) mais antigo que a última alteração deste plano ({{ dataHora(comparacao.editadoEm) }})</p>
         <p class="nota-copia">Uma cópia do plano atual fica em Versões anteriores.</p>
       </template>
       <div class="modal-acts">
