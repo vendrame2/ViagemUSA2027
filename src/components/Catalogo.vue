@@ -86,7 +86,7 @@ const alternarGrupo = r => toggle(ui.regioesRecolhidas, r)
         <draggable :list="g.items" item-key="id" :group="{ name: 'plan', pull: 'clone', put: false }" :sort="false" :clone="cloneStop"
           ghost-class="ghost" :force-fallback="true" :fallback-on-body="true" :disabled="isMobile"
           filter=".add" :prevent-on-filter="false" :scroll="false" v-if="!recolhido(g.region)"
-          @start="ui.arrastando = true" @end="ui.arrastando = false">
+          @start="ui.arrastando = true; ui.origemArraste = null" @end="ui.arrastando = false">
           <template #item="{ element }">
             <ItemLocal :local="element" :sel="selId === element.id" @abrir="abrirFicha(element.id)" @adicionar="ui.pickFor = element.id" />
           </template>

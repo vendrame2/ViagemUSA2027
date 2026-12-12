@@ -1,5 +1,8 @@
 import { test, expect } from './fixtures.js'
 import { abrirApp, arrastar } from './helpers.js'
+import fs from 'node:fs'
+
+const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
 
 // Layout do PC (#40): dias empilhados, um aberto por vez; os outros numa linha cada.
 test.skip(({ isMobile }) => isMobile, 'layout do PC; o celular não muda')
@@ -25,7 +28,6 @@ test('linha recolhida mostra paradas, horário, esforço e alertas', async ({ pa
   await abrirApp(page)
   const l = linha(page, 1)
   await expect(l).toHaveAttribute('aria-label', /^Abrir 17\/05/)
-  await expect(l).toHaveAttribute('aria-expanded', 'false')
   await expect(l).toContainText(/\d+ paradas/)
   await expect(l).toContainText('09:00')
   await expect(l.locator('.esf')).toHaveText(/leve|moderado|pesado/)
@@ -155,4 +157,63 @@ test('observação preenchida aparece no resumo com Ajustes fechado', async ({ p
   await resumo.click()
   await expect(resumo).toContainText('Chegada 07h30 (confirmar)')
   await expect(resumo).not.toContainText('imigração')
+})
+
+// ---------- revisão final ----------
+test('teclado: abrir o dia leva o foco para o dia aberto', async ({ page }) => {
+  await abrirApp(page)
+  await linha(page, 1).focus()
+  await page.keyboard.press('Enter')
+  await expect(dias(page).nth(1)).toHaveClass(/\bon\b/)
+  expect(await page.evaluate(() => document.activeElement?.matches('.days .day.on'))).toBe(true)
+})
+
+test('arrastando sobre uma linha: ela diz que recebe ("solte para levar a 18/05")', async ({ page }) => {
+  await abrirApp(page)
+  const de = await page.locator('.item-local', { hasText: 'Top of the Rock' }).boundingBox()
+  const para = await linha(page, 2).boundingBox()
+  await page.mouse.move(de.x + de.width / 2, de.y + 14)
+  await page.mouse.down()
+  for (let k = 1; k <= 30; k++) {
+    await page.mouse.move(de.x + de.width / 2 + (para.x + para.width / 2 - de.x - de.width / 2) * k / 30, de.y + 14 + (para.y + para.height / 2 - de.y - 14) * k / 30)
+    await page.waitForTimeout(25)
+  }
+  await page.waitForTimeout(150)
+  await expect(dias(page).nth(2).locator('.dl-solte')).toBeVisible()
+  await expect(dias(page).nth(2).locator('.dl-solte')).toContainText('solte para levar a 18/05')
+  await expect(dias(page).nth(3).locator('.dl-solte')).toBeHidden()
+  await page.mouse.up()
+})
+
+test('soltar numa linha tem Desfazer: a parada volta ao lugar de onde saiu', async ({ page }) => {
+  await abrirApp(page)
+  const aberto = dias(page).nth(0)
+  const nomes = await aberto.locator('.stop .t').allInnerTexts()
+  const antes1 = await contagem(linha(page, 1))
+  await arrastar(page, aberto.locator('.stop').nth(1), linha(page, 1))
+  await expect(aberto.locator('.stop')).toHaveCount(nomes.length - 1)
+  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+  await expect(aberto.locator('.stop')).toHaveCount(nomes.length)
+  expect(await aberto.locator('.stop .t').allInnerTexts()).toEqual(nomes)
+  expect(await contagem(linha(page, 1))).toBe(antes1)
+})
+
+test('soltar um local da lista numa linha tem Desfazer: o local sai daquele dia', async ({ page }) => {
+  await abrirApp(page)
+  const antes = await contagem(linha(page, 2))
+  await arrastar(page, page.locator('.item-local', { hasText: 'Top of the Rock' }), linha(page, 2))
+  await expect.poll(() => contagem(linha(page, 2))).toBe(antes + 1)
+  await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+  await expect.poll(() => contagem(linha(page, 2))).toBe(antes)
+})
+
+test('dia recolhido com observação mostra a pista (a primeira linha no título)', async ({ page }) => {
+  const p = structuredClone(REFERENCIA)
+  p.days[1].note = 'Reservar o jantar\nsegunda linha'
+  p.days[2].note = ''
+  await abrirApp(page, { plano: p })
+  const nota = dias(page).nth(1).locator('.dl-nota')
+  await expect(nota).toBeVisible()
+  await expect(nota).toHaveAttribute('title', 'Reservar o jantar')
+  await expect(dias(page).nth(2).locator('.dl-nota')).toHaveCount(0)
 })

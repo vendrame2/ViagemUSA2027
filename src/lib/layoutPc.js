@@ -1,8 +1,9 @@
 // Layout do PC (#40): limites da divisão ajustável entre os dias e o mapa, e a prévia da observação do dia.
 
 export const PADRAO_MAPA = 0.42
-// larguras em px: abaixo de larguraMinima (faixa média) não há alça e vale o layout fixo do CSS
-export const LIMITES = { larguraMinima: 1101, catalogo: 320, alca: 12, minDias: 380, minMapa: 400 }
+// larguras em px: abaixo de larguraMinima (= catalogo + minDias + alca + minMapa, onde a grade cabe) não há
+// alça e vale o layout fixo da faixa média (style.css, @media max-width:1111px)
+export const LIMITES = { larguraMinima: 1112, catalogo: 320, alca: 12, minDias: 380, minMapa: 400 }
 
 // Fração da largura de .main ocupada pelo mapa, recortada para o mapa ter ≥ minMapa (a ficha do local é
 // um painel de 360 px sobre ele) e a coluna dos dias ≥ minDias. null: janela estreita demais (sem alça).

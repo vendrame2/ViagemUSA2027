@@ -1,7 +1,7 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import draggable from 'vuedraggable'
-import { BedDouble, Clock, Footprints, Trash2, Check, Lock, Plus, Copy, CloudRain, Armchair, BarChart3, ChevronRight, TriangleAlert } from 'lucide-vue-next'
+import { BedDouble, Clock, Footprints, Trash2, Check, Lock, Plus, Copy, CloudRain, Armchair, BarChart3, ChevronRight, TriangleAlert, StickyNote } from 'lucide-vue-next'
 import Marcas from './Marcas.vue'
 import SeloAlertas from './SeloAlertas.vue'
 import CartaoAgora from './CartaoAgora.vue'
@@ -49,9 +49,25 @@ const NADA = Object.freeze([])
 function receber(lista) {
   const s = lista[0]
   if (!s) return
-  props.day.stops.push(s)
-  notify(`${nomeDaParada(s, byId)} levado para o fim de ${props.day.date}`)
+  const destino = props.day
+  const origem = ui.origemArraste // { diaUid, k } de uma parada; null para um local vindo da lista
+  destino.stops.push(s)
+  // Desfazer: soltar por engano numa linha não deixa a parada perdida no fim de outro dia
+  notify(`${nomeDaParada(s, byId)} levado para o fim de ${destino.date}`, { rotulo: 'Desfazer', fn: () => {
+    const k = destino.stops.findIndex(x => x.uid === s.uid)
+    if (k >= 0) destino.stops.splice(k, 1)
+    const dia = origem && plan.days.find(d => d.uid === origem.diaUid)
+    if (dia) dia.stops.splice(Math.min(origem.k, dia.stops.length), 0, s)
+  } })
 }
+// teclado: a linha some ao abrir o dia; o foco vai para o dia aberto (e não se perde no <body>)
+function abrirLinha(e) {
+  abrirDiaPc(props.index)
+  if (e.detail === 0) nextTick(() => document.querySelector('.days .day.on')?.focus({ preventScroll: true }))
+}
+// dia recolhido com observação: uma pista na linha, com a primeira linha da observação no título
+const notaLinha = computed(() => (recolhido.value ? primeiraLinha(props.day.note) : ''))
+const comeco = e => { ui.arrastando = true; ui.origemArraste = { diaUid: props.day.uid, k: e.oldIndex } }
 
 // No celular, com "Todos" empilhados, não troca para a visão de um dia só ao soltar
 function trocarData(iso) { const r = rotuloData(iso); if (r) props.day.date = r }
@@ -59,11 +75,11 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
 </script>
 
 <template>
-  <div class="day" :class="{ on: ui.active === index, recolhido }" :style="{ '--dc': c }">
+  <div class="day" :class="{ on: ui.active === index, recolhido }" :style="{ '--dc': c }" :tabindex="!compacto && !isMobile && ui.active === index ? -1 : undefined">
     <draggable v-if="recolhido" class="dia-alvo" :class="{ aceita: ui.arrastando }" :model-value="NADA" item-key="uid" group="plan"
       :sort="false" draggable=".nenhum" ghost-class="ghost" :force-fallback="true" :fallback-on-body="true" @update:model-value="receber">
       <template #header>
-    <button type="button" class="dia-linha" aria-expanded="false" :aria-label="'Abrir ' + day.date + ' · ' + (day.title || '')" @click="abrirDiaPc(index)">
+    <button type="button" class="dia-linha" :aria-label="'Abrir ' + day.date + ' · ' + (day.title || '')" @click="abrirLinha">
       <ChevronRight class="ic seta" aria-hidden="true" />
       <i class="dot" :style="{ background: c }"></i>
       <b>{{ day.date }}</b>
@@ -73,7 +89,9 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
         <span v-if="nParadas">{{ day.start }}<template v-if="fimDia"> → {{ fimDia }}</template></span>
         <span v-if="st.level.label" class="esf" :class="NIVEL[st.level.cls]">{{ st.level.label }}</span>
         <span v-if="nAlertas" class="dl-alertas"><TriangleAlert class="ic" aria-hidden="true" />{{ nAlertas }}</span>
+        <span v-if="notaLinha" class="dl-nota" role="img" :title="notaLinha" :aria-label="'Observação: ' + notaLinha"><StickyNote class="ic" aria-hidden="true" /></span>
       </span>
+      <span class="dl-solte">solte para levar a {{ day.date }}</span>
     </button>
       </template>
       <template #item><span></span></template>
@@ -119,7 +137,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
       <draggable class="droplist" :list="day.stops" item-key="uid" group="plan" ghost-class="ghost"
         :force-fallback="true" :fallback-on-body="true" :delay="200" :delay-on-touch-only="true" :touch-start-threshold="5"
         filter="input,textarea,select,button" :prevent-on-filter="false"
-        @change="onChange" @start="ui.arrastando = true" @end="ui.arrastando = false">
+        @change="onChange" @start="comeco" @end="ui.arrastando = false">
         <template #item="{ element, index: k }">
           <div class="tl-item">
             <div v-if="st.legs[k].mode" class="leg" :class="{ long: st.legs[k].mode === 'walk' && st.legs[k].km > 1 }">

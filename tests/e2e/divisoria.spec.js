@@ -79,3 +79,12 @@ test('o mapa redesenha ao alargar', async ({ page }) => {
     const r = t.getBoundingClientRect(); return r.left <= x && r.right >= x && r.top <= y && r.bottom >= y
   }), [px, py])).toBe(true)
 })
+
+test('logo acima de 1100 px a grade não transborda e o mapa nunca cai na faixa da alça', async ({ page }) => {
+  for (const w of [1101, 1105, 1111, 1112, 1116]) {
+    await page.setViewportSize({ width: w, height: 800 })
+    await abrirApp(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `sem rolagem lateral em ${w}`).toBe(true)
+    expect(await larguraMapa(page), `mapa em ${w}`).toBeGreaterThanOrEqual(280)
+  }
+})

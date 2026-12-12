@@ -171,6 +171,7 @@ export const ui = reactive({
   toastAcao: null,      // { rotulo, fn } — ex.: Desfazer
   regioesRecolhidas: [], // grupos de região recolhidos na lista de locais
   arrastando: false,
+  origemArraste: null,  // PC (#40): { diaUid, k } da parada sendo arrastada (o Desfazer de soltar numa linha recolhida)
   imprimir: false,      // modal de opções de impressão aberto
   impressao: { escopo: 'todos', dia: 0, mapa: false, ruas: false, notas: true }, // o que sai no papel (também no Ctrl+P)    // uma parada está sendo arrastada (trava a folha no celular)
 })

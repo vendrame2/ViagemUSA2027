@@ -24,7 +24,9 @@ header button:hover{background:var(--cinza-4)}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 button.primary:hover{background:#1d4ed8}
 .main{flex:1;display:grid;grid-template-columns:320px minmax(380px,1fr) 12px minmax(400px,var(--mapa-w,42%));min-height:0}
-/* alça entre os dias e o mapa (PC acima de 1100 px, #40) */
+/* o mapa fica sempre na última faixa (nunca na da alça, mesmo com a alça escondida) */
+.main>.mapwrap{grid-column:-2/-1}
+/* alça entre os dias e o mapa (PC a partir de 1112 px, onde a grade cabe, #40) */
 .divisoria{position:relative;cursor:col-resize;touch-action:none;background:var(--bg);display:flex;align-items:center;justify-content:center;outline:none}
 .divisoria-pega{width:4px;height:44px;border-radius:99px;background:var(--cinza-3)}
 .divisoria:hover .divisoria-pega,.divisoria:focus-visible .divisoria-pega{background:var(--cinza-2)}
@@ -133,6 +135,15 @@ button.primary:hover{background:#1d4ed8}
 .dh input.data-ajuste{font:inherit;font-size:12px;border:1px solid var(--cinza-3);border-radius:6px;padding:1px 4px}
 .dia-alvo.aceita{outline:2px dashed var(--dc);outline-offset:-2px;background:color-mix(in srgb,var(--dc) 6%,#fff)}
 .dia-alvo>.ghost{display:none}
+/* a linha sob o ponteiro (a que recebe o soltar) diz isso */
+.dl-solte{display:none;font-size:12px;font-weight:600;color:var(--dc)}
+.dia-alvo:has(>.ghost){outline:2px solid var(--dc);background:color-mix(in srgb,var(--dc) 12%,#fff)}
+.dia-alvo:has(>.ghost) .dl-solte{display:inline}
+.dia-alvo:has(>.ghost) .dl-resumo{display:none}
+.dl-nota{display:inline-flex;color:var(--cinza-2)}
+.dl-nota .ic{width:13px;height:13px}
+.cols .day:focus{outline:none}
+.cols .day:focus-visible{outline:2px solid var(--destaque);outline-offset:2px}
 .dia-linha .seta{width:14px;height:14px;color:var(--cinza-2);flex:none}
 .dia-linha .dot{width:8px;height:8px;flex:none}
 .dia-linha b{font-weight:600;white-space:nowrap;color:var(--cinza-1);font-size:12px}
@@ -288,8 +299,9 @@ button.primary:hover{background:#1d4ed8}
 .tabbar{display:none}
 
 /* telas médias: 3 painéis mais estreitos */
-@media (max-width:1100px) and (min-width:769px){
+@media (max-width:1111px) and (min-width:769px){
   .main{grid-template-columns:260px minmax(0,1fr) minmax(280px,38%)}
+  .divisoria{display:none!important}
   header .sub{display:none}
 }
 
