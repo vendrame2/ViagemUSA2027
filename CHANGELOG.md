@@ -4,6 +4,14 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ## [Não publicado]
 
+### Adicionado
+
+- **Modo Agora aprimorado (#14):** no dia da viagem, o cartão mostra se o grupo está numa parada ("Agora") ou indo para ela ("A caminho de"), previsto × real, atraso ou adiantamento, quanto falta, endereço, reserva, horário fixo e a observação. Dá para marcar chegada, saída, pular, ±15 min e corrigir horário (com Desfazer), e o resto do dia se recalcula respeitando os horários fixos. "Perto daqui" mostra o plano B e os locais mais próximos, sem internet. Tudo isso fica só no aparelho: o plano compartilhado não muda, e os "Feito" já marcados continuam. Antes de qualquer marca, o cartão segue o relógio e diz "(pelo horário)".
+
+### Corrigido
+
+- Modo Agora: depois de um "Feito", o "Como chegar" levava à parada seguinte da seguinte; agora leva à parada para onde o grupo vai.
+
 ### Alterado
 
 - O mapa (Leaflet) carrega sob demanda, logo depois da abertura: o JS inicial caiu de 195 para 150 KB (gzip), abrindo espaço para as próximas funcionalidades. A verificação de tamanho recusa o Leaflet no JS inicial; se o mapa não carregar, o app avisa, e a impressão sai sem os mapas.

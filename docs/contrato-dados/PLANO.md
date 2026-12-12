@@ -113,7 +113,7 @@ Uma parada é **ou** um local do catálogo (`id`) **ou** uma atividade própria 
 
 | Campo | Conteúdo |
 |---|---|
-| `uid` | identificador da parada; as marcações de "Feito" dependem dele |
+| `uid` | identificador da parada; o andamento do modo Agora (chegada, saída, pulo, duração ajustada — só no aparelho) depende dele |
 | `id` | local do catálogo |
 | `atividade` | atividade própria (abaixo) |
 | `dur` | duração em minutos |
