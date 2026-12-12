@@ -4,8 +4,28 @@ import { validarDetalhes, fontesDoRegistro, ciclosDeRelacao } from './validar.mj
 
 const temValor = e => !!e && typeof e === 'object' && !Array.isArray(e) && 'valor' in e
 
-export function mesclarRodada(consolidado, rodada, catalogo, { hoje = new Date().toISOString().slice(0, 10) } = {}) {
+// URL de fonte comparável: sem fragmento, sem barra final, host em minúsculas (a mesma página não é conflito)
+export function normalizarUrl(url) {
+  try {
+    const u = new URL(url)
+    u.hash = ''
+    return (u.protocol + '//' + u.host.toLowerCase() + u.pathname.replace(/\/+$/, '') + u.search)
+  } catch { return String(url || '').trim().replace(/\/+$/, '') }
+}
+// data AAAA-MM-DD no relógio local (gerado_em não pode virar o dia seguinte à noite, como no UTC)
+export function dataLocal(d = new Date()) {
+  const z = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`
+}
+// campos que não são informação pesquisada (identificação do registro)
+const CAMPOS_DO_REGISTRO = new Set(['verificado_em', 'categoria'])
+
+export function mesclarRodada(consolidado, rodada, catalogo, { hoje = dataLocal() } = {}) {
   const avisos = [], erros = []
+  // resumo do que mudou, para a revisão antes do commit
+  const novos = [], porCampo = {}
+  const conta = (campo, tipo) => { porCampo[campo] = porCampo[campo] || { acrescentado: 0, substituído: 0 }; porCampo[campo][tipo]++ }
+  const complemento = rodada?.modo === 'complemento'
   if (rodada?.exemplo === true) return { resultado: null, avisos, erros: ['arquivo de exemplo (exemplo=true) não pode ser consolidado'] }
 
   const vr = validarDetalhes(rodada, catalogo, { modo: 'rodada' })
@@ -14,29 +34,48 @@ export function mesclarRodada(consolidado, rodada, catalogo, { hoje = new Date()
   const res = structuredClone(consolidado)
   delete res.rodada
   delete res.exemplo
+  delete res.modo
 
   // fontes: união por chave; mesma chave com URL diferente é conflito
   for (const [k, f] of Object.entries(rodada.fontes)) {
-    if (res.fontes[k] && res.fontes[k].url !== f.url) erros.push(`conflito de fonte "${k}": ${res.fontes[k].url} ≠ ${f.url} (renomeie a chave na rodada)`)
+    if (res.fontes[k] && normalizarUrl(res.fontes[k].url) !== normalizarUrl(f.url)) erros.push(`conflito de fonte "${k}": ${res.fontes[k].url} ≠ ${f.url} (renomeie a chave na rodada)`)
     else res.fontes[k] = f
   }
   if (erros.length) return { resultado: null, avisos, erros }
 
-  // locais: substituição do registro inteiro, com avisos de antiguidade e de campos removidos
+  // locais: no complemento, campo a campo (o resto do registro fica); no completo, substituição do
+  // registro inteiro. Avisos de antiguidade e de campos removidos ou sem valor
   for (const [id, novo] of Object.entries(rodada.locais)) {
     const antigo = res.locais[id]
     if (antigo && novo.verificado_em < antigo.verificado_em) {
       avisos.push(`${id}: verificado_em mais antigo na rodada (${novo.verificado_em}) que no consolidado (${antigo.verificado_em}); mantido o consolidado`)
       continue
     }
-    if (antigo) {
+    if (!antigo) {
+      novos.push(id)
+      res.locais[id] = novo
+      continue
+    }
+    if (complemento) {
+      const r = { ...antigo, verificado_em: novo.verificado_em }
+      for (const [campo, valor] of Object.entries(novo)) {
+        if (CAMPOS_DO_REGISTRO.has(campo)) continue
+        if (temValor(antigo[campo]) && !temValor(valor)) { avisos.push(`${id}: ${campo} voltou sem valor; mantido o consolidado`); continue }
+        conta(campo, campo in antigo ? 'substituído' : 'acrescentado')
+        r[campo] = valor
+      }
+      res.locais[id] = r
+      continue
+    }
+    {
+      for (const campo of Object.keys(novo)) if (!CAMPOS_DO_REGISTRO.has(campo)) conta(campo, campo in antigo ? 'substituído' : 'acrescentado')
       const removidos = Object.keys(antigo).filter(k => !(k in novo))
       // campo que tinha valor e voltou sem ele (desconhecido/não se aplica) também é perda de informação
       const semValor = Object.keys(antigo).filter(k => k in novo && temValor(antigo[k]) && !temValor(novo[k]))
       if (removidos.length) avisos.push(`${id}: substituição remove ${removidos.join(', ')}`)
       if (semValor.length) avisos.push(`${id}: substituição deixa sem valor ${semValor.join(', ')}`)
+      res.locais[id] = novo
     }
-    res.locais[id] = novo
   }
 
   // correções: acrescentadas sem duplicatas (id + campo + sugerido)
@@ -58,5 +97,11 @@ export function mesclarRodada(consolidado, rodada, catalogo, { hoje = new Date()
   res.gerado_em = hoje
   const vc = validarDetalhes(res, catalogo, { modo: 'consolidado' })
   if (vc.erros.length) return { resultado: null, avisos, erros: vc.erros.map(e => 'consolidado: ' + e) }
-  return { resultado: res, avisos, erros }
+  const resumo = []
+  if (novos.length) resumo.push(novos.length === 1 ? '1 local novo' : `${novos.length} locais novos`)
+  for (const [campo, n] of Object.entries(porCampo).sort(([a], [b]) => a.localeCompare(b))) {
+    const partes = [n.acrescentado && `${n.acrescentado} acrescentado${n.acrescentado > 1 ? 's' : ''}`, n.substituído && `${n.substituído} substituído${n.substituído > 1 ? 's' : ''}`].filter(Boolean)
+    resumo.push(`${campo}: ${partes.join(', ')}`)
+  }
+  return { resultado: res, avisos, erros, resumo }
 }

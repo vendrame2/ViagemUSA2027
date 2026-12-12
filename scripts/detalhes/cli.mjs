@@ -32,8 +32,8 @@ if (comando === 'validar') {
 }
 
 const consolidado = ler(CONSOLIDADO)
-const { resultado, avisos, erros } = mesclarRodada(consolidado, dados, catalogo)
-listar('ERROS:', erros); listar('AVISOS (revise antes do commit):', avisos)
+const { resultado, avisos, erros, resumo = [] } = mesclarRodada(consolidado, dados, catalogo)
+listar('ERROS:', erros); listar('AVISOS (revise antes do commit):', avisos); listar('O QUE MUDOU:', resumo)
 if (!resultado) { console.log('✗ nada foi alterado'); process.exit(1) }
 
 fs.mkdirSync(RODADAS, { recursive: true })

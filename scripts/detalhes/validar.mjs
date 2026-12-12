@@ -30,11 +30,18 @@ export function fontesDoRegistro(registro) {
 
 const minutos = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m }
 
+// "/locais/NYC-01-03/precos/valor/tipo" → "NYC-01-03 › precos.valor.tipo" (o local e o campo, para corrigir)
+function ondeNoArquivo(caminho) {
+  const p = (caminho || '').split('/').filter(Boolean)
+  if (p[0] === 'locais' && p[1]) return p.length > 2 ? `${p[1]} › ${p.slice(2).join('.')}` : p[1]
+  return p.length ? p.join('.') : '(raiz)'
+}
+
 // Valida um arquivo de detalhes. modo 'rodada' aplica também a média por local.
 export function validarDetalhes(dados, catalogo, { modo = 'rodada' } = {}) {
   const erros = [], avisos = []
   if (!validarSchema(dados)) {
-    for (const e of validarSchema.errors) erros.push(`schema ${e.instancePath || '/'} ${e.message}${e.params?.allowedValues ? ' ' + JSON.stringify(e.params.allowedValues) : ''}`)
+    for (const e of validarSchema.errors) erros.push(`schema ${ondeNoArquivo(e.instancePath)}: ${e.message}${e.params?.allowedValues ? ' ' + JSON.stringify(e.params.allowedValues) : ''}`)
   }
   if (dados?.exemplo === true) avisos.push('arquivo marcado como exemplo (exemplo=true): não pode ser consolidado')
 

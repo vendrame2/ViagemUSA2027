@@ -102,3 +102,61 @@ test('campo preenchido que volta como desconhecido também gera aviso', () => {
   expect(erros).toEqual([])
   expect(avisos.some(a => a.startsWith('NYC-01-03:') && a.includes('precos'))).toBe(true)
 })
+
+// ---------- #21: rodada complementar e mensagens claras ----------
+import { normalizarUrl, dataLocal } from '../../scripts/detalhes/mesclar.mjs'
+const fonteNova = { titulo: 'Página oficial', url: 'https://www.example.org/top/precos', consultado_em: '2026-12-20' }
+const complemento = locais => ({ schema: 'nyc2027-locais-detalhes', versao: 1, gerado_em: '2026-12-20', modo: 'complemento', fontes: { 'top-precos': fonteNova }, locais })
+const precoGratis = { valor: { tipo: 'gratuito', moeda: 'USD' }, status: 'confirmado', fonte: 'top-precos', referencia: '2026-12' }
+
+test('complemento troca só os campos trazidos e mantém o resto do registro', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  const antes = c.locais['NYC-01-03']
+  const { resultado, erros, resumo } = mesclar(c, complemento({ 'NYC-01-03': { categoria: 'observatorio', verificado_em: '2026-12-20', precos: precoGratis } }))
+  expect(erros).toEqual([])
+  const depois = resultado.locais['NYC-01-03']
+  expect(depois.precos).toEqual(precoGratis)
+  expect(depois.descricao).toEqual(antes.descricao)
+  expect(depois.horarios).toEqual(antes.horarios)
+  expect(depois.verificado_em).toBe('2026-12-20')
+  expect(resumo.join('\n')).toContain('precos: 1 substituído')
+})
+
+test('complemento com local novo entra como registro novo', () => {
+  const { resultado, erros, resumo } = mesclar(vazio(), complemento({ 'NYC-01-01': { categoria: 'curiosidade_turistica', verificado_em: '2026-12-20', precos: precoGratis } }))
+  expect(erros).toEqual([])
+  expect(resultado.locais['NYC-01-01']).toMatchObject({ categoria: 'curiosidade_turistica', precos: precoGratis })
+  expect(resumo.join('\n')).toContain('1 local novo')
+})
+
+test('complemento mais antigo que o consolidado não troca nada e avisa', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  const { resultado, avisos } = mesclar(c, complemento({ 'NYC-01-03': { categoria: 'observatorio', verificado_em: '2026-01-01', precos: precoGratis } }))
+  expect(resultado.locais['NYC-01-03'].precos).toEqual(c.locais['NYC-01-03'].precos)
+  expect(avisos.join('\n')).toContain('NYC-01-03: verificado_em mais antigo')
+})
+
+test('complemento não apaga valor: campo que volta sem valor fica como estava, com aviso', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  const { resultado, avisos } = mesclar(c, complemento({ 'NYC-01-03': { categoria: 'observatorio', verificado_em: '2026-12-20', precos: { status: 'desconhecido' } } }))
+  expect(resultado.locais['NYC-01-03'].precos).toEqual(c.locais['NYC-01-03'].precos)
+  expect(avisos.join('\n')).toContain('NYC-01-03: precos voltou sem valor; mantido o consolidado')
+})
+
+test('mesma fonte com barra final ou maiúsculas no host não é conflito', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  const r = complemento({ 'NYC-01-03': { categoria: 'observatorio', verificado_em: '2026-12-20', precos: { ...precoGratis, fonte: 'ex-topofrock' } } })
+  const url = c.fontes['ex-topofrock'].url
+  r.fontes = { 'ex-topofrock': { ...c.fontes['ex-topofrock'], url: url.replace('https://www.', 'https://WWW.') + '/' } }
+  expect(mesclar(c, r).erros).toEqual([])
+  expect(normalizarUrl('https://WWW.Example.org/a/#x')).toBe('https://www.example.org/a')
+})
+
+test('erro do schema diz o local e o campo', () => {
+  const { erros } = mesclar(vazio(), complemento({ 'NYC-01-03': { categoria: 'observatorio', verificado_em: '2026-12-20', precos: { valor: { tipo: 'barato' }, status: 'confirmado', fonte: 'top-precos' } } }))
+  expect(erros.join('\n')).toContain('NYC-01-03 › precos')
+})
+
+test('dataLocal usa o dia do relógio local, não o UTC', () => {
+  expect(dataLocal(new Date(2026, 11, 12, 23, 30))).toBe('2026-12-12')
+})

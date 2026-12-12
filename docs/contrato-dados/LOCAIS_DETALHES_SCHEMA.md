@@ -263,14 +263,15 @@ Cada rodada (até 20 locais) é um arquivo completo neste formato, com só os lo
 1. **Guardar a rodada como veio:** `dados/rodadas/AAAA-MM-DD-rN.json` (auditoria; fora do app).
 2. **Validar a rodada:** JSON Schema + regras do §12. Uma rodada inválida não entra.
 3. **Mesclar no consolidado** (`public/dados/locais-detalhes.json`):
-   - **Locais:** o registro da rodada **substitui o registro inteiro** do mesmo ID, sem mistura campo a campo.
+   - **Locais (`"modo": "completo"`, o padrão):** o registro da rodada **substitui o registro inteiro** do mesmo ID, sem mistura campo a campo.
+   - **Locais (`"modo": "complemento"`):** cada local traz `categoria` (cópia), `verificado_em` e **só os campos pesquisados**; a mesclagem troca esses campos e mantém os outros do registro. Um campo que tinha valor e volta sem valor (desconhecido/não se aplica) **não** apaga o existente: fica o consolidado, com aviso. Local que ainda não existe entra como registro novo.
      - Se a rodada tiver `verificado_em` mais antigo que o já consolidado, mantém-se o consolidado e emite-se um aviso.
      - **Se a substituição remover campos que estavam preenchidos, emite-se um aviso** listando o local e os campos (ex.: `NYC-01-03: remove precos, horarios`). Assim a revisão humana decide se a perda é intencional.
-   - **Fontes:** união por chave. A mesma chave com URL diferente é **erro**; renomeie a chave na rodada.
+   - **Fontes:** união por chave. A mesma chave com URL diferente é **erro** (a comparação ignora barra final, `#…` e maiúsculas no host); renomeie a chave na rodada.
    - **Correções:** acrescentadas, removendo duplicatas iguais em `id`, `campo` e `sugerido`.
    - Arquivos com `"exemplo": true` são recusados.
 4. **Validar o consolidado inteiro**, incluindo o teto de 450 KB.
-5. **Revisão humana** do que mudou (locais e fontes) antes do commit.
+5. **Revisão humana** do que mudou (locais e fontes) antes do commit; a mesclagem lista o resumo (locais novos e campos acrescentados ou substituídos) e `gerado_em` sai na data local.
 6. Fontes que nenhum local referencia mais são removidas na consolidação, **exceto as referenciadas por `correcoes_sugeridas`**.
 7. O consolidado não pode ter **ciclos de relação** (A parte de B, B parte de A, direta ou indiretamente). Um ciclo formado entre a rodada e o consolidado recusa a mesclagem.
 
