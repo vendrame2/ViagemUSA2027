@@ -171,6 +171,11 @@ let avisou = false
 watch(geo.erro, e => { if (e && !avisou) { avisou = true; notify('Localização indisponível') } else if (!e) avisou = false })
 const aoOcultar = () => { if (document.visibilityState === 'hidden') geo.desligar() }
 
+// o mapa chega depois da abertura (sob demanda): um "ver no mapa" pedido antes de ele existir vale ao
+// montar, sem enquadrar o dia (o fim da animação do enquadramento voltaria ao centro dele), e de novo
+// quando a altura da folha chega
+let focoPendente = false
+function irAoFocoPendente() { const p = focoPendente && emFoco(); if (p) centralizar(p.lat, p.lng) }
 onMounted(() => {
   map = L.map(el.value, { zoomControl: false }).setView([40.75, -73.98], 12)
   L.control.zoom({ position: 'topright' }).addTo(map) // à esquerda ficaria sob a ficha
@@ -181,7 +186,9 @@ onMounted(() => {
   layerPlan = L.layerGroup().addTo(map)
   layerEu = L.layerGroup().addTo(map)
   map.on('click', marcarPosicao)
-  draw(true)
+  focoPendente = Boolean(ui.focusSeq && emFoco())
+  if (focoPendente) draw(false).then(irAoFocoPendente)
+  else draw(true)
   document.addEventListener('visibilitychange', aoOcultar)
 })
 onBeforeUnmount(() => { document.removeEventListener('visibilitychange', aoOcultar); geo.desligar(); map?.remove(); map = null })
@@ -195,9 +202,13 @@ watch(() => props.visible, v => {
 watch(() => ui.active, () => nextTick(() => draw(true)))
 // a altura da folha só chega depois do 1º desenho: reenquadra quando ela passa a ser conhecida
 let enquadrouComFolha = false
-watch(() => props.paddingInferior, n => { if (n && !enquadrouComFolha) { enquadrouComFolha = true; nextTick(() => draw(true)) } })
+watch(() => props.paddingInferior, n => {
+  if (!n || enquadrouComFolha) return
+  enquadrouComFolha = true
+  nextTick(() => { if (focoPendente) { irAoFocoPendente(); focoPendente = false } else draw(true) })
+})
 watch([plan, filtered, () => ui.mapa.mostrarCatalogo, () => ui.mapa.trajetoRuas, () => ui.ficha], () => draw(false), { deep: true })
-watch(() => ui.focusSeq, () => nextTick(() => { const p = emFoco(); if (p) centralizar(p.lat, p.lng) }))
+watch(() => ui.focusSeq, () => nextTick(() => { focoPendente = false; const p = emFoco(); if (p) centralizar(p.lat, p.lng) }))
 // posição da atividade aberta definida agora (Localizar, colar coordenadas, marcar no mapa): vai até o pino
 watch(() => posAtividade.value && `${posAtividade.value.lat},${posAtividade.value.lng}`, k => {
   if (k) nextTick(() => { const p = posAtividade.value; if (p) centralizar(p.lat, p.lng) })

@@ -63,8 +63,11 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        // bibliotecas (Vue, Leaflet, Sortable) num arquivo separado: mudam pouco e ficam em cache
-        codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] },
+        // bibliotecas (Vue, Lucide, Sortable) num arquivo separado: mudam pouco e ficam em cache. O Leaflet
+        // fica de fora: vai com o mapa, carregado sob demanda (check:bundle recusa o Leaflet no JS inicial)
+        // (um grupo próprio para o Leaflet o levaria ao modulepreload; sem grupo, ele vai no chunk
+        // compartilhado pelos dois mapas, que leva o nome do 1º módulo comum: pinoAtividade-*.js)
+        codeSplitting: { groups: [{ name: 'vendor', test: /node_modules[\\/](?!leaflet[\\/])/ }] },
       },
     },
   },

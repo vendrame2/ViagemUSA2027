@@ -2,7 +2,7 @@
 import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2, History, BarChart3, Users, Wallet, Ticket, CalendarDays } from 'lucide-vue-next'
 import Catalogo from './components/Catalogo.vue'
 import Dias from './components/Dias.vue'
-import Mapa from './components/Mapa.vue'
+import { MapaSobDemanda as Mapa } from './components/MapaSobDemanda.js'
 import Roteiro from './components/Roteiro.vue'
 import Ficha from './components/Ficha.vue'
 import FolhaDeslizante from './components/FolhaDeslizante.vue'

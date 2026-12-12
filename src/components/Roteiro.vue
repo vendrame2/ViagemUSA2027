@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { ChevronLeft, BarChart3 } from 'lucide-vue-next'
-import Mapa from './Mapa.vue'
+import { MapaSobDemanda as Mapa } from './MapaSobDemanda.js'
 import FolhaDeslizante from './FolhaDeslizante.vue'
 import SeletorDia from './SeletorDia.vue'
 import MenuAcoes from './MenuAcoes.vue'

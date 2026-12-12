@@ -10,12 +10,18 @@ const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
 const base = '/ViagemUSA2027/'
 const arquivos = [...html.matchAll(/<script[^>]+type="module"[^>]+src="([^"]+)"|<link[^>]+rel="modulepreload"[^>]+href="([^"]+)"/g)]
   .map(m => (m[1] || m[2]).replace(base, ''))
+// bibliotecas que só carregam sob demanda (fora do JS inicial), pela marca que deixam no código
+const SOB_DEMANDA = [['Leaflet (mapa)', 'leafletjs.com']]
+const fora = []
 let total = 0
 for (const f of arquivos) {
-  const gz = zlib.gzipSync(fs.readFileSync(path.join(dist, f))).length
+  const conteudo = fs.readFileSync(path.join(dist, f))
+  for (const [nome, marca] of SOB_DEMANDA) if (conteudo.includes(marca)) fora.push(`${nome} em ${f}`)
+  const gz = zlib.gzipSync(conteudo).length
   total += gz
   console.log(`${(gz / 1024).toFixed(1).padStart(7)} KB  ${f}`)
 }
 console.log(`${(total / 1024).toFixed(1).padStart(7)} KB  total (limite ${LIMITE / 1024} KB gzip)`)
 if (!arquivos.length) { console.error('nenhum script encontrado em dist/index.html'); process.exit(1) }
 if (total > LIMITE) { console.error('JS inicial acima do orçamento'); process.exit(1) }
+if (fora.length) { console.error(`No JS inicial, mas deveria carregar sob demanda: ${fora.join('; ')}`); process.exit(1) }

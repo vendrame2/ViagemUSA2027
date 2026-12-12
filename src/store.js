@@ -634,6 +634,14 @@ export function mapaImpressaoPronto(dayUid) {
   aguardando.delete(dayUid)
   if (!aguardando.size) { aguardando = null; dispararImpressao() }
 }
+// o mapa da impressão não carregou (sem rede e sem cache): imprime sem os mapas, avisando
+export function mapaImpressaoFalhou() {
+  if (!aguardando) return
+  aguardando = null
+  ui.impressao.mapa = false
+  notify('Não foi possível carregar os mapas: a impressão sai sem eles')
+  dispararImpressao()
+}
 function dispararImpressao() {
   window.addEventListener('afterprint', () => { Object.assign(ui.impressao, PADRAO_IMPRESSAO) }, { once: true })
   setTimeout(() => window.print(), 50)

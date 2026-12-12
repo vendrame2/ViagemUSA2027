@@ -4,7 +4,9 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ## [Não publicado]
 
-Nada por enquanto.
+### Alterado
+
+- O mapa (Leaflet) carrega sob demanda, logo depois da abertura: o JS inicial caiu de 195 para 150 KB (gzip), abrindo espaço para as próximas funcionalidades. A verificação de tamanho recusa o Leaflet no JS inicial; se o mapa não carregar, o app avisa, e a impressão sai sem os mapas.
 
 ## 2026-12-12 — publicado
 

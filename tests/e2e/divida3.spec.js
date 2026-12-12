@@ -63,3 +63,23 @@ test('sem espaço para salvar: faixa com Exportar, que some quando volta a salva
   await expect(faixa).toHaveCount(0)
   expect((await page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-plan-v1')))).days.flatMap(d => d.stops)).toHaveLength(n0 - 2)
 })
+
+test('mapa que chega depois do "Ver no mapa" (carregado sob demanda) vai até o local pedido', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'no celular o mapa fica numa aba')
+  // o arquivo do mapa demora: o pedido chega antes de o mapa existir
+  let liberar
+  const segurando = new Promise(r => { liberar = r })
+  await page.route(/\/assets\/Mapa-[\w-]+\.js$/, async r => { await segurando; await r.continue() })
+  await abrirApp(page)
+  await page.locator('.tabbar button', { hasText: 'Locais' }).tap()
+  await page.locator('.item-local', { hasText: 'Coney Island' }).locator('.il-nome').tap()
+  await page.getByRole('button', { name: 'Ver no mapa' }).tap()
+  liberar()
+  await expect(page.locator('.pin-local')).toBeVisible()
+  await page.waitForTimeout(800)
+  const pin = await page.locator('.pin-local').boundingBox()
+  const folha = await page.locator('.folha').boundingBox()
+  expect(pin.x).toBeGreaterThan(0)
+  expect(pin.x + pin.width).toBeLessThan(page.viewportSize().width)
+  expect(pin.y + pin.height).toBeLessThan(folha.y)
+})
