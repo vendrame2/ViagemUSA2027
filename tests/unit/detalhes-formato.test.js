@@ -84,3 +84,47 @@ test('resumo do card: status desconhecido nunca aparece, mesmo com valor; "varia
 test('resumo do card: doação sugerida com valor 0 continua "doação sugerida"', () => {
   expect(textos({ categoria: 'museu', precos: env({ tipo: 'doacao_sugerida', moeda: 'USD', adulto: 0 }) })).toEqual(['Museu', 'doação sugerida'])
 })
+
+// ---------- #20: ficha — copiar e resumo de relance ----------
+import { textoParaCopiar, gradeResumo } from '../../src/lib/detalhesFormato.js'
+const TOP = { id: 'NYC-01-03', name: 'Top of the Rock', effort: 'Baixo' }
+const REG = {
+  categoria: 'observatorio',
+  endereco: { valor: '50 West 50th Street, New York, NY 10112', status: 'confirmado', fonte: 'x' },
+  horarios: { valor: { resumo: 'Diariamente 8h–0h.' }, status: 'estimado', fonte: 'x', referencia: '2026-12' },
+  site_oficial: { valor: 'https://www.rockefellercenter.com/top', status: 'confirmado', fonte: 'x' },
+  duracao_min: env({ minima: 60, recomendada: 90, maxima: 120 }),
+  precos: env({ tipo: 'a_partir_de', moeda: 'USD', adulto: 42 }),
+  esforco: env({ caminhada: 'moderado' }),
+  acessibilidade: env({ cadeira_rodas: 'sim' }),
+  clima: env({ ambiente: 'misto' }),
+  reserva: env({ tipo: 'recomendada' }),
+}
+test('copiar: nome, endereço, horário, link do mapa e site oficial (só o que se sabe)', () => {
+  expect(textoParaCopiar(TOP, REG)).toBe([
+    'Top of the Rock',
+    '50 West 50th Street, New York, NY 10112',
+    'Horário: Diariamente 8h–0h.',
+    'Mapa: https://www.google.com/maps/search/?api=1&query=Top%20of%20the%20Rock%20New%20York%20City',
+    'Site: https://www.rockefellercenter.com/top',
+  ].join('\n'))
+  expect(textoParaCopiar(TOP, null)).toBe('Top of the Rock\nMapa: https://www.google.com/maps/search/?api=1&query=Top%20of%20the%20Rock%20New%20York%20City')
+  expect(textoParaCopiar(TOP, { site_oficial: { valor: 'http://inseguro.com', status: 'confirmado' } })).not.toContain('inseguro')
+})
+test('resumo de relance: seis itens, desconhecido como "a verificar"', () => {
+  expect(gradeResumo(REG, TOP)).toEqual([
+    { rotulo: 'Duração sugerida', valor: '1h–2h', conhecido: true },
+    { rotulo: 'Entrada', valor: 'A partir de US$ 42', conhecido: true },
+    { rotulo: 'Esforço', valor: 'Moderado', conhecido: true },
+    { rotulo: 'Acessibilidade', valor: 'Cadeira de rodas: sim', conhecido: true },
+    { rotulo: 'Ambiente', valor: 'Misto', conhecido: true },
+    { rotulo: 'Reserva', valor: 'Recomendada', conhecido: true },
+  ])
+  const pouco = gradeResumo({ categoria: 'parque', duracao_min: env({ minima: 45, recomendada: 50, maxima: 60 }), precos: { status: 'desconhecido' } }, TOP)
+  expect(pouco.map(x => [x.rotulo, x.valor, x.conhecido])).toEqual([
+    ['Duração sugerida', '45–60 min', true], ['Entrada', 'a verificar', false], ['Esforço', 'Baixo', true],
+    ['Acessibilidade', 'a verificar', false], ['Ambiente', 'a verificar', false], ['Reserva', 'a verificar', false],
+  ])
+  expect(gradeResumo(null, TOP)).toEqual([])
+  expect(gradeResumo({ categoria: 'museu', reserva: env({ tipo: 'obrigatoria' }, 'variavel') }, TOP).at(-1).valor).toBe('Obrigatória (varia)')
+})

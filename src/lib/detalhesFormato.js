@@ -1,4 +1,5 @@
 // Formatação dos detalhes turísticos (contrato locais-detalhes) para a ficha. Funções puras.
+import { googleMaps } from './links.js'
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const DIAS = [['seg', 'Seg'], ['ter', 'Ter'], ['qua', 'Qua'], ['qui', 'Qui'], ['sex', 'Sex'], ['sab', 'Sáb'], ['dom', 'Dom']]
@@ -104,4 +105,38 @@ export function resumoDoCard(r) {
     else if (t === 'recomendada') parte('reserva recomendada' + varia(r.reserva))
   }
   return partes
+}
+
+// Ficha (#20): texto para copiar (WhatsApp da família) — nome, endereço, horário, link do mapa, site
+// oficial (só https); só o que se sabe
+export function textoParaCopiar(local, r) {
+  const linhas = [local.name]
+  if (temValor(r?.endereco) && typeof r.endereco.valor === 'string') linhas.push(r.endereco.valor)
+  if (temValor(r?.horarios) && r.horarios.valor.resumo) linhas.push(`Horário: ${r.horarios.valor.resumo}`)
+  linhas.push(`Mapa: ${googleMaps(local)}`)
+  const site = temValor(r?.site_oficial) && linkSeguro(r.site_oficial.valor)
+  if (site) linhas.push(`Site: ${site}`)
+  return linhas.join('\n')
+}
+
+// Ficha (#20): resumo de relance, como a referência do dono — sempre os seis itens; sem valor, "a verificar"
+const maiuscula = s => (s ? s[0].toUpperCase() + s.slice(1) : s)
+const faixaDuracao = v => {
+  if (Number.isInteger(v.minima) && Number.isInteger(v.maxima)) return v.maxima < 120 ? `${v.minima}–${v.maxima} min` : `${duracaoCurta(v.minima)}–${duracaoCurta(v.maxima)}`
+  return Number.isInteger(v.recomendada) ? duracaoCurta(v.recomendada) : ''
+}
+export function gradeResumo(r, local) {
+  if (!r || typeof r !== 'object') return []
+  const item = (rotulo, valor) => ({ rotulo, valor: valor || 'a verificar', conhecido: Boolean(valor) })
+  const cadeira = temValor(r.acessibilidade) && ROTULOS.simParcialNao[r.acessibilidade.valor.cadeira_rodas]
+  const esforco = (temValor(r.esforco) && ROTULOS.nivel3[r.esforco.valor.caminhada]) || local?.effort?.toLowerCase()
+  const reserva = temValor(r.reserva) && ROTULOS.reserva[r.reserva.valor.tipo]
+  return [
+    item('Duração sugerida', temValor(r.duracao_min) && faixaDuracao(r.duracao_min.valor) + varia(r.duracao_min)),
+    item('Entrada', temValor(r.precos) && maiuscula(precoCurto(r.precos.valor))),
+    item('Esforço', maiuscula(esforco)),
+    item('Acessibilidade', cadeira && `Cadeira de rodas: ${cadeira}`),
+    item('Ambiente', temValor(r.clima) && maiuscula(ROTULOS.ambiente[r.clima.valor.ambiente])),
+    item('Reserva', reserva && maiuscula(reserva) + varia(r.reserva)),
+  ]
 }
