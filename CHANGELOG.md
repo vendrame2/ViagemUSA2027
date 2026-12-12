@@ -4,7 +4,10 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ## [Não publicado]
 
-Nada por enquanto.
+### Adicionado
+
+- **Card resumido da lista (#19):** cada local mostra, quando se sabe, categoria, duração recomendada, preço curto e reserva ("Observatório · 1h30 · a partir de US$ 42 · reserva recomendada"); "reserva obrigatória" em destaque.
+- **Rodada complementar dos detalhes (#21):** `npm run detalhes:pedido` gera o pedido do próximo lote para a pesquisa externa, e a mesclagem em modo complemento troca só os campos trazidos.
 
 ## 2026-12-12 — publicado (2ª publicação do dia)
 

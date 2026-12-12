@@ -3,12 +3,15 @@ import { Plus } from 'lucide-vue-next'
 import Capa from './Capa.vue'
 import Marcas from './Marcas.vue'
 import { computed } from 'vue'
-import { usage, plan } from '../store.js'
+import { usage, plan, detalhesLocais } from '../store.js'
 import { CLASSES, classeDe } from '../lib/curadoria.js'
+import { resumoDoCard } from '../lib/detalhesFormato.js'
 
 const props = defineProps({ local: { type: Object, required: true }, sel: Boolean })
 // classe da curadoria pessoal (null = não avaliado)
 const classe = computed(() => CLASSES.find(c => c.k === classeDe(plan.curadoria, props.local.id)) || null)
+// linha dos detalhes turísticos (#19): categoria · duração · preço · reserva, só com o que se sabe
+const resumo = computed(() => resumoDoCard(detalhesLocais.value?.[props.local.id]))
 defineEmits(['abrir', 'adicionar'])
 </script>
 
@@ -22,6 +25,7 @@ defineEmits(['abrir', 'adicionar'])
         <span :class="'e-' + local.effort">esforço {{ local.effort.toLowerCase() }}</span>
         <Marcas :flags="local.flags" />
       </div>
+      <div v-if="resumo.length" class="il-resumo"><template v-for="(p, k) in resumo" :key="k"><span v-if="k" aria-hidden="true"> · </span><span :class="{ 'il-destaque': p.destaque }">{{ p.texto }}</span></template></div>
       <div v-if="usage[local.id]" class="il-dias">
         <i v-for="(d, k) in usage[local.id]" :key="k" class="dot" :style="{ background: d.color }" :title="'Em ' + d.label"></i>
       </div>
