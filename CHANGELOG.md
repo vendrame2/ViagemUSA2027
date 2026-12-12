@@ -45,6 +45,11 @@ Tudo isto está na `main` local e nas branches de cada funcionalidade no GitHub,
 - Plano salvo com algo inválido (ex.: data 2027-02-30 de um JSON editado à mão) não perde mais o item em silêncio ao abrir o app: o plano como estava fica em Versões, e o app avisa.
 - Alertas: visita que passa da meia-noite confere o horário do dia seguinte; "Rever sequência" cita a origem real do trecho (o hotel depois de uma atividade no hotel); alertas dispensados de dias e paradas apagados são limpos.
 - Modo Agora: parada já feita sem o chip de espera; duplicar ou remover um dia anterior não leva mais a tela para hoje; sem "Como chegar" para uma atividade no hotel já estando no hotel.
+- Navegador sem espaço: o app apaga o que refaz sozinho (rotas, endereços, capas) e as cópias mais antigas de Versões para salvar o plano; se nem assim couber, uma faixa avisa e oferece Exportar (antes a falha ia só para o console).
+- Exportar: o arquivo sempre leva a data desta exportação e sai sem as referências guardadas para o Desfazer, que outro aparelho acusava como "ignoradas"; importar um arquivo antigo assim também não as acusa mais.
+- "Proposta inicial" e importar "Só o roteiro" avisam quando um lançamento de custo ligado a uma parada ou dia perde a ligação.
+- Plano B: parada já feita não oferece "Usar" (o Feito passaria para o outro local).
+- Reservas: o detector de cartão confere a bandeira (prefixo e tamanho), e não recusa mais bilhetes aéreos e códigos de reserva longos.
 
 ## 2026-12-10 — publicado
 

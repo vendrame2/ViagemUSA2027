@@ -64,9 +64,10 @@ function cpfValido(d) {
   return dv(9) === +d[9] && dv(10) === +d[10]
 }
 // prefixo e quantidade de dígitos das bandeiras (Visa, Mastercard, Amex, Diners, JCB, Elo, 6: Discover/
-// Hipercard/UnionPay/Elo): sem isso, ~10% dos números longos (bilhete aéreo, id de reserva) passariam no Luhn
+// Hipercard/UnionPay/Elo): sem isso, ~10% dos números longos (bilhete aéreo, id de reserva) passariam no Luhn.
+// Visa de 13 dígitos fica de fora: não é mais emitido, e bilhete aéreo tem 13 dígitos
 const BANDEIRAS = [
-  [/^4/, [16, 19]], [/^(5[1-5]|222[1-9]|22[3-9]\d|2[3-6]\d\d|27[01]\d|2720)/, [16]], [/^3[47]/, [15]],
+  [/^4/, [16, 19]], [/^3841/, [16, 19]], [/^(5[1-5]|222[1-9]|22[3-9]\d|2[3-6]\d\d|27[01]\d|2720)/, [16]], [/^3[47]/, [15]],
   [/^3(0[0-5]|[68])/, [14]], [/^35(2[89]|[3-8]\d)/, [16, 17, 18, 19]], [/^50/, [16]], [/^6/, [16, 17, 18, 19]],
 ]
 const ehBandeira = d => BANDEIRAS.some(([re, tamanhos]) => tamanhos.includes(d.length) && re.test(d))

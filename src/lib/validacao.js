@@ -2,7 +2,7 @@
 // compreensíveis. Nada é descartado em silêncio: o normalizador conta o que ignora (avisos), e a tela
 // de importação mostra antes de importar.
 import { normalizarPlano, novosAvisos, soltarReferencias } from './plano.js'
-import { soltarDeDias } from './lancamentos.js'
+import { soltosAoTrocar } from './lancamentos.js'
 import { migrarPlano, ErroPlano, versaoMaisNova } from './versao.js'
 
 export const MSG_INESPERADO = 'Não foi possível ler este plano (formato inesperado).'
@@ -144,7 +144,9 @@ export function lerPlano(texto, byId, opcoes = {}) {
     let entrada
     if (opcoes.base) {
       entrada = { ...JSON.parse(JSON.stringify(opcoes.base)), days: completarComBase(m.plano.days, opcoes.base, a), version: m.plano.version }
-      const s = soltarDeDias(entrada.lancamentos, entrada.days)
+      // os dias como ficarão (parada inválida sai, uid repetido é refeito), sem as ligações já penduradas
+      const { lancamentos, ...semLancamentos } = entrada
+      const s = soltosAoTrocar(lancamentos, opcoes.base.days, normalizarPlano(semLancamentos, byId).days)
       if (s.lista) entrada.lancamentos = s.lista
       a.lancamentosSoltos = s.soltos
     } else entrada = soltarReferencias(m.plano)

@@ -48,8 +48,8 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
   <div class="app">
     <div v-if="ui.planoBloqueado" class="aviso-bloqueio" role="alert">{{ ui.planoBloqueado }}
       <button type="button" @click="recarregar">Atualizar</button></div>
-    <div v-else-if="salvamento.semEspaco" class="aviso-bloqueio" role="alert">Sem espaço no navegador: as últimas mudanças não foram salvas neste aparelho. Exporte o plano para não perdê-las.
-      <button type="button" @click="exportJson">Exportar</button></div>
+    <div v-else-if="salvamento.semEspaco" class="aviso-bloqueio" role="alert"><span id="aviso-sem-espaco">Sem espaço no navegador: as últimas mudanças não foram salvas neste aparelho. Exporte o plano para não perdê-las.</span>
+      <button type="button" aria-describedby="aviso-sem-espaco" @click="exportJson">Exportar</button></div>
     <div v-if="!online" class="faixa-offline" role="status">Sem internet — mapa só das áreas já vistas; fotos indisponíveis</div>
     <div v-if="mostrarAvisoImportar" class="aviso-importar" role="status">
       <span>Importe o plano da família: o app instalado não vê o que foi feito no navegador.</span>

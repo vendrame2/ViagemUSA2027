@@ -49,6 +49,12 @@ export function soltarDeDias(lista, days) {
   return { lista: nova, soltos }
 }
 
+// Troca de `antes` para `depois`: as ligações já penduradas em `antes` (guardadas para o Desfazer) saem sem
+// contar; soltos conta só as que valiam e se perdem na troca
+export function soltosAoTrocar(lista, antes, depois) {
+  return soltarDeDias(soltarDeDias(lista, antes).lista, depois)
+}
+
 // lançamento inválido some; campo opcional inválido some; undefined = nenhum lançamento
 export function normalizarLancamentos(lista, refs) {
   if (!Array.isArray(lista)) return undefined

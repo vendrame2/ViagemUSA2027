@@ -3,7 +3,7 @@ import catalogo from '../../src/data/locais.json'
 import { normalizarPlano, paraExportar } from '../../src/lib/plano.js'
 import { pareceSegredo } from '../../src/lib/reservas.js'
 import { lerPlano } from '../../src/lib/validacao.js'
-import { soltarDeDias } from '../../src/lib/lancamentos.js'
+import { soltarDeDias, soltosAoTrocar } from '../../src/lib/lancamentos.js'
 import { gravarComEspaco, CACHES_REFEITOS } from '../../src/lib/espaco.js'
 import { readFileSync } from 'node:fs'
 import { CHAVE_VERSOES } from '../../src/lib/versoes.js'
@@ -30,7 +30,7 @@ test('ids "constructor", "__proto__" e "toString" não sobrevivem à normalizaç
 // ---------- #38 (#12 reservas): detector de cartão só com prefixo e tamanho de bandeira ----------
 test('pareceSegredo reconhece cartões das bandeiras comuns', () => {
   for (const n of ['4111 1111 1111 1111', '5555555555554444', '2223003122003222', '378282246310005',
-    '6011111111111117', '3530111333300000', '36227206271667', '6362970000457013']) {
+    '6011111111111117', '3530111333300000', '36227206271667', '6362970000457013', '3841000000000007']) {
     expect(pareceSegredo(`cartão ${n}`), n).toBe('cartao')
   }
 })
@@ -136,9 +136,34 @@ test('as chaves de cache liberadas existem nos módulos que as criam', () => {
   const todas = ['rotas.js', 'geocodificar.js', 'fotos.js'].map(fonte).join('\n')
   for (const c of CACHES_REFEITOS) expect(todas, c).toContain(`'${c}'`)
 })
-test('se nem assim cabe: não grava, avisa que liberou e guarda a Versão mais nova e o plano anterior', () => {
+test('se nem assim cabe: não grava, mantém o plano anterior e devolve as Versões (só os caches saem)', () => {
   const st = armazenamento(600, { plano: 'velho', 'cache-a': 'a'.repeat(50), [CHAVE_VERSOES]: JSON.stringify([versao('2', 200), versao('1', 100)]) })
   expect(gravarComEspaco(st, 'plano', 'p'.repeat(500), CACHES)).toEqual({ ok: false, liberou: true })
-  expect(versoesGuardadas(st)).toEqual(['2'])
+  expect(versoesGuardadas(st)).toEqual(['2', '1'])
+  expect(st.getItem('cache-a')).toBeNull()
   expect(st.getItem('plano')).toBe('velho')
+  const semCache = armazenamento(600, { plano: 'velho', [CHAVE_VERSOES]: JSON.stringify([versao('2', 200), versao('1', 100)]) })
+  expect(gravarComEspaco(semCache, 'plano', 'p'.repeat(500), CACHES)).toEqual({ ok: false, liberou: false })
+  expect(versoesGuardadas(semCache)).toEqual(['2', '1'])
+})
+
+// ---------- revisão da rodada 3 ----------
+test('soltosAoTrocar só conta ligações que valiam antes da troca (as do Desfazer já penduradas não contam)', () => {
+  const antes = [{ uid: 'd1', stops: [{ uid: 's1' }] }]
+  const lista = [lanc('l1', { parada: 's1', dia: 'd1' }), lanc('l3', { parada: 'sumiu' }), lanc('l4', { dia: 'd-sumiu' })]
+  const r = soltosAoTrocar(lista, antes, [{ uid: 'dx', stops: [] }])
+  expect(r.soltos).toBe(1)
+  expect(r.lista.map(l => [l.uid, l.parada, l.dia])).toEqual([['l1', undefined, undefined], ['l3', undefined, undefined], ['l4', undefined, undefined]])
+})
+test('"Só o roteiro": parada que a normalização descarta (local desconhecido) também conta, com o aviso próprio', () => {
+  const arquivo = { days: [{ uid: 'd1', date: '2027-05-16', stops: [{ uid: 's1', id: 'NYC-99-99' }, { uid: 's2', id: ID2 }] }] }
+  const r = lerPlano(JSON.stringify(arquivo), byId, { base: baseComIngresso() })
+  expect(r.avisos).toContain('1 lançamento de custo perde a ligação com a parada ou o dia que sai do roteiro')
+  expect(r.avisos.join('\n')).not.toContain('Campos ignorados em')
+})
+test('"Só o roteiro": referência do Desfazer já pendurada no plano atual não vira aviso', () => {
+  const base = baseComIngresso()
+  base.lancamentos.push(lanc('l9', { parada: 'removida' }))
+  const arquivo = { days: [{ uid: 'd1', date: '2027-05-16', stops: [{ uid: 's1', id: ID }] }] }
+  expect(lerPlano(JSON.stringify(arquivo), byId, { base }).avisos.join('\n')).not.toMatch(/lançamento/)
 })
