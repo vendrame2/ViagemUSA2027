@@ -809,6 +809,14 @@ export function definirCapa(localId, capa) { plan.covers[localId] = capa }
 // "Voltar à capa automática": tira a escolha manual (#20)
 export function voltarCapaAutomatica(localId) { delete plan.covers[localId] }
 // Fotos marcadas como "não é deste local" (#20), no plano compartilhado (como a capa escolhida)
+// "Reexibir fotos escondidas": devolve todas as fotos escondidas do local, com Desfazer
+export function reexibirFotos(localId) {
+  const antes = plan.fotosOcultas?.[localId]
+  if (!antes) return
+  delete plan.fotosOcultas[localId]
+  if (!Object.keys(plan.fotosOcultas).length) delete plan.fotosOcultas
+  notify('Fotos escondidas de volta', { rotulo: 'Desfazer', fn: () => { if (!plan.fotosOcultas) plan.fotosOcultas = {}; plan.fotosOcultas[localId] = antes } })
+}
 export const fotoOculta = (localId, url) => (plan.fotosOcultas?.[localId] || []).includes(chaveFoto(url))
 export function esconderFoto(localId, url) {
   const k = chaveFoto(url)

@@ -15,8 +15,12 @@ const stripHtml = s => (s || '').replace(/<[^>]*>/g, '').trim()
 const cache = {}
 
 // Retorna { list:[{big,thumb,title,page,artist}], extract, wiki }
-export async function buscarFotos(item) {
-  if (cache[item.id]) return cache[item.id]
+// a mesma busca em andamento é reaproveitada (a ficha e a capa pedem juntas); falha não fica em cache
+export function buscarFotos(item) {
+  if (!cache[item.id]) cache[item.id] = buscarFotosRede(item).catch(e => { delete cache[item.id]; throw e })
+  return cache[item.id]
+}
+async function buscarFotosRede(item) {
   const query = photoQuery(item)
   const cu = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=24'
     + '&gsrsearch=' + encodeURIComponent(query + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=960'
@@ -45,16 +49,18 @@ export async function buscarFotos(item) {
       })
     })
   }
-  const res = { list, extract: wp ? wp.extract : '', wiki: wp ? wp.fullurl : '' }
-  cache[item.id] = res
-  return res
+  // a foto da Wikipédia que também veio da Commons aparece uma vez só (fica a da Commons, com autor e licença)
+  const daCommons = new Set(list.slice(wp && wp.thumbnail ? 1 : 0).map(f => chaveFoto(f.big)))
+  const unica = wp && wp.thumbnail && daCommons.has(chaveFoto(list[0].big)) ? list.slice(1) : list
+  return { list: unica, extract: wp ? wp.extract : '', wiki: wp ? wp.fullurl : '' }
 }
 
 // Chave de uma foto: o nome do arquivo, sem a largura da miniatura ("960px-") nem parâmetros — a mesma
 // foto da Wikipédia e da Commons, em qualquer largura, tem a mesma chave (para esconder a "foto errada")
 export function chaveFoto(url) {
   const ultimo = semQuery(url || '').split('/').pop() || ''
-  try { return decodeURIComponent(ultimo).replace(/^\d+px-/, '') } catch { return ultimo.replace(/^\d+px-/, '') }
+  const PREFIXO = /^(?:lossy-|lossless-)?(?:page\d+-)?\d+px-/ // largura e página da miniatura (PDF/TIFF/DjVu)
+  try { return decodeURIComponent(ultimo).replace(PREFIXO, '') } catch { return ultimo.replace(PREFIXO, '') }
 }
 
 // ---------- capa de cada local ----------

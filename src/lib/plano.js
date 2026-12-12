@@ -139,14 +139,17 @@ export function normalizarPlano(p, byId, A = null) {
   }))
   if (A) for (const d of diasValidos) if (d.folga !== undefined && d.folga !== null && !(Number.isInteger(d.folga) && d.folga >= 0 && d.folga <= 120)) A.campos.folga = (A.campos.folga || 0) + 1
 
+  // capa escolhida: thumb e big obrigatórios; crédito (página, autor, licença) só se for texto, cortado
+  const textoCurto = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined)
   const covers = Object.fromEntries(
-    Object.entries(ehObjeto(p.covers) ? p.covers : {}).filter(([id, c]) => tem(byId, id) && c && typeof c.thumb === 'string' && c.thumb && typeof c.big === 'string' && c.big),
+    Object.entries(ehObjeto(p.covers) ? p.covers : {}).filter(([id, c]) => tem(byId, id) && c && typeof c.thumb === 'string' && c.thumb && typeof c.big === 'string' && c.big)
+      .map(([id, c]) => { const { page, artist, licenca, ...resto } = c; return [id, { ...resto, ...(textoCurto(page, 500) && { page: textoCurto(page, 500) }), ...(textoCurto(artist, 60) && { artist: textoCurto(artist, 60) }), ...(textoCurto(licenca, 40) && { licenca: textoCurto(licenca, 40) }) }] }),
   )
 
   // fotos marcadas como "não é deste local" (#20): só ids do catálogo, só nomes de arquivo, até 30 por local
   const fotosOcultas = Object.fromEntries(Object.entries(ehObjeto(p.fotosOcultas) ? p.fotosOcultas : {})
     .filter(([id, l]) => tem(byId, id) && Array.isArray(l))
-    .map(([id, l]) => [id, [...new Set(l.filter(x => typeof x === 'string' && x && x.length <= 300))].slice(0, 30)])
+    .map(([id, l]) => [id, [...new Set(l.filter(x => typeof x === 'string' && x && x.length <= 300))].slice(-30)]) // as mais recentes, como o app guarda
     .filter(([, l]) => l.length))
   const plano = { ...p, version: p.version || 1, days, covers, curadoria: normalizarCuradoria(p.curadoria, byId) }
   if (Object.keys(fotosOcultas).length) plano.fotosOcultas = fotosOcultas

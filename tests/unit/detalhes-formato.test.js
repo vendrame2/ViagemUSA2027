@@ -115,7 +115,7 @@ test('resumo de relance: seis itens, desconhecido como "a verificar"', () => {
   expect(gradeResumo(REG, TOP)).toEqual([
     { rotulo: 'Duração sugerida', valor: '1h–2h', conhecido: true },
     { rotulo: 'Entrada', valor: 'A partir de US$ 42', conhecido: true },
-    { rotulo: 'Esforço', valor: 'Moderado', conhecido: true },
+    { rotulo: 'Esforço', valor: 'Baixo', conhecido: true }, // o mesmo do catálogo, como a etiqueta da ficha
     { rotulo: 'Acessibilidade', valor: 'Cadeira de rodas: sim', conhecido: true },
     { rotulo: 'Ambiente', valor: 'Misto', conhecido: true },
     { rotulo: 'Reserva', valor: 'Recomendada', conhecido: true },
@@ -127,4 +127,11 @@ test('resumo de relance: seis itens, desconhecido como "a verificar"', () => {
   ])
   expect(gradeResumo(null, TOP)).toEqual([])
   expect(gradeResumo({ categoria: 'museu', reserva: env({ tipo: 'obrigatoria' }, 'variavel') }, TOP).at(-1).valor).toBe('Obrigatória (varia)')
+})
+
+test('resumo: "não se aplica" aparece como tal; copiar marca horário que varia', () => {
+  const g = gradeResumo({ categoria: 'parque', reserva: { status: 'nao_se_aplica' }, precos: { status: 'nao_se_aplica' } }, TOP)
+  expect(g.find(x => x.rotulo === 'Reserva')).toEqual({ rotulo: 'Reserva', valor: 'Não se aplica', conhecido: true })
+  expect(g.find(x => x.rotulo === 'Entrada').valor).toBe('Não se aplica')
+  expect(textoParaCopiar(TOP, { horarios: { valor: { resumo: '10h–17h' }, status: 'variavel', fonte: 'x', referencia: '2026-12' } })).toContain('Horário: 10h–17h (varia)')
 })

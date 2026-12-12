@@ -14,7 +14,7 @@ import { pertoDaqui } from '../lib/pertoDaqui.js'
 import { fmtKm } from '../lib/calculos.js'
 import { buscarFotos } from '../lib/fotos.js'
 import { comoChegarUrl, googleMaps } from '../lib/links.js'
-import { plan, byId, items, regions, stats, usage, ui, fecharFicha, localizarParada, abrirFicha, notify } from '../store.js'
+import { plan, byId, items, regions, stats, usage, ui, fecharFicha, localizarParada, abrirFicha, notify, fotoOculta } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 
 // embutida: dentro da folha do Roteiro (que já tem o "‹ voltar"), sem o × próprio
@@ -30,11 +30,13 @@ const atividadeAberta = computed(() => Boolean(parada.value) && ehAtividade(plan
 const det = useDetalhes(computed(() => local.value?.id))
 const modoTrecho = computed(() => parada.value ? stats.value[parada.value.dayIdx]?.legs[parada.value.stopIdx]?.mode ?? null : null)
 
-const nFotos = ref(null)
+const listaFotos = ref(null)
+// a contagem não inclui as fotos marcadas como "não é deste local"
+const nFotos = computed(() => (listaFotos.value && local.value ? listaFotos.value.filter(f => !fotoOculta(local.value.id, f.big)).length : null))
 watch(local, async l => {
-  nFotos.value = null
+  listaFotos.value = null
   if (!l) return
-  try { const r = await buscarFotos(l); if (local.value === l) nFotos.value = r.list.length } catch { nFotos.value = null }
+  try { const r = await buscarFotos(l); if (local.value === l) listaFotos.value = r.list } catch { listaFotos.value = null }
 }, { immediate: true })
 
 const abrirFotos = () => { ui.fotoItem = local.value }
@@ -43,13 +45,16 @@ async function copiar() {
   const texto = textoParaCopiar(local.value, det.registro.value)
   let ok = false
   try { await navigator.clipboard.writeText(texto); ok = true } catch {
+    // alternativa (aparelhos sem a API): textarea temporário; o foco volta para onde estava
+    const foco = document.activeElement
     const ta = document.createElement('textarea')
     ta.value = texto; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'
-    document.body.appendChild(ta); ta.select()
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, texto.length)
     try { ok = document.execCommand('copy') } catch { ok = false }
     ta.remove()
+    foco?.focus?.()
   }
-  notify(ok ? 'Copiado: nome, endereço e link do local' : 'Não foi possível copiar neste aparelho')
+  notify(ok ? `Copiado: ${texto.split('\n').length > 2 ? 'nome, endereço e link' : 'nome e link'} do local` : 'Não foi possível copiar neste aparelho')
 }
 // Perto daqui (#20): os 5 locais do catálogo mais próximos — sem o próprio, sem os descartados e sem os
 // que a ficha já mostra nas relações (parte de, subatrações, "Combina com")
@@ -92,7 +97,7 @@ const perto = computed(() => {
     <AvaliacaoLocal :local-id="local.id" />
     <FichaDetalhes v-if="det.estado.value === 'ok'" :local-id="local.id" :registro="det.registro.value" :fontes="det.fontes.value" :locais="det.locais.value" />
     <section v-if="perto.length" class="ficha-perto">
-      <div class="sec">Perto daqui</div>
+      <div class="sec ficha-perto-tit">Perto daqui</div>
       <ul>
         <li v-for="p in perto" :key="p.id"><button type="button" @click="abrirFicha(p.id)"><b>{{ byId[p.id].name }}</b><small>{{ fmtKm(p.km) }}</small></button></li>
       </ul>

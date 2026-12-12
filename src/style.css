@@ -60,9 +60,9 @@ button.primary:hover{background:#1d4ed8}
 .fg-desconhecido .fg-val{font-weight:500;color:var(--cinza-1);font-style:italic}
 .ficha-perto ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
 .ficha-perto button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:8px 10px}
-.ficha-perto small{color:var(--cinza-1);flex:none}
-.capa-credito{position:absolute;right:6px;bottom:6px;max-width:70%;background:rgba(17,24,39,.72);color:#fff;font-size:12px;padding:2px 7px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.capa-credito a{color:#fff;text-decoration:none}
+.ficha-perto small{color:var(--cinza-1);flex:none;font-size:12px}
+.ficha-perto-tit{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--cinza-1);margin-top:12px}
+.capa-credito{position:absolute;left:6px;bottom:6px;max-width:55%;background:rgba(17,24,39,.72);color:#fff;font-size:12px;padding:2px 7px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .phacoes{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
 .phacoes button{min-height:36px}
 .il-destaque{color:var(--bad);font-weight:600}
@@ -188,7 +188,7 @@ button.primary:hover{background:#1d4ed8}
 .ficha-tags .marcas{color:#374151}
 .ficha-desc{margin:0;color:#4b5563;line-height:1.45}
 .ficha-meta{font-size:11.5px;color:var(--cinza-2)}
-.ficha-acoes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ficha-acoes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .ficha-acoes>*{flex-direction:column;justify-content:center;gap:3px;padding:8px 4px;font-size:12px;text-decoration:none;color:#374151}
 .ficha-acoes .ic{width:18px;height:18px}
 .ficha-add{display:flex;flex-direction:column;gap:6px}

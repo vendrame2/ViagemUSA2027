@@ -4,7 +4,7 @@ import { X } from 'lucide-vue-next'
 import { useJanela } from '../lib/useJanela.js'
 import { buscarFotos, photoQuery, derivarThumb } from '../lib/fotos.js'
 import { googleImagens } from '../lib/links.js'
-import { ui, definirCapa, notify, capaEscolhida, voltarCapaAutomatica, esconderFoto, fotoOculta } from '../store.js'
+import { ui, plan, definirCapa, notify, capaEscolhida, voltarCapaAutomatica, esconderFoto, fotoOculta, reexibirFotos } from '../store.js'
 
 const ph = reactive({ query: '', loading: false, error: '', list: [], idx: 0, extract: '', wiki: '' })
 
@@ -23,6 +23,7 @@ const visiveis = computed(() => (ui.fotoItem ? ph.list.filter(f => !fotoOculta(u
 watch(() => visiveis.value.length, n => { if (ph.idx >= n) ph.idx = Math.max(0, n - 1) })
 const atual = computed(() => visiveis.value[ph.idx] || null)
 const credito = f => [f.artist, f.licenca].filter(Boolean).join(' · ')
+const escondidas = computed(() => (ui.fotoItem ? (plan.fotosOcultas?.[ui.fotoItem.id] || []).length : 0))
 const close = () => { ui.fotoItem = null }
 const caixa = ref(null)
 useJanela(caixa, { aberta: () => ui.fotoItem, fechar: close })
@@ -66,7 +67,7 @@ function touchEnd(e) {
       <div class="count">Fotos do Wikimedia Commons / Wikipédia (licenças livres) · busca: “{{ ph.query }}”</div>
       <div v-if="ph.loading" class="count">Buscando fotos…</div>
       <div v-else-if="ph.error" class="count">Não consegui buscar as fotos ({{ ph.error }}). <a :href="googleImagens(ui.fotoItem)" target="_blank" rel="noopener">Abrir no Google Imagens ↗</a></div>
-      <div v-else-if="!visiveis.length" class="count">Nenhuma foto encontrada. <a :href="googleImagens(ui.fotoItem)" target="_blank" rel="noopener">Abrir no Google Imagens ↗</a></div>
+      <div v-else-if="!visiveis.length" class="count"><template v-if="escondidas">Todas as fotos estão escondidas. <button type="button" @click="reexibirFotos(ui.fotoItem.id)">Reexibir fotos escondidas ({{ escondidas }})</button> </template>Nenhuma foto encontrada. <a :href="googleImagens(ui.fotoItem)" target="_blank" rel="noopener">Abrir no Google Imagens ↗</a></div>
       <template v-else>
         <div class="phbig" @touchstart.passive="touchStart" @touchend="touchEnd">
           <button class="nav" @click="prev" aria-label="Anterior">‹</button>
@@ -81,6 +82,7 @@ function touchEnd(e) {
           <button class="capa-btn" type="button" @click="usarComoCapa">Usar como capa</button>
           <button type="button" @click="naoEDesteLocal">Foto não é deste local</button>
           <button v-if="capaEscolhida(ui.fotoItem.id)" type="button" @click="capaAutomatica">Voltar à capa automática</button>
+          <button v-if="escondidas" type="button" @click="reexibirFotos(ui.fotoItem.id)">Reexibir fotos escondidas ({{ escondidas }})</button>
         </div>
         <div class="phgrid"><img v-for="(f, k) in visiveis" :key="f.big" :src="f.thumb" :class="{ on: k === ph.idx }" @click="ph.idx = k" loading="lazy" :alt="f.title"></div>
       </template>

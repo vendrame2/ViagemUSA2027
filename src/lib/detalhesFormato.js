@@ -112,7 +112,7 @@ export function resumoDoCard(r) {
 export function textoParaCopiar(local, r) {
   const linhas = [local.name]
   if (temValor(r?.endereco) && typeof r.endereco.valor === 'string') linhas.push(r.endereco.valor)
-  if (temValor(r?.horarios) && r.horarios.valor.resumo) linhas.push(`Horário: ${r.horarios.valor.resumo}`)
+  if (temValor(r?.horarios) && r.horarios.valor.resumo) linhas.push(`Horário: ${r.horarios.valor.resumo}${varia(r.horarios)}`)
   linhas.push(`Mapa: ${googleMaps(local)}`)
   const site = temValor(r?.site_oficial) && linkSeguro(r.site_oficial.valor)
   if (site) linhas.push(`Site: ${site}`)
@@ -128,15 +128,18 @@ const faixaDuracao = v => {
 export function gradeResumo(r, local) {
   if (!r || typeof r !== 'object') return []
   const item = (rotulo, valor) => ({ rotulo, valor: valor || 'a verificar', conhecido: Boolean(valor) })
+  // "não se aplica" é informação (não "a verificar")
+  const naoSeAplica = e => (e?.status === 'nao_se_aplica' ? 'Não se aplica' : '')
   const cadeira = temValor(r.acessibilidade) && ROTULOS.simParcialNao[r.acessibilidade.valor.cadeira_rodas]
-  const esforco = (temValor(r.esforco) && ROTULOS.nivel3[r.esforco.valor.caminhada]) || local?.effort?.toLowerCase()
+  // o esforço do catálogo, o mesmo da etiqueta da ficha (o dos detalhes é só a caminhada)
+  const esforco = local?.effort?.toLowerCase()
   const reserva = temValor(r.reserva) && ROTULOS.reserva[r.reserva.valor.tipo]
   return [
     item('Duração sugerida', temValor(r.duracao_min) && faixaDuracao(r.duracao_min.valor) + varia(r.duracao_min)),
-    item('Entrada', temValor(r.precos) && maiuscula(precoCurto(r.precos.valor))),
+    item('Entrada', (temValor(r.precos) && maiuscula(precoCurto(r.precos.valor))) || naoSeAplica(r.precos)),
     item('Esforço', maiuscula(esforco)),
     item('Acessibilidade', cadeira && `Cadeira de rodas: ${cadeira}`),
     item('Ambiente', temValor(r.clima) && maiuscula(ROTULOS.ambiente[r.clima.valor.ambiente])),
-    item('Reserva', reserva && maiuscula(reserva) + varia(r.reserva)),
+    item('Reserva', (reserva && maiuscula(reserva) + varia(r.reserva)) || naoSeAplica(r.reserva)),
   ]
 }
