@@ -105,3 +105,46 @@ test('Feito com folga: as paradas seguintes também somam a folga', () => {
   const r = progressoDoDia(d3, dayStats(d3, byId), { h0: '09:40' }, 580)
   expect(r.paradas.map(p => p.ini)).toEqual([560, 603, 648])
 })
+
+// ---------- #14: chegada, pulo, ajuste e estado do cartão ----------
+const statsDe = dia => dayStats(dia, byId)
+test('pelo horário: dentro de uma parada é "agora"; num trecho é "a caminho" da próxima', () => {
+  expect(progressoDoDia(d, st, {}, 630, statsDe)).toMatchObject({ estado: 'agora', alvo: 1, pelaHora: true })
+  expect(progressoDoDia(d, st, {}, 605, statsDe)).toMatchObject({ estado: 'a-caminho', alvo: 1, pelaHora: true, atual: null })
+})
+test('Cheguei (início real) deixa a parada "agora", com o fim pelo início real', () => {
+  const r = progressoDoDia(d, st, { [u[0]]: { fim: '10:05' }, [u[1]]: { inicio: '10:20' } }, 625, statsDe)
+  expect(r).toMatchObject({ estado: 'agora', alvo: 1, atual: 1, proxima: 2, pelaHora: false })
+  expect(r.paradas[1]).toMatchObject({ ini: 620, fim: 650, inicioReal: 620 })
+  expect([r.desvioMin, r.atrasoMin, r.faltamMin]).toEqual([12, 12, 25])
+})
+test('depois do Feito é "a caminho" da seguinte', () => {
+  expect(progressoDoDia(d, st, { [u[0]]: '10:05', [u[1]]: '10:55' }, 655, statsDe)).toMatchObject({ estado: 'a-caminho', alvo: 2 })
+})
+test('parada pulada sai do cálculo: o trecho parte da anterior de verdade', () => {
+  const r = progressoDoDia(d, st, { [u[1]]: { pulada: true } }, 540, statsDe)
+  const ef = dayStats({ ...d, stops: d.stops.filter((_, i) => i !== 1) }, byId)
+  expect(r.paradas[1]).toMatchObject({ pulada: true })
+  expect(r.paradas[2].ini).toBe(ef.inicios[1])
+  expect(r.paradas[2].iniPrevisto).toBe(st.inicios[2])
+})
+test('ajuste de duração empurra as seguintes', () => {
+  const r = progressoDoDia(d, st, { [u[0]]: { ajuste: 30 } }, 540, statsDe)
+  expect(r.paradas[0].dur).toBe(d.stops[0].dur + 30)
+  expect(r.paradas[1].ini).toBe(st.inicios[1] + 30)
+})
+test('adiantado: saída 20 min antes do previsto', () => {
+  const r = progressoDoDia(d, st, { [u[0]]: { inicio: '09:18', fim: '09:43' } }, 585, statsDe)
+  expect(r).toMatchObject({ estado: 'a-caminho', alvo: 1 })
+  expect(r.adiantadoMin).toBeGreaterThanOrEqual(5)
+})
+test('uid que não é do dia é ignorado; marcas fora de ordem não inventam horário', () => {
+  expect(progressoDoDia(d, st, { outro: { inicio: '09:00' } }, 630, statsDe)).toMatchObject({ estado: 'agora', alvo: 1, pelaHora: true })
+  const r = progressoDoDia(d, st, { [u[2]]: { fim: '11:30' } }, 690, statsDe)
+  expect(r).toMatchObject({ estado: 'a-caminho', alvo: 3 })
+  expect([r.paradas[0].feita, r.paradas[0].fimReal]).toEqual([false, null])
+})
+test('tudo feito: estado "fim"', () => {
+  const todos = Object.fromEntries(u.map(x => [x, '13:00']))
+  expect(progressoDoDia(d, st, todos, 790, statsDe)).toMatchObject({ estado: 'fim', alvo: null })
+})
