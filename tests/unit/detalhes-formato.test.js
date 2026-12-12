@@ -53,7 +53,7 @@ test('ROTULOS traduz os valores do contrato', () => {
 
 // ---------- #19: resumo do card da lista ----------
 import { resumoDoCard } from '../../src/lib/detalhesFormato.js'
-const env = (valor, status = 'estimado') => ({ valor, status, fonte: 'x' })
+const env = (valor, status = 'estimado') => ({ valor, status, fonte: 'x', referencia: '2026-12' })
 const textos = r => resumoDoCard(r).map(p => p.texto)
 test('resumo do card: categoria · duração · preço · reserva', () => {
   const r = { categoria: 'observatorio', duracao_min: env({ minima: 60, recomendada: 90, maxima: 120 }), precos: env({ tipo: 'a_partir_de', moeda: 'USD', adulto: 42 }), reserva: env({ tipo: 'recomendada' }) }
@@ -74,4 +74,13 @@ test('resumo do card: sem valor (desconhecido, não se aplica) ou sem preço de 
   expect(textos({ categoria: 'museu', precos: { status: 'desconhecido' }, duracao_min: { status: 'nao_se_aplica' }, reserva: { status: 'desconhecido' } })).toEqual(['Museu'])
   expect(textos({ categoria: 'museu', precos: env({ tipo: 'fixo', moeda: 'USD', crianca: 10 }) })).toEqual(['Museu'])
   expect(resumoDoCard(null)).toEqual([])
+})
+
+test('resumo do card: status desconhecido nunca aparece, mesmo com valor; "varia" marcado', () => {
+  expect(textos({ categoria: 'museu', precos: env({ tipo: 'fixo', moeda: 'USD', adulto: 42 }, 'desconhecido') })).toEqual(['Museu'])
+  expect(textos({ categoria: 'museu', duracao_min: env({ recomendada: 90 }, 'variavel'), reserva: env({ tipo: 'obrigatoria' }, 'variavel') }))
+    .toEqual(['Museu', '1h30 (varia)', 'reserva obrigatória (varia)'])
+})
+test('resumo do card: doação sugerida com valor 0 continua "doação sugerida"', () => {
+  expect(textos({ categoria: 'museu', precos: env({ tipo: 'doacao_sugerida', moeda: 'USD', adulto: 0 }) })).toEqual(['Museu', 'doação sugerida'])
 })

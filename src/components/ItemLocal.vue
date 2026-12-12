@@ -10,7 +10,8 @@ import { resumoDoCard } from '../lib/detalhesFormato.js'
 const props = defineProps({ local: { type: Object, required: true }, sel: Boolean })
 // classe da curadoria pessoal (null = não avaliado)
 const classe = computed(() => CLASSES.find(c => c.k === classeDe(plan.curadoria, props.local.id)) || null)
-// linha dos detalhes turísticos (#19): categoria · duração · preço · reserva, só com o que se sabe
+// linha dos detalhes turísticos (#19): categoria · duração · preço · reserva, só com o que se sabe;
+// com "reserva obrigatória", a linha quebra em vez de cortar (é o que não pode sumir)
 const resumo = computed(() => resumoDoCard(detalhesLocais.value?.[props.local.id]))
 defineEmits(['abrir', 'adicionar'])
 </script>
@@ -25,7 +26,7 @@ defineEmits(['abrir', 'adicionar'])
         <span :class="'e-' + local.effort">esforço {{ local.effort.toLowerCase() }}</span>
         <Marcas :flags="local.flags" />
       </div>
-      <div v-if="resumo.length" class="il-resumo"><template v-for="(p, k) in resumo" :key="k"><span v-if="k" aria-hidden="true"> · </span><span :class="{ 'il-destaque': p.destaque }">{{ p.texto }}</span></template></div>
+      <div v-if="resumo.length" class="il-resumo" :class="{ 'com-destaque': resumo.some(p => p.destaque) }" :title="resumo.map(p => p.texto).join(' · ')"><template v-for="(p, k) in resumo" :key="k"><template v-if="k">{{ ' ' }}<span aria-hidden="true">·</span>{{ ' ' }}</template><span :class="{ 'il-destaque': p.destaque }">{{ p.texto }}</span></template></div>
       <div v-if="usage[local.id]" class="il-dias">
         <i v-for="(d, k) in usage[local.id]" :key="k" class="dot" :style="{ background: d.color }" :title="'Em ' + d.label"></i>
       </div>

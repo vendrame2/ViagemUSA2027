@@ -79,11 +79,13 @@ export function precoTexto(valor) {
 // Resumo de uma linha para o card da lista (#19): categoria · duração recomendada · preço curto ·
 // reserva, só com o que tem valor (desconhecido e "não se aplica" não aparecem; nada é inventado).
 // "reserva obrigatória" vem em destaque; "sem reserva" não aparece (é o normal)
-const temValor = e => Boolean(e) && typeof e === 'object' && e.valor !== undefined && e.valor !== null
+// só o que tem valor e não está marcado como desconhecido/não se aplica (segunda barreira além do schema)
+const temValor = e => Boolean(e) && typeof e === 'object' && !['desconhecido', 'nao_se_aplica'].includes(e.status) && e.valor !== undefined && e.valor !== null
+const varia = e => (e.status === 'variavel' ? ' (varia)' : '')
 const duracaoCurta = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`)
 function precoCurto(v) {
-  if (v.tipo === 'gratuito' || v.adulto === 0) return 'grátis'
   if (v.tipo === 'doacao_sugerida') return 'doação sugerida'
+  if (v.tipo === 'gratuito' || v.adulto === 0) return 'grátis'
   if (typeof v.adulto !== 'number') return ''
   if (v.tipo === 'a_partir_de') return `a partir de ${dolar(v.adulto)}`
   if (v.tipo === 'dinamico') return `${dolar(v.adulto)} (varia)`
@@ -94,12 +96,12 @@ export function resumoDoCard(r) {
   const partes = []
   const parte = (texto, destaque = false) => { if (texto) partes.push({ texto, destaque }) }
   parte(ROTULOS.categoria[r.categoria])
-  if (temValor(r.duracao_min) && Number.isInteger(r.duracao_min.valor.recomendada)) parte(duracaoCurta(r.duracao_min.valor.recomendada))
+  if (temValor(r.duracao_min) && Number.isInteger(r.duracao_min.valor.recomendada)) parte(duracaoCurta(r.duracao_min.valor.recomendada) + varia(r.duracao_min))
   if (temValor(r.precos)) parte(precoCurto(r.precos.valor))
   if (temValor(r.reserva)) {
     const t = r.reserva.valor.tipo
-    if (t === 'obrigatoria') parte('reserva obrigatória', true)
-    else if (t === 'recomendada') parte('reserva recomendada')
+    if (t === 'obrigatoria') parte('reserva obrigatória' + varia(r.reserva), true)
+    else if (t === 'recomendada') parte('reserva recomendada' + varia(r.reserva))
   }
   return partes
 }
