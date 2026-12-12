@@ -116,6 +116,10 @@ button.primary:hover{background:#1d4ed8}
 .mapa-todos[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:#fff}
 .dia-linha{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;border:none;border-radius:14px;background:transparent;text-align:left;font-size:13px;color:var(--tinta)}
 .dia-linha:hover{background:var(--cinza-4)}
+/* durante um arraste, as linhas recolhidas mostram que aceitam o soltar (vai para o fim daquele dia) */
+.dia-alvo{border-radius:14px}
+.dia-alvo.aceita{outline:2px dashed var(--dc);outline-offset:-2px;background:color-mix(in srgb,var(--dc) 6%,#fff)}
+.dia-alvo>.ghost{display:none}
 .dia-linha .seta{width:14px;height:14px;color:var(--cinza-2);flex:none}
 .dia-linha .dot{width:8px;height:8px;flex:none}
 .dia-linha b{font-weight:600;white-space:nowrap;color:var(--cinza-1);font-size:12px}

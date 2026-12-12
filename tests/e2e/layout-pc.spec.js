@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js'
-import { abrirApp } from './helpers.js'
+import { abrirApp, arrastar } from './helpers.js'
 
 // Layout do PC (#40): dias empilhados, um aberto por vez; os outros numa linha cada.
 test.skip(({ isMobile }) => isMobile, 'layout do PC; o celular não muda')
@@ -98,4 +98,27 @@ test('11 dias numa tela baixa: o dia aberto mantém altura mínima', async ({ pa
   await expect(dias(page)).toHaveCount(11)
   await linha(page, 2).click()
   expect((await page.locator('.days .day.on').boundingBox()).height).toBeGreaterThanOrEqual(320)
+})
+
+// ---------- soltar numa linha recolhida ----------
+test('soltar um local da lista na linha de outro dia: vai para o fim, o dia aberto não troca', async ({ page }) => {
+  await abrirApp(page)
+  await arrastar(page, page.locator('.item-local', { hasText: 'Top of the Rock' }), linha(page, 2))
+  await expect(page.locator('.toast')).toContainText('Top of the Rock levado para o fim de 18/05')
+  await expect(dias(page).nth(0)).toHaveClass(/\bon\b/)
+  await linha(page, 2).click()
+  await expect(dias(page).nth(2).locator('.stop').last()).toContainText('Top of the Rock')
+})
+
+test('soltar uma parada do dia aberto na linha de outro dia: sai daqui e vai para o fim de lá', async ({ page }) => {
+  await abrirApp(page)
+  const aberto = dias(page).nth(0)
+  const n = await aberto.locator('.stop').count()
+  const nome = (await aberto.locator('.stop .t').first().innerText()).split('\n')[0].trim()
+  await arrastar(page, aberto.locator('.stop').first(), linha(page, 1))
+  await expect(aberto.locator('.stop')).toHaveCount(n - 1)
+  await expect(aberto).toHaveClass(/\bon\b/)
+  await expect(page.locator('.toast')).toContainText(`${nome} levado para o fim de 17/05`)
+  await linha(page, 1).click()
+  await expect(dias(page).nth(1).locator('.stop').last()).toContainText(nome)
 })

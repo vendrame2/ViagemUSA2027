@@ -9,7 +9,7 @@ import { ICONE_MODO, ICONE_ATIVIDADE } from '../lib/icones.js'
 import { ehAtividade, nomeDaParada, numerosDoDia } from '../lib/atividades.js'
 import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
 import { dataISODoDia, rotuloData } from '../lib/datas.js'
-import { plan, byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada, opcoesFolga, definirFolga, duplicarDia, abrirDiaPc, alertasDoDia } from '../store.js'
+import { plan, byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada, opcoesFolga, definirFolga, duplicarDia, abrirDiaPc, alertasDoDia, notify } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
 // atividade de um evento ainda em previsão (ou cancelado): marcada na linha (a previsão nunca parece fato)
 const statusEvento = s => (s.evento && (plan.eventos || []).find(e => e.uid === s.evento)?.status) || ''
@@ -39,6 +39,16 @@ const atrasoFixo = k => (p.value ? p.value.paradas[k].atraso : st.value.atrasos[
 const recolhido = computed(() => !props.compacto && !isMobile.value && ui.active !== props.index)
 const nAlertas = computed(() => (recolhido.value ? alertasDoDia(props.index).length : 0))
 const nParadas = computed(() => props.day.stops.length)
+// soltar na linha recolhida (um local da lista ou uma parada do dia aberto): vai para o fim deste dia,
+// sem trocar o dia aberto. A linha recebe o soltar numa lista própria que fica sempre vazia (model-value
+// fixo): o vuedraggable entrega a lista nova em update:model-value e o item vai direto para o dia.
+const NADA = Object.freeze([])
+function receber(lista) {
+  const s = lista[0]
+  if (!s) return
+  props.day.stops.push(s)
+  notify(`${nomeDaParada(s, byId)} levado para o fim de ${props.day.date}`)
+}
 
 // No celular, com "Todos" empilhados, não troca para a visão de um dia só ao soltar
 function trocarData(iso) { const r = rotuloData(iso); if (r) props.day.date = r }
@@ -47,7 +57,10 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
 
 <template>
   <div class="day" :class="{ on: ui.active === index, recolhido }" :style="{ '--dc': c }">
-    <button v-if="recolhido" type="button" class="dia-linha" aria-expanded="false" :aria-label="'Abrir ' + day.date + ' · ' + (day.title || '')" @click="abrirDiaPc(index)">
+    <draggable v-if="recolhido" class="dia-alvo" :class="{ aceita: ui.arrastando }" :model-value="NADA" item-key="uid" group="plan"
+      :sort="false" draggable=".nenhum" ghost-class="ghost" :force-fallback="true" :fallback-on-body="true" @update:model-value="receber">
+      <template #header>
+    <button type="button" class="dia-linha" aria-expanded="false" :aria-label="'Abrir ' + day.date + ' · ' + (day.title || '')" @click="abrirDiaPc(index)">
       <ChevronRight class="ic seta" aria-hidden="true" />
       <i class="dot" :style="{ background: c }"></i>
       <b>{{ day.date }}</b>
@@ -59,6 +72,9 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
         <span v-if="nAlertas" class="dl-alertas"><TriangleAlert class="ic" aria-hidden="true" />{{ nAlertas }}</span>
       </span>
     </button>
+      </template>
+      <template #item><span></span></template>
+    </draggable>
     <template v-else>
     <div v-if="!semCabecalho" class="dh" @click="setActive(index)">
       <div class="r1">
