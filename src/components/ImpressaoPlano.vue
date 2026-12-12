@@ -6,7 +6,7 @@ import { ehAtividade, nomeDaParada, numerosDoDia, temPosicao } from '../lib/ativ
 import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
 import { plan, byId, stats, ui, mapaImpressaoPronto, mapaImpressaoFalhou } from '../store.js'
 // o mapa do papel (Leaflet) só carrega quando a impressão pede mapas; se não carrega, sai sem eles
-const MapaImpressao = defineAsyncComponent({ loader: () => import('./MapaImpressao.vue'), onError(e, tentarDeNovo, desistir) { desistir(); mapaImpressaoFalhou() } })
+const MapaImpressao = defineAsyncComponent({ loader: () => import('./MapaImpressao.vue'), timeout: 15000, onError(e, tentarDeNovo, desistir) { desistir(); mapaImpressaoFalhou() } })
 import { marcaDoEvento } from '../lib/eventos.js'
 // atividade de um evento do período: previsão ou cancelado saem marcados no papel
 const eventoDe = s => s.evento && (plan.eventos || []).find(e => e.uid === s.evento)

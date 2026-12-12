@@ -24,4 +24,7 @@ for (const f of arquivos) {
 console.log(`${(total / 1024).toFixed(1).padStart(7)} KB  total (limite ${LIMITE / 1024} KB gzip)`)
 if (!arquivos.length) { console.error('nenhum script encontrado em dist/index.html'); process.exit(1) }
 if (total > LIMITE) { console.error('JS inicial acima do orçamento'); process.exit(1) }
+// a marca precisa existir em algum arquivo do build: senão o detector não detecta nada (passaria calado)
+const todos = fs.readdirSync(path.join(dist, 'assets')).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(dist, 'assets', f)))
+for (const [nome, marca] of SOB_DEMANDA) if (!todos.some(c => c.includes(marca))) { console.error(`Marca de ${nome} ("${marca}") não está em nenhum arquivo do build: atualize SOB_DEMANDA`); process.exit(1) }
 if (fora.length) { console.error(`No JS inicial, mas deveria carregar sob demanda: ${fora.join('; ')}`); process.exit(1) }

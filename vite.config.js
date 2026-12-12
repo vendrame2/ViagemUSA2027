@@ -67,7 +67,8 @@ export default defineConfig({
         // fica de fora: vai com o mapa, carregado sob demanda (check:bundle recusa o Leaflet no JS inicial)
         // (um grupo próprio para o Leaflet o levaria ao modulepreload; sem grupo, ele vai no chunk
         // compartilhado pelos dois mapas, que leva o nome do 1º módulo comum: pinoAtividade-*.js)
-        codeSplitting: { groups: [{ name: 'vendor', test: /node_modules[\\/](?!leaflet[\\/])/ }] },
+        // (o id inteiro sem node_modules/leaflet/ em lugar nenhum: vale também para pnpm e pacotes aninhados)
+        codeSplitting: { groups: [{ name: 'vendor', test: /^(?!.*[\\/]node_modules[\\/]leaflet[\\/]).*[\\/]node_modules[\\/]/ }] },
       },
     },
   },
