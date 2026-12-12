@@ -36,3 +36,25 @@ test('título já escrito: não muda sozinho; "Usar o nome do link" troca quando
   await painel.getByRole('button', { name: 'Usar o nome do link: Ellen’s Stardust Diner' }).click()
   await expect(painel.getByLabel('Título')).toHaveValue('Ellen’s Stardust Diner')
 })
+
+test('texto compartilhado pelo app: Localizar, escolher o resultado e o título vem da 1ª linha', async ({ page }) => {
+  const painel = await abrirJantar(page, 'Jantar')
+  await page.route(/^https:\/\/nominatim\.openstreetmap\.org\//, r => r.fulfill({ contentType: 'application/json',
+    body: JSON.stringify([{ lat: '40.7618723', lon: '-73.9834356', display_name: '1650 Broadway, Manhattan, New York' }]) }))
+  await painel.getByLabel('Endereço ou link').fill('Ellen’s Stardust Diner\n1650 Broadway, New York, NY 10019\nhttps://maps.app.goo.gl/AbCdEf')
+  await painel.getByRole('button', { name: 'Localizar' }).click()
+  await painel.locator('.pa-resultados button').first().click()
+  await expect(painel.getByLabel('Título')).toHaveValue('Ellen’s Stardust Diner')
+})
+
+test('editar o texto depois de Localizar não mistura: o nome é o do texto da busca escolhida', async ({ page }) => {
+  const painel = await abrirJantar(page, 'Jantar')
+  await page.route(/^https:\/\/nominatim\.openstreetmap\.org\//, r => r.fulfill({ contentType: 'application/json',
+    body: JSON.stringify([{ lat: '40.7618723', lon: '-73.9834356', display_name: '1650 Broadway, Manhattan, New York' }]) }))
+  await painel.getByLabel('Endereço ou link').fill('Ellen’s Stardust Diner\n1650 Broadway, New York, NY 10019\nhttps://maps.app.goo.gl/AbCdEf')
+  await painel.getByRole('button', { name: 'Localizar' }).click()
+  await expect(painel.locator('.pa-resultados button').first()).toBeVisible()
+  await painel.getByLabel('Endereço ou link').fill('1650 Broadway')
+  await painel.locator('.pa-resultados button').first().click()
+  await expect(painel.getByLabel('Título')).toHaveValue('Ellen’s Stardust Diner')
+})

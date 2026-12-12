@@ -63,7 +63,7 @@ const lido = computed(() => lerTexto(texto.value))
 // o padrão do tipo; com título escrito, a pessoa escolhe "Usar o nome do link"
 const tituloPadrao = a => !a.titulo.trim() || a.titulo === TIPO[a.tipo].rotulo
 const nomeSugerido = computed(() => { const n = lido.value.nome, a = atividade.value; return n && a && n !== a.titulo ? n : '' })
-function aplicarNome(uid) { const a = atividade.value; if (uid === props.stopUid && a && lido.value.nome && tituloPadrao(a)) a.titulo = lido.value.nome }
+function aplicarNome(uid, nome) { const a = atividade.value; if (uid === props.stopUid && a && nome && tituloPadrao(a)) a.titulo = nome }
 function usarNome() { if (nomeSugerido.value) atividade.value.titulo = nomeSugerido.value }
 // sem internet só o endereço fica impedido; coordenadas e links funcionam
 const podeLocalizar = computed(() => !buscando.value && lido.value.tipo !== 'vazio' && (online.value || lido.value.tipo !== 'endereco'))
@@ -77,7 +77,7 @@ async function localizar() {
   const r = lido.value
   if (r.tipo === 'link-curto') { aviso.value = MSG.curto; return }
   if (r.tipo === 'link-sem-posicao') { aviso.value = MSG.semPosicao; return }
-  if (r.tipo === 'pos') { if (definirPosicao(props.stopUid, r.pos)) aplicarNome(props.stopUid); return }
+  if (r.tipo === 'pos') { if (definirPosicao(props.stopUid, r.pos)) aplicarNome(props.stopUid, r.nome); return }
   if (r.tipo !== 'endereco') return
   const minha = ++busca, uid = props.stopUid, nome = destino.value.nome
   buscando.value = true
@@ -86,12 +86,12 @@ async function localizar() {
   buscando.value = false
   if (lista === null) aviso.value = MSG.erro
   else if (!lista.length) aviso.value = `Nenhum lugar encontrado em ${nome}`
-  else resultados.value = { uid, endereco: r.endereco, lista }
+  else resultados.value = { uid, endereco: r.endereco, lista, nome: r.nome } // o nome do texto desta busca
 }
 // o endereço só é gravado junto com a posição escolhida (sem resultado, nada é gravado)
 function escolher(r) {
-  const { uid, endereco } = resultados.value
-  if (definirPosicao(uid, { lat: r.lat, lng: r.lng }, endereco)) { resultados.value = null; aplicarNome(uid) }
+  const { uid, endereco, nome } = resultados.value
+  if (definirPosicao(uid, { lat: r.lat, lng: r.lng }, endereco)) { resultados.value = null; aplicarNome(uid, nome) }
 }
 function marcarNoMapa() {
   ui.marcarNoMapa = props.stopUid

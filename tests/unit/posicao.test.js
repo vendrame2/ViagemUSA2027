@@ -80,3 +80,32 @@ test('nome do link é cortado no limite do título (60)', () => {
   const longo = 'A'.repeat(80)
   expect(lerTexto(`https://www.google.com/maps/place/${longo}/@40.7,-73.9,17z`).nome).toHaveLength(60)
 })
+
+// ---------- revisão do #39 ----------
+test('um % solto no link não estraga o nome; / e @ codificados no nome ficam', () => {
+  expect(lerTexto(ELLEN.replace('hl=pt-PT', 'q=100%')).nome).toBe('Ellen’s Stardust Diner')
+  expect(lerTexto('https://www.google.com/maps/place/A%2FB+Cafe/@40.7,-73.9,17z/data=!3d40.71!4d-73.99').nome).toBe('A/B Cafe')
+  expect(lerTexto('https://www.google.com/maps/place/Bar+%40+Hotel/@40.7,-73.9,17z/data=!3d40.71!4d-73.99').nome).toBe('Bar @ Hotel')
+})
+test('o !2s para no fim do parâmetro; link de fora do Google não dá nome', () => {
+  expect(lerTexto('https://www.google.com/maps/@40.7,-73.9,15z/data=!4m5!3m4!1s0x0:0x0!8m2!3d40.73!4d-73.99!2sJoe%27s+Pizza?hl=pt-PT&entry=ttu').nome).toBe("Joe's Pizza")
+  expect(lerTexto('https://example.com/maps/place/Fake+Place/@40.7,-73.9,17z/data=!3d40.71!4d-73.99')).not.toHaveProperty('nome')
+})
+test('o nome vem do mesmo link que deu a posição', () => {
+  const r = lerTexto('https://www.google.com/maps/@40.7536,-73.9832,15z\nhttps://www.google.com/maps/place/Outro+Lugar/')
+  expect(r.tipo).toBe('pos')
+  expect(r).not.toHaveProperty('nome')
+})
+test('corte em 60 sem espaço no fim', () => {
+  const nome = 'A'.repeat(59) + '+B'
+  expect(lerTexto(`https://www.google.com/maps/place/${nome}/@40.7,-73.9,17z`).nome).toBe('A'.repeat(59))
+})
+test('texto sem link do Google não sugere nome; 1ª linha que é coordenada também não', () => {
+  expect(lerTexto('Rua das Flores, 10\nSão Paulo')).not.toHaveProperty('nome')
+  expect(lerTexto("Katz's Delicatessen\n205 E Houston St\nhttps://maps.app.goo.gl/AbCdEf").nome).toBe("Katz's Delicatessen")
+  expect(lerTexto('40.7, -73.9 x\n205 E Houston St\nhttps://maps.app.goo.gl/AbCdEf').nome).toBe('40.7, -73.9 x')
+  expect(lerTexto('Parque, 12\n205 E Houston St\nhttps://example.com/x')).not.toHaveProperty('nome')
+})
+test('1ª linha só com coordenadas não vira nome', () => {
+  expect(lerTexto('40.7, -73.9\n205 E Houston St\nhttps://maps.app.goo.gl/AbCdEf')).not.toHaveProperty('nome')
+})
