@@ -2,12 +2,13 @@
 import { nextTick, ref, watch } from 'vue'
 import { Plus, MapIcon } from 'lucide-vue-next'
 import Dia from './Dia.vue'
-import { plan, ui, progressoDe, addDay, abrirDiaPc, verTodosNoMapa } from '../store.js'
+import { plan, ui, progressoDe, addDay, abrirDiaPc, verTodosNoMapa, diaHojeIdx } from '../store.js'
 
 // PC (#40): dias empilhados em ordem, um aberto por vez (os outros numa linha cada, em Dia.vue).
 // "Todos os dias no mapa" mostra todos no mapa sem fechar o dia aberto.
 const cols = ref(null)
-let ultimoAberto = 0
+// o dia a reabrir ao sair de "Todos": durante a viagem, começa pelo de hoje (a pilha pode montar já em "Todos", vinda do celular)
+let ultimoAberto = diaHojeIdx.value >= 0 ? diaHojeIdx.value : 0
 function alternarTodos() {
   if (ui.active === 'all') abrirDiaPc(Math.min(ultimoAberto, plan.days.length - 1))
   else ui.mapaTodos = !ui.mapaTodos
@@ -15,9 +16,9 @@ function alternarTodos() {
 // ao abrir um dia, a pilha rola até ele
 watch(() => ui.active, i => {
   if (i === 'all') return
-  ultimoAberto = i
+  ultimoAberto = i // desde a abertura (durante a viagem, o dia de hoje)
   nextTick(() => cols.value?.querySelector('.day.on')?.scrollIntoView({ block: 'nearest' }))
-})
+}, { immediate: true })
 </script>
 
 <template>

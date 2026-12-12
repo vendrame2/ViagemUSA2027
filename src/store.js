@@ -154,7 +154,7 @@ export const ui = reactive({
   editarDia: null,      // índice do dia em edição (celular)
   menu: false,          // menu do cabeçalho no celular
   showImport: false,
-  showVersoes: false,   // tela "Versões anteriores"
+  showVersoes: false,   // tela "Versões"
   pickFor: null,        // id do local que está escolhendo um dia ("+ dia")
   atividadePara: null,  // índice do dia que está escolhendo o tipo de atividade ("+ atividade")
   marcarNoMapa: null,   // uid da atividade cuja posição está sendo marcada com um toque no mapa

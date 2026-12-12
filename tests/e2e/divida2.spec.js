@@ -28,7 +28,7 @@ test('janelas do topo: foco entra, Esc fecha e o foco volta ao botão (PC)', asy
   }
 })
 
-const JANELAS_CELULAR = ['Grupo da viagem', 'Indicadores da viagem', 'Custos da viagem', 'Reservas da viagem', 'Eventos da viagem', 'Importar', 'Versões anteriores', 'Editar dia', 'Indicadores do dia']
+const JANELAS_CELULAR = ['Grupo da viagem', 'Indicadores da viagem', 'Custos da viagem', 'Reservas da viagem', 'Eventos da viagem', 'Importar', 'Versões', 'Editar dia', 'Indicadores do dia']
 test('janelas do menu: Esc fecha e o foco volta ao "Mais ações" (celular)', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'celular')
   await abrirApp(page)

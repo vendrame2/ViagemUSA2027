@@ -102,4 +102,4 @@ export async function abrirAjustes(dia) {
   if (await fechado.count()) await fechado.locator('summary').click()
 }
 // o dia em foco: a aba marcada do seletor quando ele está à vista (celular); no PC, o cabeçalho do dia aberto
-export const diaEmFoco = page => page.locator('.seletor-dia [aria-selected="true"]:visible, .days .day.on .dh').first()
+export const diaEmFoco = page => page.locator('.seletor-dia [aria-selected="true"]:visible, .days .day.on .dh .r1 b').first()

@@ -37,8 +37,8 @@ onBeforeUnmount(() => { gravar(); window.removeEventListener('pagehide', gravar)
 </script>
 
 <template>
-  <section class="avaliacao" aria-label="Sua avaliação">
-    <h4>Sua avaliação</h4>
+  <section class="avaliacao" :aria-labelledby="'aval-tit-' + localId">
+    <h4 :id="'aval-tit-' + localId">Sua avaliação</h4>
     <div class="aval-classes">
       <button v-for="c in CLASSES" :key="c.k" type="button" class="aval-btn" :class="'cur-' + c.k"
         :aria-pressed="atual === c.k" @click="classificar(localId, c.k)">{{ c.rotulo }}</button>

@@ -119,7 +119,7 @@ test('sem espaço: pergunta e Cancelar não importa', async ({ page, isMobile },
 async function abrirVersoes(page, isMobile) {
   if (isMobile) {
     await page.getByRole('button', { name: 'Mais ações' }).click()
-    await page.getByRole('menu').getByRole('button', { name: 'Versões anteriores' }).click()
+    await page.getByRole('menu').getByRole('button', { name: 'Versões', exact: true }).click()
   } else {
     await page.getByRole('button', { name: 'Versões', exact: true }).click()
   }

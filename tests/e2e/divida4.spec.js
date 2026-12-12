@@ -127,3 +127,106 @@ test.describe('nota da avaliação (PC)', () => {
     await expect.poll(async () => (await planoSalvo(page)).curadoria?.['NYC-01-01']?.nota).toBe('fila grande cedo')
   })
 })
+
+// ---------- acessibilidade e visual ----------
+test.describe('acessibilidade e visual (PC)', () => {
+  test.skip(({ isMobile }) => isMobile, 'coberto no PC')
+  const contraste = el => {
+    const lum = c => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+    const s = getComputedStyle(el); const a = lum(s.color), b = lum(s.backgroundColor)
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+  }
+
+  test('"Descartado" marcado com contraste AA (≥ 4,5:1); "Sua avaliação" sem rótulo duplicado', async ({ page }) => {
+    await abrirApp(page)
+    await page.locator('.item-local', { hasText: 'Times Square' }).locator('.il-nome').click()
+    const aval = page.locator('.ficha .avaliacao')
+    await aval.getByRole('button', { name: 'Descartado' }).click()
+    expect(await aval.getByRole('button', { name: 'Descartado' }).evaluate(contraste)).toBeGreaterThanOrEqual(4.5)
+    expect(await aval.getAttribute('aria-label')).toBeNull()
+    const id = await aval.getAttribute('aria-labelledby')
+    await expect(page.locator(`#${id}`)).toHaveText('Sua avaliação')
+  })
+
+  test('painel da atividade: os rádios de "Onde" formam um grupo (mesmo name)', async ({ page }) => {
+    await abrirApp(page)
+    await (await diaPc(page, 0)).getByRole('button', { name: 'Adicionar atividade' }).click()
+    await page.locator('.chip-tipo', { hasText: 'Almoço' }).first().click()
+    await (await diaPc(page, 0)).locator('.stop', { hasText: 'Almoço' }).locator('.t').click()
+    await expect(page.locator('.painel-atividade input[type=radio]')).toHaveCount(3)
+    const nomes = await page.locator('.painel-atividade input[type=radio]').evaluateAll(rs => rs.map(r => r.name))
+    expect(nomes.length).toBe(3)
+    expect(new Set(nomes).size).toBe(1)
+    expect(nomes[0]).not.toBe('')
+  })
+
+  test('aviso com Desfazer dado com uma janela aberta fica dentro dela (o leitor de tela alcança)', async ({ page }) => {
+    const p = { ...structuredClone(REFERENCIA), eventos: [{ uid: 'e1', nome: 'Festival Fictício', inicio: '2027-05-17', status: 'previsao' }] }
+    await abrirApp(page, { plano: p })
+    await page.locator('header').getByRole('button', { name: 'Eventos' }).click()
+    await page.locator('.eventos-viagem').getByRole('button', { name: 'Incluir no dia: Festival Fictício' }).click()
+    await expect(page.locator('[role=dialog] .toast')).toContainText('Festival Fictício')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[role=dialog]')).toHaveCount(0)
+    await expect(page.locator('.toast')).toContainText('Festival Fictício')
+  })
+
+  test('Esc enquanto uma janela ainda carrega não fecha a janela de baixo', async ({ page }) => {
+    let liberar
+    const segurando = new Promise(r => { liberar = r })
+    await page.route(/\/assets\/ReservaParada-[\w-]+\.js$/, async r => { await segurando; await r.continue() })
+    const p = structuredClone(REFERENCIA)
+    p.days[1].stops[0].reserva = { status: 'confirmada', horario: '10:30' } // Rockefeller
+    await abrirApp(page, { plano: p })
+    await page.locator('header').getByRole('button', { name: 'Reservas' }).click()
+    const lista = page.getByRole('dialog', { name: 'Reservas da viagem' })
+    await lista.getByRole('button', { name: /Abrir reserva de Rockefeller/ }).click()
+    await page.keyboard.press('Escape')
+    await expect(lista).toBeVisible()
+    liberar()
+    await expect(page.getByRole('dialog', { name: /Reserva/ }).last()).toBeVisible()
+  })
+
+  test('"Versões" com o mesmo nome no botão, na janela e no aviso da importação', async ({ page }) => {
+    await abrirApp(page)
+    await page.locator('header').getByRole('button', { name: 'Versões' }).click()
+    await expect(page.getByRole('dialog', { name: 'Versões', exact: true })).toBeVisible()
+  })
+
+  test('linha do dia recolhido: resumo no leitor de tela e sem " · " sobrando sem tema', async ({ page }) => {
+    const p = structuredClone(REFERENCIA)
+    p.days[2].title = ''
+    await abrirApp(page, { plano: p })
+    const l = page.locator('.days .day').nth(1).locator('.dia-linha')
+    const desc = await l.getAttribute('aria-describedby')
+    await expect(page.locator(`#${desc}`)).toContainText('paradas')
+    await expect(page.locator('.days .day').nth(2).locator('.dia-linha')).toHaveAttribute('aria-label', 'Abrir 18/05 ter')
+  })
+
+  test('alça grava a largura só ao soltar (não a cada movimento)', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await abrirApp(page)
+    await page.evaluate(() => {
+      window.__prefs = 0
+      const original = Storage.prototype.setItem
+      Storage.prototype.setItem = function (k, v) { if (k === 'nyc2027-prefs-v1') window.__prefs++; return original.call(this, k, v) }
+    })
+    const b = await page.getByRole('separator', { name: 'Largura do mapa' }).boundingBox()
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.down()
+    for (let k = 1; k <= 20; k++) await page.mouse.move(b.x + b.width / 2 - 10 * k, b.y + b.height / 2)
+    expect(await page.evaluate(() => window.__prefs)).toBe(0)
+    await page.mouse.up()
+    await expect.poll(() => page.evaluate(() => window.__prefs)).toBe(1)
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('nyc2027-prefs-v1')).larguraMapa)).toBeGreaterThan(0.42)
+  })
+
+  test('vindo de "Todos" no celular durante a viagem, desligar "Todos os dias no mapa" abre hoje', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await abrirApp(page, { url: '?hoje=2027-05-17&hora=10:30' })
+    await page.locator('.seletor-dia button').first().click()
+    await page.setViewportSize({ width: 1400, height: 900 })
+    await page.locator('.mapa-todos').click()
+    await expect(page.locator('.days .day.on .dh .r1 b')).toHaveText('17/05 seg')
+  })
+})

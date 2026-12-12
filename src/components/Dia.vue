@@ -79,12 +79,12 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
     <draggable v-if="recolhido" class="dia-alvo" :class="{ aceita: ui.arrastando }" :model-value="NADA" item-key="uid" group="plan"
       :sort="false" draggable=".nenhum" ghost-class="ghost" :force-fallback="true" :fallback-on-body="true" @update:model-value="receber">
       <template #header>
-    <button type="button" class="dia-linha" :aria-label="'Abrir ' + day.date + ' · ' + (day.title || '')" @click="abrirLinha">
+    <button type="button" class="dia-linha" :aria-label="'Abrir ' + day.date + (day.title ? ' · ' + day.title : '')" :aria-describedby="'dl-res-' + day.uid" @click="abrirLinha">
       <ChevronRight class="ic seta" aria-hidden="true" />
       <i class="dot" :style="{ background: c }"></i>
       <b>{{ day.date }}</b>
       <span class="dl-tema">{{ day.title }}</span>
-      <span class="dl-resumo">
+      <span :id="'dl-res-' + day.uid" class="dl-resumo">
         <span>{{ nParadas }} {{ nParadas === 1 ? 'parada' : 'paradas' }}</span>
         <span v-if="nParadas">{{ day.start }}<template v-if="fimDia"> → {{ fimDia }}</template></span>
         <span v-if="st.level.label" class="esf" :class="NIVEL[st.level.cls]">{{ st.level.label }}</span>

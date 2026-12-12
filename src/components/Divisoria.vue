@@ -8,7 +8,8 @@ import { limitarLarguraMapa } from '../lib/layoutPc.js'
 // de .main); a usada é recortada aos limites da janela atual, sem regravar a preferência.
 const el = ref(null)
 const largura = ref(0) // largura de .main
-const fracao = computed(() => limitarLarguraMapa(ui.mapa.larguraMapa, largura.value))
+const arrasteF = ref(null) // fração durante o arraste: a preferência só é gravada ao soltar
+const fracao = computed(() => limitarLarguraMapa(arrasteF.value ?? ui.mapa.larguraMapa, largura.value))
 const minimo = computed(() => limitarLarguraMapa(1e-6, largura.value))
 const maximo = computed(() => limitarLarguraMapa(1, largura.value))
 const pct = f => Math.round(f * 100)
@@ -40,11 +41,12 @@ function inicio(e) {
 function mover(e) {
   if (!arrasto) return
   const meia = el.value.offsetWidth / 2
-  definir((arrasto.right - e.clientX - meia) / arrasto.width)
+  arrasteF.value = limitarLarguraMapa((arrasto.right - e.clientX - meia) / arrasto.width, largura.value)
 }
 function fim(e) {
   if (!arrasto) return
   arrasto = null
+  if (arrasteF.value !== null) { ui.mapa.larguraMapa = arrasteF.value; arrasteF.value = null }
   if (el.value.hasPointerCapture(e.pointerId)) el.value.releasePointerCapture(e.pointerId)
 }
 function tecla(e) {

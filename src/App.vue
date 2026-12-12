@@ -14,6 +14,7 @@ import EscolherDia from './components/EscolherDia.vue'
 import EscolherAtividade from './components/EscolherAtividade.vue'
 import IndicadoresDia from './components/IndicadoresDia.vue'
 import { defineAsyncComponent } from 'vue'
+import { topoJanela, carregandoJanela } from './lib/useJanela.js'
 import ImprimirModal from './components/ImprimirModal.vue'
 import ImpressaoPlano from './components/ImpressaoPlano.vue'
 import { items, plannedCount, ui, salvamento, notify, exportJson, resetPlan, clearPlan, fecharFicha, executarAcaoToast, mostrarAvisoImportar, dispensarAvisoImportar } from './store.js'
@@ -24,7 +25,7 @@ import { recarregarParaAtualizar, reabrirDepoisDaRecarga } from './lib/recarga.j
 // janelas carregadas sob demanda (fora do JS inicial; o service worker guarda os chunks para o uso offline).
 // Se o arquivo da janela não carrega (app atualizado no servidor), recarrega uma vez e reabre a janela.
 const janela = (loader, flag) => defineAsyncComponent({
-  loader,
+  loader: carregandoJanela(loader),
   onError() { if (!recarregarParaAtualizar(ui, flag)) notify('Não foi possível abrir agora: verifique a conexão e tente de novo.') },
 })
 const IndicadoresViagem = janela(() => import('./components/IndicadoresViagem.vue'), 'indicadoresViagem')
@@ -111,10 +112,13 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
       </nav>
     </template>
 
-    <div class="toast" v-if="ui.toast" role="status">
-      <span>{{ ui.toast }}</span>
-      <button v-if="ui.toastAcao" type="button" @click="executarAcaoToast">{{ ui.toastAcao.rotulo }}</button>
-    </div>
+    <!-- com uma janela aberta, o aviso vai para dentro dela (aria-modal: o leitor de tela não sai da janela) -->
+    <Teleport :to="topoJanela || 'body'" :disabled="!topoJanela">
+      <div class="toast" v-if="ui.toast" role="status">
+        <span>{{ ui.toast }}</span>
+        <button v-if="ui.toastAcao" type="button" @click="executarAcaoToast">{{ ui.toastAcao.rotulo }}</button>
+      </div>
+    </Teleport>
     <Galeria />
     <EscolherDia />
     <EscolherAtividade />

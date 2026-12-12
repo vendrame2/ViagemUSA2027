@@ -119,7 +119,7 @@ function baixarContexto() {
         </div>
         <p v-if="comparacao.inicial" class="nota-copia">O plano atual ainda é a proposta inicial, sem alterações.</p>
         <p v-if="comparacao.maisAntigo" class="aviso-antigo"><TriangleAlert class="ic" aria-hidden="true" />Arquivo ({{ dataHora(comparacao.arquivoEm) }}) mais antigo que a última alteração deste plano ({{ dataHora(comparacao.editadoEm) }})</p>
-        <p class="nota-copia">Uma cópia do plano atual fica em Versões anteriores.</p>
+        <p class="nota-copia">Uma cópia do plano atual fica em Versões.</p>
       </template>
       <div class="modal-acts">
         <button @click="fechar">Cancelar</button>

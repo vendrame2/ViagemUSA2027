@@ -18,7 +18,7 @@ const linhaResumo = p => { const r = resumoPlano(p); return [plural(r.dias, 'dia
 <template>
   <div class="modal" v-if="ui.showVersoes" @click.self="fechar">
     <div ref="caixa" class="box versoes" role="dialog" aria-modal="true" aria-labelledby="titulo-versoes">
-      <h3 id="titulo-versoes" style="margin-top:0">Versões anteriores</h3>
+      <h3 id="titulo-versoes" style="margin-top:0">Versões</h3>
       <p v-if="linhaDoAparelho()" class="import-datas">{{ linhaDoAparelho() }}</p>
       <p v-if="!versoes.length" class="versoes-vazio">Nenhuma cópia ainda. Elas são criadas antes de importar, usar a proposta inicial, limpar ou restaurar.</p>
       <template v-else>

@@ -119,9 +119,9 @@ function marcarNoMapa() {
     </label>
     <fieldset class="onde">
       <legend>Onde</legend>
-      <label><input type="radio" value="aqui" v-model="atividade.onde"> Onde você estiver</label>
-      <label><input type="radio" value="hotel" v-model="atividade.onde"> No hotel</label>
-      <label><input type="radio" value="local" v-model="atividade.onde"> Num endereço</label>
+      <label><input type="radio" :name="'onde-' + stopUid" value="aqui" v-model="atividade.onde"> Onde você estiver</label>
+      <label><input type="radio" :name="'onde-' + stopUid" value="hotel" v-model="atividade.onde"> No hotel</label>
+      <label><input type="radio" :name="'onde-' + stopUid" value="local" v-model="atividade.onde"> Num endereço</label>
     </fieldset>
     <section v-if="atividade.onde === 'local'" class="pa-endereco">
       <textarea v-model="texto" rows="2" aria-label="Endereço ou link" placeholder="Cole o endereço, o link do Google Maps ou as coordenadas"></textarea>
