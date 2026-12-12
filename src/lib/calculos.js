@@ -137,5 +137,29 @@ export function origensDoDia(d, byId) {
   return origens
 }
 
+// Comprimento de uma rota ([[lat, lng], …]), somando os pedaços em linha reta
+export function comprimentoKm(c) {
+  if (!Array.isArray(c)) return 0
+  let km = 0
+  for (let i = 1; i < c.length; i++) km += hav({ lat: c[i - 1][0], lng: c[i - 1][1] }, { lat: c[i][0], lng: c[i][1] })
+  return km
+}
+// Caminhada do dia: nos trechos a pé (inclusive a volta ao hotel), a rota pelas ruas quando rotaDe(a, b)
+// a conhece, senão a estimativa (linha reta × 1,3). Só para mostrar: horários e esforço seguem a estimativa.
+export function caminhadaDoDia(d, st, byId, rotaDe) {
+  let km = 0, trechos = 0, pelasRuas = 0
+  for (const { a, b, leg: l } of trechosReais(d, st, byId)) {
+    if (l.mode !== 'walk') continue
+    trechos++
+    const rota = rotaDe(a, b)
+    if (rota) { pelasRuas++; km += comprimentoKm(rota) } else km += l.km
+  }
+  return { km, trechos, pelasRuas }
+}
+export function origemCaminhada({ trechos, pelasRuas }) {
+  if (!trechos || !pelasRuas) return 'estimado (linha reta × 1,3)'
+  return pelasRuas === trechos ? 'pelas ruas' : `parcial: ${pelasRuas} de ${trechos} trechos pelas ruas`
+}
+
 export const fmtKm = k => (k < 1 ? Math.round(k * 1000 / 10) * 10 + ' m' : k.toFixed(1).replace('.', ',') + ' km')
 export const fmtMin = m => (m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'))
