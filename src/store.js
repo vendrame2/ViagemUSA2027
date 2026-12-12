@@ -7,13 +7,14 @@ import { ErroPlano, versaoMaisNova } from './lib/versao.js'
 import { COLORS, MODES } from './lib/constantes.js'
 import { dayStats, hhmm } from './lib/calculos.js'
 import { progressoDoDia } from './lib/progresso.js'
+import { migrarAndamento, fimsDoAndamento, durEfetiva, comChegada, comSaida, comPulo, comAjuste, comHorarios } from './lib/andamento.js'
 import { proximaData } from './lib/datas.js'
 import { lerSimulacao, agoraNY, indiceDoDia } from './lib/hoje.js'
 import { storage } from './sync/index.js'
 import { NOTA_MAX, proximoNaoAvaliado, classeDe, contarClasses } from './lib/curadoria.js'
 import { CHAVE_EDITADO, lerVersoes, salvarVersao, compararPlanos, maisAntigo } from './lib/versoes.js'
 import { isMobile } from './lib/useMobile.js'
-import { nomeDaParada, criarAtividade, ehAtividade, ENDERECO_MAX } from './lib/atividades.js'
+import { nomeDaParada, criarAtividade, ehAtividade, fixoValido, ENDERECO_MAX } from './lib/atividades.js'
 import { destinoDoDia, dentroDaArea } from './lib/destinos.js'
 import { usarPlanoB, normalizarDurPlanoB } from './lib/planoB.js'
 import { alertasDaViagem, DISPENSADOS_MAX } from './lib/alertas.js'
@@ -431,8 +432,10 @@ export function definirPlanoB(stopUid, motivo, id) {
 // Usa o plano B: a parada vira o local alternativo (o original fica como plano B de volta), com Desfazer
 export function aplicarPlanoB(stopUid, motivo) {
   const p = localizarParada(stopUid)
-  // parada já feita não troca de local: o Feito é da parada e passaria para o local alternativo
-  if (!p || feitos[stopUid]) return
+  // parada com chegada ou saída marcada não troca de local: o andamento é da parada e passaria para o
+  // local alternativo; pulo e duração ajustada eram do local que sai e saem com ele (o Desfazer devolve)
+  const m = andamento[stopUid]
+  if (!p || m?.inicio || m?.fim) return
   const s = plan.days[p.dayIdx].stops[p.stopIdx]
   const novo = usarPlanoB(s, motivo, byId)
   if (!novo) return
@@ -440,6 +443,7 @@ export function aplicarPlanoB(stopUid, motivo) {
   const nomeOriginal = byId[s.id].name
   const aplicar = trocarLocal
   aplicar(s, novo)
+  if (m) trocarAndamento(comAjuste(comPulo(andamento, stopUid, false), stopUid, 0))
   // a ficha aberta nesta parada passa a mostrar o novo local
   const fichaSegue = localId => { if (ui.ficha?.stopUid === stopUid) ui.ficha = { ...ui.ficha, localId } }
   fichaSegue(novo.id)
@@ -449,6 +453,7 @@ export function aplicarPlanoB(stopUid, motivo) {
       const q = localizarParada(stopUid)
       if (!q) return
       aplicar(plan.days[q.dayIdx].stops[q.stopIdx], antes)
+      if (m) andamento[stopUid] = { ...m }
       fichaSegue(antes.id)
     },
   })
@@ -666,27 +671,89 @@ if (!sim) {
 }
 export const diaHojeIdx = computed(() => indiceDoDia(plan.days, relogio.data))
 
-// "Feito" fica só neste aparelho ({ stopUid: 'HH:MM' }), fora do JSON compartilhado
-// na simulação (?hoje=) as marcações ficam numa chave separada, para não contaminar a viagem real
+// Andamento do dia (chegada, saída, pulo, duração ajustada — ver lib/andamento.js) fica só neste aparelho,
+// fora do JSON compartilhado (decisão do dono). A chave antiga, só com os "Feito" ({ uid: 'HH:MM' }),
+// continua sendo gravada: um app antigo em cache ainda a lê. Na simulação (?hoje=) as marcações ficam em
+// chaves separadas, para não contaminar a viagem real.
+const ANDAMENTO_KEY = sim ? 'nyc2027-andamento-sim-v1' : 'nyc2027-andamento-v1'
 const PROGRESS_KEY = sim ? 'nyc2027-progress-sim-v1' : 'nyc2027-progress-v1'
-function carregarFeitos() { try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {} } catch { return {} } }
-export const feitos = reactive(carregarFeitos())
-watch(feitos, v => { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(v)) } catch { /* opcional */ } }, { deep: true })
-
-// Marca a parada e as anteriores do dia ainda não marcadas (se está aqui, já passou por elas)
-export function marcarFeito(stopUid) {
-  const pos = localizarParada(stopUid)
-  if (!pos) return
-  atualizarRelogio()
-  const agora = hhmm(relogio.minutos)
-  plan.days[pos.dayIdx].stops.slice(0, pos.stopIdx + 1).forEach(s => { if (!feitos[s.uid]) feitos[s.uid] = agora })
+const lerChave = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }
+export const andamento = reactive(migrarAndamento(lerChave(ANDAMENTO_KEY), lerChave(PROGRESS_KEY)))
+// immediate: na 1ª abertura depois da atualização, a chave nova nasce com os "Feito" da antiga
+watch(andamento, v => {
+  try { localStorage.setItem(ANDAMENTO_KEY, JSON.stringify(v)); localStorage.setItem(PROGRESS_KEY, JSON.stringify(fimsDoAndamento(v))) } catch { /* opcional */ }
+}, { deep: true, immediate: true })
+export const marcaDe = stopUid => andamento[stopUid]
+function trocarAndamento(novo) {
+  for (const k of Object.keys(andamento)) delete andamento[k]
+  Object.assign(andamento, novo)
 }
-export function desfazerFeito(stopUid) { delete feitos[stopUid] }
+const copiaAndamento = () => JSON.parse(JSON.stringify(andamento))
+// aplica um andamento novo com aviso e Desfazer (volta exatamente ao de antes)
+function mudarAndamento(msg, novo) {
+  const antes = copiaAndamento()
+  trocarAndamento(novo)
+  notify(msg, { rotulo: 'Desfazer', fn: () => trocarAndamento(antes) })
+}
+// parada pelo uid, com o dia e o nome (para os avisos); null se sumiu
+function paradaDoAndamento(stopUid) {
+  const pos = localizarParada(stopUid)
+  if (!pos) return null
+  const day = plan.days[pos.dayIdx]
+  return { ...pos, day, stop: day.stops[pos.stopIdx], nome: nomeDaParada(day.stops[pos.stopIdx], byId) }
+}
+const horaAgora = () => { atualizarRelogio(); return hhmm(relogio.minutos) }
+
+// Chegada e saída marcam também as anteriores do dia ainda sem marca (se está aqui, já passou por elas)
+export function marcarChegada(stopUid) {
+  const p = paradaDoAndamento(stopUid)
+  if (!p) return
+  const hora = horaAgora()
+  mudarAndamento(`Chegada em ${p.nome} às ${hora}`, comChegada(andamento, p.day, p.stopIdx, hora))
+}
+export function marcarFeito(stopUid) {
+  const p = paradaDoAndamento(stopUid)
+  if (!p) return
+  const hora = horaAgora()
+  // sem chegada marcada, vale o início previsto (já ajustado ao que aconteceu)
+  const ini = progressoDe(p.dayIdx)?.paradas[p.stopIdx]?.ini
+  mudarAndamento(`${p.nome}: feito às ${hora}`, comSaida(andamento, p.day, p.stopIdx, hora, Number.isFinite(ini) ? hhmm(ini) : ''))
+}
+export function pularParada(stopUid) {
+  const p = paradaDoAndamento(stopUid)
+  if (p) mudarAndamento(`${p.nome} pulada`, comPulo(andamento, stopUid, true))
+}
+export function voltarParada(stopUid) {
+  const p = paradaDoAndamento(stopUid)
+  if (p) mudarAndamento(`${p.nome} de volta ao dia`, comPulo(andamento, stopUid, false))
+}
+// duração ajustada só no aparelho: diferença sobre a do plano, com a duração efetiva entre 5 e 600 min
+export function ajustarDuracao(stopUid, delta) {
+  const p = paradaDoAndamento(stopUid)
+  if (!p) return
+  const dur = Number(p.stop.dur) || 0
+  const nova = durEfetiva(dur, (andamento[stopUid]?.ajuste || 0) + delta)
+  mudarAndamento(`${p.nome}: ${nova} min`, comAjuste(andamento, stopUid, nova - dur))
+}
+export function voltarAoPrevisto(stopUid) {
+  const p = paradaDoAndamento(stopUid)
+  if (p) mudarAndamento(`${p.nome}: duração prevista (${Number(p.stop.dur) || 0} min)`, comAjuste(andamento, stopUid, 0))
+}
+// Corrige chegada/saída à mão (vazio apaga); true ou a mensagem do que está errado (nada é gravado)
+export function corrigirHorarios(stopUid, { inicio = '', fim = '' }) {
+  if (!paradaDoAndamento(stopUid)) return 'Esta parada não está mais no roteiro.'
+  if ((inicio && !fixoValido(inicio)) || (fim && !fixoValido(fim))) return 'Hora inválida: use HH:MM.'
+  if (inicio && fim && fim < inicio) return 'A saída não pode ser antes da chegada.'
+  trocarAndamento(comHorarios(andamento, stopUid, { inicio, fim }))
+  return true
+}
+export function desfazerFeito(stopUid) { trocarAndamento(comHorarios(andamento, stopUid, { inicio: '', fim: '' })) }
+export const ehHojeNaViagem = dayIdx => dayIdx === diaHojeIdx.value
 
 // Progresso só existe para o dia de hoje
 export function progressoDe(dayIdx) {
   if (dayIdx !== diaHojeIdx.value || !plan.days[dayIdx]) return null
-  return progressoDoDia(plan.days[dayIdx], stats.value[dayIdx], feitos, relogio.minutos)
+  return progressoDoDia(plan.days[dayIdx], stats.value[dayIdx], andamento, relogio.minutos, d => dayStats(d, byId, plan.limitesEsforco))
 }
 
 // Durante a viagem o app abre no dia de hoje, na aba Roteiro — e acompanha a virada do dia

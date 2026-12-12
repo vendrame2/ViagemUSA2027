@@ -9,7 +9,7 @@ import PlanoB from './PlanoB.vue'
 import { reservaAtiva, resumoReserva, reservaDaParada } from '../lib/reservas.js'
 import { textoIngresso, detalheIngresso } from '../lib/custosTexto.js'
 import { fmtKm } from '../lib/calculos.js'
-import { plan, stats, ui, moveStop, localizarParada, tirarParada, feitos, marcarFeito, desfazerFeito, progressoDe, custoParada, estadoDetalhes, ingressosDaParada, necessidadeDosDetalhes } from '../store.js'
+import { plan, stats, ui, moveStop, localizarParada, tirarParada, marcaDe, marcarFeito, desfazerFeito, progressoDe, custoParada, estadoDetalhes, ingressosDaParada, necessidadeDosDetalhes } from '../store.js'
 
 // Seção "Neste dia" da ficha (e do painel da atividade): horário, horário fixo, prioridade no dia,
 // duração, como chegar, nota, mover e tirar
@@ -65,8 +65,8 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
     <div class="sec">Neste dia · {{ plan.days[pos.dayIdx].date }}</div>
     <div class="row"><span>Horário</span><span class="v">{{ horario }}<small v-if="esperaAtraso" :class="{ 'fixo-atraso': esperaAtraso.startsWith('atraso') }">{{ esperaAtraso }}</small></span></div>
     <div v-if="prog" class="row">
-      <span>{{ feitos[stopUid] ? 'Feito às ' + feitos[stopUid] : 'Ainda não' }}</span>
-      <button v-if="!feitos[stopUid]" type="button" @click="marcarFeito(stopUid)"><Check class="ic" aria-hidden="true" />Feito</button>
+      <span>{{ marcaDe(stopUid)?.fim ? 'Feito às ' + marcaDe(stopUid).fim : 'Ainda não' }}</span>
+      <button v-if="!marcaDe(stopUid)?.fim" type="button" @click="marcarFeito(stopUid)"><Check class="ic" aria-hidden="true" />Feito</button>
       <button v-else type="button" @click="desfazerFeito(stopUid)"><Undo2 class="ic" aria-hidden="true" />Desfazer</button>
     </div>
     <div class="row">

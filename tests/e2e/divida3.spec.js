@@ -12,7 +12,7 @@ test('parada já feita não oferece "Usar" o plano B (o Feito passaria para o ou
   const p = structuredClone(REFERENCIA)
   p.days[1].stops[0].planoB = { chuva: MET }
   await abrirApp(page, { plano: p })
-  await page.evaluate(uid => localStorage.setItem('nyc2027-progress-v1', JSON.stringify({ [uid]: '2027-05-17T10:00:00.000Z' })), p.days[1].stops[0].uid)
+  await page.evaluate(uid => localStorage.setItem('nyc2027-andamento-v1', JSON.stringify({ [uid]: { fim: '10:00' } })), p.days[1].stops[0].uid)
   await page.reload()
   await page.waitForSelector('.app')
   await page.locator('.day').nth(1).locator('.stop', { hasText: 'Rockefeller' }).locator('.t').click()

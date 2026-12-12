@@ -214,8 +214,10 @@ São recalculados a cada mudança e nunca vão para o JSON do plano:
 | `nyc2027-plan-v1` | `localStorage` | o plano, gravado a cada mudança (adaptador `src/sync/local.js`); sem espaço, o app apaga os caches de rotas, endereços e capas e as cópias mais antigas de Versões (a mais nova fica) e, se nem assim couber, mostra uma faixa com Exportar (`src/lib/espaco.js`) |
 | `nyc2027-versoes-v1` | `localStorage` | cópias do plano feitas antes de importar, limpar, voltar à proposta ou restaurar (Versões anteriores), no máximo 10; a mais antiga sai |
 | `nyc2027-editado-v1` | `localStorage` | data da última alteração local (avisa quando um arquivo importado é mais antigo) |
-| `nyc2027-progress-v1` | `localStorage` | marcações de "Feito" do modo Agora, por uid de parada |
-| `nyc2027-progress-sim-v1` | `localStorage` | as mesmas marcações no modo de simulação |
+| `nyc2027-andamento-v1` | `localStorage` | andamento do modo Agora, por uid de parada: `{ inicio?, fim?, pulada?, ajuste? }` (chegada e saída reais, parada pulada, duração ajustada em minutos sobre a do plano). Só no aparelho: nunca vai no plano, no arquivo exportado, no contexto para IA nem em Versões |
+| `nyc2027-andamento-sim-v1` | `localStorage` | o mesmo andamento no modo de simulação (`?hoje=`) |
+| `nyc2027-progress-v1` | `localStorage` | formato antigo, só os "Feito" (`{ uid: 'HH:MM' }`): lido uma vez para criar o andamento e mantido em dia para um app antigo em cache |
+| `nyc2027-progress-sim-v1` | `localStorage` | o mesmo, no modo de simulação |
 | `nyc2027-prefs-v1` | `localStorage` | preferências do mapa |
 | `nyc2027-aviso-importar-v1` | `localStorage` | aviso de importação já dispensado |
 | `nyc2027-geo-v1` | `localStorage` | cache das buscas de endereço (Nominatim) |
