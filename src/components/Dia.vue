@@ -73,7 +73,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
     </div>
 
     <div class="stops tl">
-      <CartaoAgora v-if="p && (p.atual !== null || p.proxima !== null)" :day="day" :index="index" :progresso="p" />
+      <CartaoAgora v-if="p && (p.estado === 'agora' || p.estado === 'a-caminho')" :day="day" :index="index" :progresso="p" />
       <div class="tl-hotel"><span class="tl-ic"><BedDouble class="ic" aria-hidden="true" /></span>Hotel New Yorker · {{ day.start }}</div>
       <!-- toque: segurar ~0,2 s para arrastar (o mouse arrasta na hora) -->
       <draggable class="droplist" :list="day.stops" item-key="uid" group="plan" ghost-class="ghost"
