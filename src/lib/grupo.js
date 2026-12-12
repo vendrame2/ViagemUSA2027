@@ -15,12 +15,14 @@ const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
 export const novaPessoa = (faixa = 'adulto') => ({ uid: uid(), faixa })
 
 // grupo válido ou undefined (não configurado): faixa obrigatória; idade 0–120 e altura 40–250 cm inteiras
-export function normalizarGrupo(g) {
+// info (opcional): { acima } = pessoas válidas cortadas pelo limite (o aviso diz o limite, não "inválidas")
+export function normalizarGrupo(g, info = null) {
   if (!g || typeof g !== 'object' || !Array.isArray(g.pessoas)) return undefined
   const vistos = new Set()
   const uidUnico = u => { const ok = typeof u === 'string' && u && !vistos.has(u) ? u : uid(); vistos.add(ok); return ok }
-  const pessoas = g.pessoas
-    .filter(p => p && typeof p === 'object' && typeof p.faixa === 'string' && Object.hasOwn(FAIXA, p.faixa))
+  const validas = g.pessoas.filter(p => p && typeof p === 'object' && typeof p.faixa === 'string' && Object.hasOwn(FAIXA, p.faixa))
+  if (info) info.acima = Math.max(0, validas.length - PESSOAS_MAX)
+  const pessoas = validas
     .slice(0, PESSOAS_MAX)
     .map(p => ({
       uid: uidUnico(p.uid),

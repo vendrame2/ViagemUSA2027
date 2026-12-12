@@ -458,7 +458,12 @@ button.primary:hover{background:#1d4ed8}
 .stop .tirar:hover{color:var(--bad);background:var(--pes-bg)}
 .stop .tirar .ic{width:15px;height:15px}
 .toast{display:flex;align-items:center;gap:12px;pointer-events:auto}
-.toast button{border:none;background:none;color:#93c5fd;font-weight:700;padding:2px 4px;font-size:13px}
+.toast span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.toast button{flex:none;border:none;background:none;color:#93c5fd;font-weight:700;padding:2px 4px;font-size:13px}
+/* celular: o aviso longo quebra a linha (o Desfazer nunca sai da tela) */
+@media (max-width:768px){.toast{white-space:normal;border-radius:14px;width:max-content}.toast span{overflow:visible}}
+/* janela aberta de dentro de um bloco de texto claro (ex.: Corrigir pelo cartão Agora): texto escuro */
+.modal .box{color:var(--ink)}
 .toast button:hover{background:none;color:#bfdbfe}
 
 /* regiões: combo com seleção múltipla e grupos recolhíveis */
@@ -511,8 +516,6 @@ button.primary:hover{background:#1d4ed8}
   .ficha-acoes>*{min-height:56px}
   .stop .tirar{min-width:44px;min-height:44px;justify-content:center}
 }
-
-/* data do dia: calendário compacto ao lado do rótulo (PC) */
 
 /* impressão: versão própria para papel (também a do Ctrl+P) */
 .impressao{display:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;font-size:11pt;line-height:1.4}

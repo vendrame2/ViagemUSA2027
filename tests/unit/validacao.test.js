@@ -228,3 +228,14 @@ test('acima dos limites o aviso diz o limite (não "inválidos"); fotos escondid
   expect(m).toContain('2 locais com fotos escondidas ignorados')
   expect(m).not.toContain('faixa inválida')
 })
+test('inválidos misturados não viram "acima do limite" (o limite vale só para os válidos)', () => {
+  const p = structuredClone(referencia)
+  p.grupo = { pessoas: [...Array.from({ length: 19 }, (_, i) => ({ uid: 'p' + i, faixa: 'adulto' })), ...Array.from({ length: 3 }, (_, i) => ({ uid: 'x' + i, faixa: 'alien' }))] }
+  p.eventos = [...Array.from({ length: 94 }, (_, i) => ({ uid: 'e' + i, nome: 'Festival ' + i, inicio: '2027-05-16', status: 'previsao' })), ...Array.from({ length: 11 }, (_, i) => ({ uid: 'z' + i, nome: '', inicio: 'x', status: '?' }))]
+  const a = novosAvisos()
+  normalizarPlano(p, byId, a)
+  const m = mensagensDeAvisos(a).join(' | ')
+  expect(m).toContain('3 pessoas do grupo ignoradas (faixa inválida)')
+  expect(m).toContain('11 eventos ignorados (inválidos)')
+  expect(m).not.toContain('acima do limite')
+})

@@ -223,3 +223,10 @@ test('rodada com mais de 20 locais é recusada', () => {
   const { erros } = mesclar(vazio(), r)
   expect(erros.join('\n')).toContain('locais na rodada (máx. 20)')
 })
+test('mesclar de novo a mesma rodada não muda nada: inalterado (a linha de comando não regrava)', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  const r = mesclar(c, rodada())
+  expect(r.erros).toEqual([])
+  expect(r.inalterado).toBe(true)
+  expect(r.resumo).toEqual(['nada mudou'])
+})

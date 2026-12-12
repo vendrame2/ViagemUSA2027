@@ -45,7 +45,10 @@ const CAMPOS = ['nome', 'inicio', 'fim', 'horario', 'horarioFim', 'local', 'desc
 // Início vazio: ao tocar, sugere a 1ª data da viagem (o calendário abre em maio de 2027, não no mês atual)
 function sugerirInicio() {
   const iso = plan.days.map(d => dataISODoDia(d.date)).find(Boolean)
-  if (!rascunho.inicio && iso) rascunho.inicio = iso
+  if (rascunho.inicio || !iso) return
+  const intocado = JSON.stringify(rascunho) === rascunhoAberto
+  rascunho.inicio = iso
+  if (intocado) rascunhoAberto = JSON.stringify(rascunho) // só a sugestão: fechar não pergunta se descarta
 }
 async function abrirForm(ev, e) {
   gatilho = e?.currentTarget || null

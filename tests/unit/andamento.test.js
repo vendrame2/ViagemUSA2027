@@ -66,3 +66,11 @@ test('anteriores dadas como feitas automaticamente ficam marcadas (auto); corrig
   expect(comSaida(a, day, 0, '10:50', '').s0).toEqual({ fim: '10:50' })
   expect(comChegada(a, day, 0, '10:10').s0).toEqual({ inicio: '10:10' })
 })
+test('−15 desfaz o +15 numa parada de menos de 5 min (volta ao planejado); Corrigir sem mudança mantém o "auto"', () => {
+  expect(novaDuracao(0, 15, -15)).toBe(0)
+  expect(novaDuracao(3, 15, -15)).toBe(3)
+  const day = { stops: [{ uid: 's0' }, { uid: 's1' }] }
+  const a = comSaida({}, day, 1, '11:00', '')
+  expect(comHorarios(a, 's0', { inicio: '', fim: '11:00' }).s0).toEqual({ fim: '11:00', auto: true })
+  expect(comHorarios(a, 's0', { inicio: '', fim: '10:50' }).s0).toEqual({ fim: '10:50' })
+})

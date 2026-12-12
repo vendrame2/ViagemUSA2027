@@ -24,13 +24,14 @@ const cortado = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(
 
 export const novoEvento = () => ({ uid: uid(), nome: '', inicio: '', status: 'previsao' })
 
-export function normalizarEventos(lista) {
+// info (opcional): { acima } = eventos válidos cortados pelo limite
+export function normalizarEventos(lista, info = null) {
   if (!Array.isArray(lista)) return undefined
   const vistos = new Set(), out = []
   for (const e of lista) {
-    if (out.length >= EVENTOS_MAX) break
     const nome = texto(e?.nome, TITULO_MAX)
     if (!nome || !isoValido(e.inicio) || !STATUS.has(e.status)) continue
+    if (out.length >= EVENTOS_MAX) { if (info) info.acima = (info.acima || 0) + 1; continue }
     const u = typeof e.uid === 'string' && e.uid && !vistos.has(e.uid) ? e.uid : uid()
     vistos.add(u)
     const x = { uid: u, nome, inicio: e.inicio, status: e.status }

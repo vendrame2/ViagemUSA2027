@@ -282,3 +282,47 @@ test.describe('atividades, eventos e lançamentos (PC)', () => {
     await expect(page.locator('.toast')).toContainText('já estava em 17/05 seg')
   })
 })
+
+// ---------- correções da revisão final ----------
+test('celular: aviso longo quebra a linha e o Desfazer fica na tela', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'só celular')
+  const p = { ...structuredClone(REFERENCIA), eventos: [{ uid: 'e1', nome: 'Jazz no parque', inicio: '2027-05-17', horario: '19:00', status: 'previsao' }] }
+  await abrirApp(page, { plano: p })
+  await page.locator('.roteiro-topo').getByRole('button', { name: 'Mais ações' }).click()
+  await page.locator('.menu-lista').getByRole('button', { name: 'Eventos da viagem' }).click()
+  const incluir = page.locator('.eventos-viagem').getByRole('button', { name: 'Incluir no dia: Jazz no parque' })
+  await incluir.click()
+  await incluir.click()
+  const aviso = page.locator('.toast')
+  await expect(aviso).toContainText('já estava em')
+  const vw = page.viewportSize().width
+  const b = await aviso.getByRole('button', { name: 'Desfazer' }).boundingBox()
+  expect(b.x + b.width).toBeLessThanOrEqual(vw)
+  expect(await aviso.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
+})
+
+test.describe('revisão final (PC)', () => {
+  test.skip(({ isMobile }) => isMobile, 'coberto no PC')
+
+  test('evento novo: passar pelo Início sugerido e apertar Esc não pergunta se descarta', async ({ page }) => {
+    const perguntas = []
+    page.on('dialog', d => { perguntas.push(d.message()); d.dismiss() })
+    await abrirApp(page)
+    await page.locator('header').getByRole('button', { name: 'Eventos' }).click()
+    await page.getByRole('button', { name: 'Adicionar evento' }).click()
+    await page.locator('.eventos-viagem').getByLabel('Início').focus()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.eventos-viagem .custos-form')).toHaveCount(0)
+    expect(perguntas).toEqual([])
+  })
+
+  test('Corrigir aberto pelo cartão Agora tem texto legível (não branco no branco)', async ({ page }) => {
+    await abrirApp(page, { url: AS_1005 })
+    await cartao(page).getByRole('button', { name: 'Cheguei', exact: true }).click()
+    await cartao(page).getByRole('button', { name: 'Corrigir', exact: true }).click()
+    const janela = page.getByRole('dialog', { name: /Corrigir horário/ })
+    for (const el of [janela.locator('h3'), janela.locator('label').first(), janela.locator('.muted')]) {
+      expect(await el.evaluate(e => getComputedStyle(e).color)).not.toBe('rgb(255, 255, 255)')
+    }
+  })
+})

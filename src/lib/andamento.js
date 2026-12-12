@@ -96,10 +96,16 @@ function comCampo(a, uid, campo, valor) {
 export const comPulo = (a, uid, pulada) => comCampo(a, uid, 'pulada', pulada ? true : undefined)
 export const comAjuste = (a, uid, ajuste) => comCampo(a, uid, 'ajuste', Math.max(-AJUSTE_MAX, Math.min(AJUSTE_MAX, Math.round(ajuste || 0))))
 // horários corrigidos à mão deixam de ser "dados como feitos automaticamente"
-export const comHorarios = (a, uid, { inicio, fim }) => comCampo(comCampo(comCampo(a, uid, 'auto', undefined), uid, 'inicio', inicio), uid, 'fim', fim)
+export function comHorarios(a, uid, { inicio, fim }) {
+  const e = a[uid] || {}
+  const mudou = (inicio || '') !== (e.inicio || '') || (fim || '') !== (e.fim || '')
+  return comCampo(comCampo(mudou ? comCampo(a, uid, 'auto', undefined) : a, uid, 'inicio', inicio), uid, 'fim', fim)
+}
 
 // duração depois de −15/+15 no modo Agora: o −15 nunca aumenta (o mínimo de 5 min não sobe uma parada de 0 min)
 export function novaDuracao(dur, ajuste, delta) {
+  // o −15 que zera ou passa de um ajuste positivo volta ao planejado (0 → +15 → −15 = 0, não o mínimo de 5)
+  if (ajuste > 0 && delta < 0 && ajuste + delta <= 0) return Number(dur) || 0
   const atual = ajuste ? durEfetiva(dur, ajuste) : (Number(dur) || 0)
   const nova = durEfetiva(dur, (ajuste || 0) + delta)
   return delta < 0 ? Math.min(atual, nova) : nova

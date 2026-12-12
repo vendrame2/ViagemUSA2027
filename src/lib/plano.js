@@ -8,10 +8,10 @@ import { destinoDoDia } from './destinos.js'
 import { prioridadeValida } from './prioridade.js'
 import { normalizarPlanoB, normalizarDurPlanoB } from './planoB.js'
 import { normalizarLimites } from './calculos.js'
-import { normalizarGrupo, PESSOAS_MAX } from './grupo.js'
-import { normalizarLancamentos, refsDoPlano, LANCAMENTOS_MAX } from './lancamentos.js'
+import { normalizarGrupo } from './grupo.js'
+import { normalizarLancamentos, refsDoPlano } from './lancamentos.js'
 import { normalizarReserva, reservaAtiva, reservaDaParada } from './reservas.js'
-import { normalizarEventos, EVENTOS_MAX } from './eventos.js'
+import { normalizarEventos } from './eventos.js'
 import { migrarPlano } from './versao.js'
 import { MODES } from './constantes.js'
 
@@ -117,12 +117,12 @@ export function normalizarPlano(p, byId, A = null) {
   bloco(p.lancamentos, Array.isArray(p.lancamentos), 'lançamentos')
   bloco(p.alertasDispensados, Array.isArray(p.alertasDispensados), 'alertas dispensados')
   bloco(p.fotosOcultas, ehObjeto(p.fotosOcultas), 'fotos escondidas')
-  // entradas a mais que o limite: contadas à parte (o aviso diz o limite, não "inválidas")
-  const caidas = (total, ficaram, max) => { const c = total - ficaram; const acima = Math.min(c, Math.max(0, total - max)); return [c - acima, acima] }
+  // entradas válidas cortadas pelo limite: contadas à parte (o aviso diz o limite, não "inválidas")
+  const acimaGrupo = {}, acimaEventos = {}, acimaLancs = {}
 
-  const grupo = normalizarGrupo(p.grupo)
+  const grupo = normalizarGrupo(p.grupo, acimaGrupo)
   const pessoas = new Set((grupo?.pessoas || []).map(x => x.uid))
-  const eventos = normalizarEventos(p.eventos)
+  const eventos = normalizarEventos(p.eventos, acimaEventos)
   const eventosUids = new Set((eventos || []).map(e => e.uid))
   const diasValidos = (p.days || []).filter(ehObjeto)
   if (A) A.dias += (p.days || []).length - diasValidos.length
@@ -171,7 +171,7 @@ export function normalizarPlano(p, byId, A = null) {
   else delete plano.limitesEsforco
   // perfil do grupo (dado pessoal: só no aparelho e no plano exportado)
   if (A && Array.isArray(p.grupo?.pessoas)) {
-    const [inval, acima] = caidas(p.grupo.pessoas.length, grupo?.pessoas.length || 0, PESSOAS_MAX)
+    const acima = acimaGrupo.acima || 0, inval = p.grupo.pessoas.length - (grupo?.pessoas.length || 0) - acima
     A.grupo += inval
     A.grupoAcima += acima
     A.internos.pessoa += contarPerdas(p.grupo.pessoas, grupo?.pessoas)
@@ -185,7 +185,7 @@ export function normalizarPlano(p, byId, A = null) {
   else delete plano.cambio
   // eventos do período (datas confirmadas ou previstas)
   if (A && Array.isArray(p.eventos)) {
-    const [inval, acima] = caidas(p.eventos.length, eventos?.length || 0, EVENTOS_MAX)
+    const acima = acimaEventos.acima || 0, inval = p.eventos.length - (eventos?.length || 0) - acima
     A.eventos += inval
     A.eventosAcima += acima
     A.internos.evento += contarPerdas(p.eventos, eventos)
@@ -193,9 +193,9 @@ export function normalizarPlano(p, byId, A = null) {
   if (eventos) plano.eventos = eventos
   else delete plano.eventos
   // lançamentos de custos: referências a dia, parada e pessoa conferidas com o próprio plano
-  const lancamentos = normalizarLancamentos(p.lancamentos, refsDoPlano(days, grupo))
+  const lancamentos = normalizarLancamentos(p.lancamentos, refsDoPlano(days, grupo), acimaLancs)
   if (A && Array.isArray(p.lancamentos)) {
-    const [inval, acima] = caidas(p.lancamentos.length, lancamentos?.length || 0, LANCAMENTOS_MAX)
+    const acima = acimaLancs.acima || 0, inval = p.lancamentos.length - (lancamentos?.length || 0) - acima
     A.lancamentos += inval
     A.lancamentosAcima += acima
     A.internos.lancamento += contarPerdas(p.lancamentos, lancamentos)
@@ -280,13 +280,13 @@ export function prepararSalvo(salvo, byId) {
   return { plano, perdas: algum({ ...A, completados: 0 }) }
 }
 
-// true se o plano ainda é a proposta inicial, sem nenhuma edição (uids e datas de exportação não contam)
 // algo feito pela pessoa além dos dias (avaliações, grupo, lançamentos, eventos): importar substituiria
 export function temDadosProprios(p) {
   const n = v => (Array.isArray(v) ? v.length : 0)
   return Object.keys(ehObj(p?.curadoria) ? p.curadoria : {}).length > 0 || n(p?.grupo?.pessoas) > 0 || n(p?.lancamentos) > 0 || n(p?.eventos) > 0
 }
 
+// true se o plano ainda é a proposta inicial, sem nenhuma edição (uids e datas de exportação não contam)
 export function ehProposta(plano, proposta) {
   const essencia = p => JSON.stringify((p.days || []).map(d => [d.date, d.title, d.start, d.back, d.note, d.folga || 0,
     (d.stops || []).map(s => [s.id ?? '', s.atividade ? [s.atividade.tipo, s.atividade.titulo, s.atividade.onde] : '',

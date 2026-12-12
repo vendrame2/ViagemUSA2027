@@ -114,7 +114,11 @@ export function mesclarRodada(consolidado, rodada, catalogo, { hoje = dataLocal(
   const fontesDepois = new Set(Object.keys(res.fontes))
   const acrescentadas = [...fontesDepois].filter(k => !fontesAntes.has(k)).sort()
   const removidas = [...fontesAntes].filter(k => !fontesDepois.has(k)).sort()
-  if (!mudouLocal && !correcoesNovas && !acrescentadas.length && !removidas.length) return { resultado: structuredClone(consolidado), avisos, erros, resumo: ['nada mudou'], inalterado: true }
+  // também quando a rodada traz exatamente o que já está consolidado (mesclar duas vezes o mesmo arquivo)
+  const estavel = v => (Array.isArray(v) ? v.map(estavel) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, estavel(v[k])])) : v)
+  const essencia = c => { const { gerado_em, rodada: _r, exemplo: _e, modo: _m, ...resto } = c; return JSON.stringify(estavel(resto)) } // eslint-disable-line no-unused-vars
+  if ((!mudouLocal && !correcoesNovas && !acrescentadas.length && !removidas.length) || essencia(res) === essencia(consolidado))
+    return { resultado: structuredClone(consolidado), avisos, erros, resumo: ['nada mudou'], inalterado: true }
 
   res.gerado_em = hoje
   const vc = validarDetalhes(res, catalogo, { modo: 'consolidado' })

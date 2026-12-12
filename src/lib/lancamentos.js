@@ -56,12 +56,13 @@ export function soltosAoTrocar(lista, antes, depois) {
 }
 
 // lançamento inválido some; campo opcional inválido some; undefined = nenhum lançamento
-export function normalizarLancamentos(lista, refs) {
+// info (opcional): { acima } = lançamentos válidos cortados pelo limite
+export function normalizarLancamentos(lista, refs, info = null) {
   if (!Array.isArray(lista)) return undefined
   const vistos = new Set(), out = []
   for (const l of lista) {
-    if (out.length >= LANCAMENTOS_MAX) break
     if (!l || typeof l !== 'object' || !CAT.has(l.categoria) || !SIT.has(l.situacao) || !valorValido(l.valor, 1e6) || !MOEDAS.includes(l.moeda)) continue
+    if (out.length >= LANCAMENTOS_MAX) { if (info) info.acima = (info.acima || 0) + 1; continue }
     const u = typeof l.uid === 'string' && l.uid && !vistos.has(l.uid) ? l.uid : uid()
     vistos.add(u)
     const x = { uid: u, categoria: l.categoria, descricao: (typeof l.descricao === 'string' ? l.descricao.trim() : '').slice(0, 80), valor: l.valor, moeda: l.moeda, situacao: l.situacao }
