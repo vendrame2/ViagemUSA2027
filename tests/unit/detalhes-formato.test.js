@@ -50,3 +50,28 @@ test('ROTULOS traduz os valores do contrato', () => {
   expect(ROTULOS.reserva.obrigatoria).toBe('obrigatória')
   expect(ROTULOS.simParcialNao.parcial).toBe('parcial')
 })
+
+// ---------- #19: resumo do card da lista ----------
+import { resumoDoCard } from '../../src/lib/detalhesFormato.js'
+const env = (valor, status = 'estimado') => ({ valor, status, fonte: 'x' })
+const textos = r => resumoDoCard(r).map(p => p.texto)
+test('resumo do card: categoria · duração · preço · reserva', () => {
+  const r = { categoria: 'observatorio', duracao_min: env({ minima: 60, recomendada: 90, maxima: 120 }), precos: env({ tipo: 'a_partir_de', moeda: 'USD', adulto: 42 }), reserva: env({ tipo: 'recomendada' }) }
+  expect(textos(r)).toEqual(['Observatório', '1h30', 'a partir de US$ 42', 'reserva recomendada'])
+})
+test('resumo do card: grátis, preço fixo e dinâmico, duração curta e redonda', () => {
+  expect(textos({ categoria: 'parque', duracao_min: env({ recomendada: 45 }), precos: env({ tipo: 'gratuito', moeda: 'USD' }) })).toEqual(['Parque', '45 min', 'grátis'])
+  expect(textos({ categoria: 'museu', duracao_min: env({ recomendada: 120 }), precos: env({ tipo: 'fixo', moeda: 'USD', adulto: 30 }) })).toEqual(['Museu', '2h', 'US$ 30'])
+  expect(textos({ categoria: 'observatorio', precos: env({ tipo: 'dinamico', moeda: 'USD', adulto: 40 }) })).toEqual(['Observatório', 'US$ 40 (varia)'])
+  expect(textos({ categoria: 'museu', precos: env({ tipo: 'doacao_sugerida', moeda: 'USD', adulto: 30 }) })).toEqual(['Museu', 'doação sugerida'])
+  expect(textos({ categoria: 'museu', precos: env({ tipo: 'fixo', moeda: 'USD', adulto: 0 }) })).toEqual(['Museu', 'grátis'])
+})
+test('resumo do card: reserva obrigatória em destaque; sem reserva não aparece', () => {
+  expect(resumoDoCard({ categoria: 'teatro', reserva: env({ tipo: 'obrigatoria' }) })).toEqual([{ texto: 'Teatro', destaque: false }, { texto: 'reserva obrigatória', destaque: true }])
+  expect(textos({ categoria: 'igreja', reserva: env({ tipo: 'nao_necessaria' }) })).toEqual(['Igreja'])
+})
+test('resumo do card: sem valor (desconhecido, não se aplica) ou sem preço de adulto, nada inventado', () => {
+  expect(textos({ categoria: 'museu', precos: { status: 'desconhecido' }, duracao_min: { status: 'nao_se_aplica' }, reserva: { status: 'desconhecido' } })).toEqual(['Museu'])
+  expect(textos({ categoria: 'museu', precos: env({ tipo: 'fixo', moeda: 'USD', crianca: 10 }) })).toEqual(['Museu'])
+  expect(resumoDoCard(null)).toEqual([])
+})
