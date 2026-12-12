@@ -1,11 +1,14 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Navigation, Check, MapPinned, SkipForward, Clock } from 'lucide-vue-next'
+import { Navigation, Check, MapPinned, SkipForward, Clock, Compass } from 'lucide-vue-next'
 import { ICONE_MODO } from '../lib/icones.js'
 import { fmtKm, hhmm } from '../lib/calculos.js'
 import { comoChegarUrl } from '../lib/links.js'
 import { reservaDaParada, resumoReserva } from '../lib/reservas.js'
-import { byId, stats, detalhesLocais, marcarChegada, marcarFeito, pularParada, ajustarDuracao } from '../store.js'
+import { byId, items, plan, stats, detalhesLocais, abrirFicha, marcarChegada, marcarFeito, pularParada, ajustarDuracao } from '../store.js'
+import { HOTEL } from '../lib/constantes.js'
+import { MOTIVOS } from '../lib/planoB.js'
+import { pertoDaqui } from '../lib/pertoDaqui.js'
 import { nomeDaParada, destinoDaParada, ehAtividade } from '../lib/atividades.js'
 import CorrigirHorario from './CorrigirHorario.vue'
 
@@ -51,6 +54,24 @@ const contexto = computed(() => {
   return [typeof endereco === 'string' && endereco, reserva && resumoReserva(reserva), s.fixo && `fixo ${s.fixo}`].filter(Boolean).join(' · ')
 })
 const corrigindo = ref(false)
+
+// "Perto daqui": a partir de onde o grupo está (a parada "Agora"; a caminho: a última feita; sem nenhuma,
+// o hotel — atividade sem posição: a anterior com posição); plano B da parada para onde o grupo vai
+const perto = ref(false)
+function posicaoAte(i) {
+  for (let j = i; j >= 0; j--) {
+    if (p.value.paradas[j].pulada || (j !== p.value.alvo && !p.value.paradas[j].feita)) continue
+    const d = destinoDaParada(props.day.stops[j], byId)
+    if (d) return d
+  }
+  return HOTEL
+}
+const listaPerto = computed(() => {
+  if (!perto.value) return null
+  const origem = posicaoAte(agora.value ? p.value.alvo : p.value.alvo - 1)
+  return pertoDaqui({ origem, day: props.day, paraIdx: iDestino.value, items, byId, curadoria: plan.curadoria })
+})
+const rotuloMotivo = k => MOTIVOS.find(m => m.k === k)?.rotulo.toLowerCase() || k
 </script>
 
 <template>
@@ -79,8 +100,17 @@ const corrigindo = ref(false)
       <span class="ca-meta">~{{ hhmm(p.paradas[iSeguinte].ini) }}<template v-if="trecho(iSeguinte)?.mode"> · <component :is="ICONE_MODO[trecho(iSeguinte).mode]" class="ic" aria-hidden="true" /> {{ fmtKm(trecho(iSeguinte).km) }}</template></span>
     </div>
     <div v-else-if="agora" class="ca-linha"><span class="ca-meta">Última parada do dia</span></div>
-    <div v-if="destino" class="ca-acoes">
-      <a class="btn primary" :href="comoChegarUrl(destino, trecho(iDestino).mode)" target="_blank" rel="noopener"><Navigation class="ic" aria-hidden="true" />Como chegar</a>
+    <div class="ca-acoes">
+      <a v-if="destino" class="btn primary" :href="comoChegarUrl(destino, trecho(iDestino).mode)" target="_blank" rel="noopener"><Navigation class="ic" aria-hidden="true" />Como chegar</a>
+      <button type="button" :aria-expanded="perto" @click="perto = !perto"><Compass class="ic" aria-hidden="true" />Perto daqui</button>
+    </div>
+    <div v-if="listaPerto" class="ca-perto">
+      <template v-if="listaPerto.planoB.length">
+        <div class="ca-rotulo">Plano B</div>
+        <button v-for="x in listaPerto.planoB" :key="x.motivo" type="button" class="ca-perto-item" @click="abrirFicha(x.id)"><b>{{ byId[x.id].name }}</b><small>{{ rotuloMotivo(x.motivo) }}</small></button>
+      </template>
+      <div class="ca-rotulo">Perto daqui</div>
+      <button v-for="l in listaPerto.locais" :key="l.id" type="button" class="ca-perto-item ca-perto-local" @click="abrirFicha(l.id)"><b>{{ byId[l.id].name }}</b><small>{{ fmtKm(l.km) }}</small></button>
     </div>
     <CorrigirHorario v-if="corrigindo" :stop-uid="alvo.uid" @fechar="corrigindo = false" />
   </div>

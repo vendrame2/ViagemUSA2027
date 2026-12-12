@@ -99,3 +99,19 @@ test('celular: botões do cartão com 44 px', async ({ page, isMobile }) => {
   await expect(alvos.first()).toBeVisible()
   for (const b of await alvos.all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44)
 })
+
+test('"Perto daqui" lista o plano B e locais próximos; tocar abre a ficha do local', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'coberto no PC')
+  const p = structuredClone(REFERENCIA)
+  p.days[1].stops[1].planoB = { chuva: 'NYC-07-01' }
+  await abrirApp(page, { url: AS_1005, plano: p })
+  await botao(page, 'Perto daqui').click()
+  const lista = cartao(page).locator('.ca-perto')
+  await expect(lista).toContainText('Plano B')
+  await expect(lista).toContainText('Metropolitan')
+  await expect(lista.locator('.ca-perto-local')).toHaveCount(5)
+  const primeiro = lista.locator('.ca-perto-local').first()
+  const nome = (await primeiro.locator('b').textContent()).trim()
+  await primeiro.click()
+  await expect(page.locator('.ficha .ficha-nome')).toContainText(nome)
+})
