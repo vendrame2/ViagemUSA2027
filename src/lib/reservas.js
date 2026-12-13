@@ -119,3 +119,27 @@ export function lancamentosDasReservas(days, byId) {
   }
   return out
 }
+
+// Regras da reserva sobre a parada (muta a parada; o store só localiza e chama)
+// grava (ou tira, com nova = null) a reserva, mantendo o horário fixo em acordo: o fixo que vinha da
+// reserva antiga sai; uma reserva ativa com horário passa a mandar nele
+export function aplicarReserva(s, nova) {
+  const antiga = reservaDaParada(s)
+  if (reservaAtiva(antiga) && antiga.horario && s.fixo === antiga.horario) delete s.fixo
+  if (nova) {
+    // a reserva é do local em que foi feita (o plano B em uso não a herda)
+    s.reserva = ehAtividade(s) ? nova : { ...nova, local: s.id }
+    if (reservaAtiva(nova) && nova.horario) s.fixo = nova.horario
+  } else delete s.reserva
+}
+// troca o local da parada (plano B e o Desfazer dele): a reserva do local que sai deixa de mandar no
+// horário; a do local que entra (se houver) volta a mandar
+export function trocarLocalDaParada(s, v) {
+  const antes = reservaDaParada(s)
+  Object.assign(s, v)
+  if (!v.durPlanoB) delete s.durPlanoB
+  const depois = reservaDaParada(s)
+  if (antes === depois) return
+  if (reservaAtiva(antes) && antes.horario && s.fixo === antes.horario) delete s.fixo
+  if (reservaAtiva(depois) && depois.horario) s.fixo = depois.horario
+}

@@ -21,7 +21,10 @@ test('classificar parada: selo e impressão', async ({ page, isMobile }) => {
   await expect(neste.getByRole('button', { name: 'Opcional' })).toHaveAttribute('aria-pressed', 'true')
   await expect(neste.getByRole('button', { name: 'Essencial' })).toHaveAttribute('aria-pressed', 'false')
   expect((await planoSalvo(page)).days[1].stops[1].prioridade).toBe('opcional')
-  if (!isMobile) await expect((await diaPc(page, 1)).locator('.stop', { hasText: "St. Patrick's" }).locator('.selo-prio.prio-opcional')).toHaveText('opcional')
+  if (isMobile) await page.locator('button.voltar').click() // no celular a ficha ocupa a folha: volta à linha do tempo
+  const linhaDoTempo = isMobile ? page.locator('.folha .day') : await diaPc(page, 1)
+  await expect(linhaDoTempo.locator('.stop', { hasText: "St. Patrick's" }).locator('.selo-prio.prio-opcional')).toHaveText('opcional')
+  if (isMobile) await abrirParada(page, isMobile, 1, "St. Patrick's")
   await page.emulateMedia({ media: 'print' })
   // não confundir com a marca "Prioridade" (⭐) do catálogo, que vem na mesma linha
   const linha = page.locator('.impressao .imp-dia').nth(1).locator('.imp-paradas li', { hasText: "St. Patrick" })

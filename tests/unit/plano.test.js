@@ -124,6 +124,7 @@ test('prioridade tira o plano da proposta', () => {
   const base = structuredClone(referencia)
   const comPrioridade = structuredClone(base)
   comPrioridade.days[1].stops[0].prioridade = 'essencial'
+  expect(ehProposta(structuredClone(base), base)).toBe(true) // controle: sem a prioridade, ainda é a proposta
   expect(ehProposta(comPrioridade, base)).toBe(false)
 })
 

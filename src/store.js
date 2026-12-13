@@ -22,7 +22,7 @@ import { usarPlanoB, normalizarDurPlanoB } from './lib/planoB.js'
 import { alertasDaViagem, DISPENSADOS_MAX } from './lib/alertas.js'
 import { carregarDetalhes, detalhesDados, detalhesEstado } from './lib/detalhes.js'
 import { custoDaViagem, custoDaParada } from './lib/custos.js'
-import { lancamentosDasReservas, reservaAtiva, reservaDaParada } from './lib/reservas.js'
+import { lancamentosDasReservas, reservaAtiva, reservaDaParada, aplicarReserva, trocarLocalDaParada } from './lib/reservas.js'
 import { atividadeDoEvento, posicaoPorHorario, sincronizarComEvento } from './lib/eventos.js'
 import { normalizarLancamentos, refsDoPlano, ligacoesDeIngresso, totaisDeCustos, somaLancamentos, paradaDia, diaEfetivo, soltosAoTrocar } from './lib/lancamentos.js'
 
@@ -326,26 +326,11 @@ watch(() => Boolean(ui.ficha && !ui.ficha.localId && ui.ficha.stopUid && !locali
 export function definirReserva(stopUid, nova) {
   const p = localizarParada(stopUid)
   if (!p) return
-  const s = plan.days[p.dayIdx].stops[p.stopIdx]
-  const antiga = reservaDaParada(s)
-  if (reservaAtiva(antiga) && antiga.horario && s.fixo === antiga.horario) delete s.fixo
-  if (nova) {
-    // a reserva é do local em que foi feita (o plano B em uso não a herda)
-    s.reserva = ehAtividade(s) ? nova : { ...nova, local: s.id }
-    if (reservaAtiva(nova) && nova.horario) s.fixo = nova.horario
-  } else delete s.reserva
+  aplicarReserva(plan.days[p.dayIdx].stops[p.stopIdx], nova)
 }
 // troca o local da parada (plano B e o Desfazer dele) mantendo o horário fixo em acordo com a reserva
 // que passa a valer: a do local que sai deixa de mandar; a do local que entra (se houver) volta a mandar
-function trocarLocal(s, v) {
-  const antes = reservaDaParada(s)
-  Object.assign(s, v)
-  if (!v.durPlanoB) delete s.durPlanoB
-  const depois = reservaDaParada(s)
-  if (antes === depois) return
-  if (reservaAtiva(antes) && antes.horario && s.fixo === antes.horario) delete s.fixo
-  if (reservaAtiva(depois) && depois.horario) s.fixo = depois.horario
-}
+const trocarLocal = trocarLocalDaParada
 // necessidade de reserva segundo os detalhes turísticos (obrigatoria · recomendada · nao_necessaria) ou null
 export function necessidadeDosDetalhes(s) {
   const t = s?.id && detalhesLocais.value?.[s.id]?.reserva?.valor?.tipo

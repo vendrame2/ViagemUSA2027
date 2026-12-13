@@ -484,3 +484,45 @@ test.describe('rodada 5: celular', () => {
     expect(await page.locator('.indicadores').evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
   })
 })
+
+// ---------- rodada 5: testes que faltavam no celular ----------
+test.describe('rodada 5: cobertura no celular', () => {
+  test.skip(({ isMobile }) => !isMobile, 'só celular')
+
+  test('plano B no celular: ícone de cansaço na linha do tempo; Usar e Desfazer (a ficha acompanha)', async ({ page }) => {
+    const p = structuredClone(REFERENCIA)
+    p.days[1].stops[0].planoB = { cansaco: MET }
+    await abrirApp(page, { plano: p })
+    await selecionarDia(page, 1)
+    const parada = page.locator('.folha .day .stop').first()
+    await expect(parada.locator('[aria-label="tem plano B para cansaço"]')).toHaveCount(1)
+    await parada.locator('.t').click()
+    await page.locator('.ficha .plano-b .pb-linha', { hasText: 'Com cansaço' }).getByRole('button', { name: /Usar/ }).click()
+    await expect(page.locator('.ficha .ficha-nome')).toContainText('Metropolitan')
+    await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+    await expect(page.locator('.ficha .ficha-nome')).toContainText('Rockefeller')
+    expect((await planoSalvo(page)).days[1].stops[0].id).toBe(p.days[1].stops[0].id)
+  })
+
+  test('incluir evento no celular: selo "previsão" na linha do tempo e Desfazer', async ({ page }) => {
+    await abrirApp(page, { plano: { ...structuredClone(REFERENCIA), eventos: [{ uid: 'e1', nome: 'Festival Fictício', inicio: '2027-05-17', status: 'previsao' }] } })
+    await page.locator('.roteiro-topo').getByRole('button', { name: 'Mais ações' }).click()
+    await page.locator('.menu-lista').getByRole('button', { name: 'Eventos da viagem' }).click()
+    await page.locator('.eventos-viagem').getByRole('button', { name: 'Incluir no dia: Festival Fictício' }).click()
+    await page.locator('.eventos-viagem').getByRole('button', { name: 'Fechar' }).click()
+    await selecionarDia(page, 1)
+    await expect(page.locator('.folha .day .stop', { hasText: 'Festival Fictício' }).locator('.selo-previsao')).toHaveText('previsão')
+    await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+    await expect(page.locator('.folha .day .stop', { hasText: 'Festival Fictício' })).toHaveCount(0)
+  })
+
+  test('folga no "Editar dia" do celular muda o plano', async ({ page }) => {
+    await abrirApp(page)
+    await selecionarDia(page, 1)
+    await page.locator('.roteiro-topo').getByRole('button', { name: 'Mais ações' }).click()
+    await page.locator('.menu-lista').getByRole('button', { name: 'Editar dia' }).click()
+    await page.locator('.editar-dia').getByLabel('Folga entre atividades').selectOption('15')
+    await page.getByRole('button', { name: 'Pronto' }).click()
+    expect((await planoSalvo(page)).days[1].folga).toBe(15)
+  })
+})

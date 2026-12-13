@@ -177,3 +177,29 @@ test('"não necessária" não alerta data diferente; compra indisponível não s
   expect(a.map(x => x.regra)).not.toContain('reserva-data')
   expect(a.find(x => x.regra === 'reserva-indisponivel').motivo).toContain('indisponível no momento')
 })
+
+// ---------- rodada 5: regras da reserva sobre a parada (antes só no store) ----------
+import { aplicarReserva, trocarLocalDaParada } from '../../src/lib/reservas.js'
+test('aplicarReserva: reserva ativa com horário fixa a parada; tirar a reserva tira o fixo que vinha dela', () => {
+  const s = { uid: 's', id: 'NYC-01-03', dur: 60 }
+  aplicarReserva(s, { status: 'confirmada', horario: '10:30' })
+  expect(s).toMatchObject({ fixo: '10:30', reserva: { status: 'confirmada', horario: '10:30', local: 'NYC-01-03' } })
+  aplicarReserva(s, null)
+  expect(s).not.toHaveProperty('reserva')
+  expect(s).not.toHaveProperty('fixo')
+  const fixoProprio = { uid: 's2', id: 'NYC-01-03', fixo: '09:00' }
+  aplicarReserva(fixoProprio, { status: 'cancelada', horario: '10:30' })
+  expect(fixoProprio.fixo).toBe('09:00') // reserva cancelada não manda no horário
+  const atividade = { uid: 'a', atividade: { tipo: 'jantar', titulo: 'Jantar', onde: 'aqui' } }
+  aplicarReserva(atividade, { status: 'confirmada' })
+  expect(atividade.reserva).toEqual({ status: 'confirmada' }) // atividade: sem "local"
+})
+test('trocarLocalDaParada: a reserva do local que sai deixa de mandar no horário; a do que entra volta', () => {
+  const s = { uid: 's', id: 'NYC-01-03', dur: 60, fixo: '10:30', reserva: { status: 'confirmada', horario: '10:30', local: 'NYC-01-03' }, durPlanoB: { x: 1 } }
+  trocarLocalDaParada(s, { id: 'NYC-07-01', dur: 120 })
+  expect(s.id).toBe('NYC-07-01')
+  expect(s).not.toHaveProperty('fixo')
+  expect(s).not.toHaveProperty('durPlanoB')
+  trocarLocalDaParada(s, { id: 'NYC-01-03', dur: 60 })
+  expect(s.fixo).toBe('10:30')
+})
