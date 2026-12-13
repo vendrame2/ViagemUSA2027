@@ -136,7 +136,7 @@ const COR_NIVEL = { '': 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)' }
         <p v-if="carregando">Carregando os detalhes turísticos…</p>
         <p v-else-if="!ind.ambiente">Ambiente indisponível (sem os detalhes turísticos).</p>
         <p v-else>{{ plural(ind.ambiente.externo, 'externo', 'externos') }} · {{ plural(ind.ambiente.interno, 'interno', 'internos') }} · {{ plural(ind.ambiente.misto, 'misto', 'mistos') }}<template v-if="ind.ambiente.semInfo"> · {{ ind.ambiente.semInfo }} sem informação</template>
-          <small class="ind-fonte"> — detalhes turísticos (estimado)</small></p>
+          <small class="ind-fonte"> — detalhes turísticos ({{ ind.ambienteOrigem || 'estimado' }})</small></p>
       </section>
 
       <section class="ind-secao">

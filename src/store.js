@@ -390,9 +390,9 @@ export function incluirEvento(eventoUid, dayIdx) {
   const jaEstava = noRoteiro(eventoUid) // incluir de novo é permitido (dois dias de festival), mas avisado
   const k = posicaoPorHorario(dia, stats.value[dayIdx], ev.horario)
   const s = atividadeDoEvento(ev)
+  const ativoAntes = ui.active // o Desfazer volta ao dia em que se estava
   dia.stops.splice(k, 0, s)
   ui.active = dayIdx
-  const ativoAntes = ui.active
   notify(`${ev.nome} → ${dia.date}${ev.horario ? ` (${ev.horario}, na ordem do dia)` : ' (no fim do dia)'}${jaEstava.length ? ` · já estava em ${jaEstava.join(', ')}` : ''}`, { rotulo: 'Desfazer', fn: () => {
     const p = localizarParada(s.uid)
     if (p) plan.days[p.dayIdx].stops.splice(p.stopIdx, 1)

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { ArrowRight } from 'lucide-vue-next'
 import { CLASSES, NOTA_MAX, classeDe } from '../lib/curadoria.js'
 import { plan, classificar, anotar, irParaProximoNaoAvaliado } from '../store.js'
@@ -9,6 +9,7 @@ import { plan, classificar, anotar, irParaProximoNaoAvaliado } from '../store.js
 const props = defineProps({ localId: { type: String, required: true } })
 const atual = computed(() => classeDe(plan.curadoria, props.localId))
 const nota = computed(() => plan.curadoria[props.localId]?.nota ?? '')
+const idTitulo = 'aval-tit-' + useId() // único mesmo com a mesma ficha aberta em duas abas (celular)
 // rascunho da nota: o campo mostra o que se digita (uma nota só com espaços não é limpa no meio da digitação)
 // e o plano é gravado depois de uma pausa ou ao sair do campo (não a cada tecla, que salvava e redesenhava o mapa)
 const campo = ref(null)
@@ -37,8 +38,8 @@ onBeforeUnmount(() => { gravar(); window.removeEventListener('pagehide', gravar)
 </script>
 
 <template>
-  <section class="avaliacao" :aria-labelledby="'aval-tit-' + localId">
-    <h4 :id="'aval-tit-' + localId">Sua avaliação</h4>
+  <section class="avaliacao" :aria-labelledby="idTitulo">
+    <h4 :id="idTitulo">Sua avaliação</h4>
     <div class="aval-classes">
       <button v-for="c in CLASSES" :key="c.k" type="button" class="aval-btn" :class="'cur-' + c.k"
         :aria-pressed="atual === c.k" @click="classificar(localId, c.k)">{{ c.rotulo }}</button>

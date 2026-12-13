@@ -98,6 +98,13 @@ function restaurar() {
   moderado.value = LIMITES_PADRAO.moderado
   erro.value = ''
 }
+// coluna "Custo": marca "est." quando o valor vem (também) das estimativas de ingressos
+function custoDoDiaTexto(i) {
+  const r = custos.value.porDia[i]
+  if (!r) return { valor: '—', estimado: false }
+  const b = blocoCusto(r, undefined, estadoDetalhes.value, lancamentosDoDia(plan.days[i].uid))
+  return { valor: b.valor, estimado: /US\$/.test(b.valor) && /estimad/.test(b.fonte || '') }
+}
 </script>
 
 <template>
@@ -133,7 +140,7 @@ function restaurar() {
               <td class="ind-min">{{ d.fim || '—' }}</td>
               <td class="ind-col-esf"><span v-if="d.level.label" class="esf" :class="NIVEL[d.level.cls]">{{ d.level.label }}</span></td>
               <td class="ind-min">{{ alertasPorDia[d.i].length || '—' }}</td>
-              <td class="ind-min">{{ custos.porDia[d.i] ? blocoCusto(custos.porDia[d.i], undefined, estadoDetalhes, lancamentosDoDia(plan.days[d.i].uid)).valor : '—' }}</td>
+              <td class="ind-min">{{ custoDoDiaTexto(d.i).valor }}<small v-if="custoDoDiaTexto(d.i).estimado" class="ind-est" title="Estimado pelos detalhes turísticos e pelo grupo"> est.</small></td>
             </tr>
           </tbody>
         </table>

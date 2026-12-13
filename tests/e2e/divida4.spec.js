@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp, diaPc, acaoDoTopo } from './helpers.js'
+import { abrirApp, diaPc, acaoDoTopo, selecionarDia } from './helpers.js'
 
 // Dívida, rodada 4 (#23, #24, #25, #38). Dados FICTÍCIOS.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -384,5 +384,103 @@ test.describe('rodada 5 (PC)', () => {
     const p = { ...structuredClone(REFERENCIA), curadoria: { 'NYC-01-01': { c: 'xyz' }, 'NYC-01-02': { c: 'quero' } } }
     await page.locator('.modal textarea').fill(JSON.stringify(p))
     await expect(page.locator('.modal')).toContainText('1 avaliação da curadoria ignorada')
+  })
+})
+
+test.describe('rodada 5: interface (PC)', () => {
+  test.skip(({ isMobile }) => isMobile, 'coberto no PC')
+
+  test('Desfazer de "Incluir no dia" volta ao dia em que se estava', async ({ page }) => {
+    const p = { ...structuredClone(REFERENCIA), eventos: [{ uid: 'e1', nome: 'Festival Fictício', inicio: '2027-05-17', status: 'previsao' }] }
+    await abrirApp(page, { plano: p })
+    await expect(page.locator('.days .day.on .dh .r1 b')).toHaveText('16/05 dom')
+    await page.locator('header').getByRole('button', { name: 'Eventos' }).click()
+    await page.locator('.eventos-viagem').getByRole('button', { name: 'Incluir no dia: Festival Fictício' }).click()
+    await expect(page.locator('.days .day.on .dh .r1 b')).toHaveText('17/05 seg')
+    await page.locator('.toast').getByRole('button', { name: 'Desfazer' }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.days .day.on .dh .r1 b')).toHaveText('16/05 dom')
+  })
+
+  test('pelo horário, no trecho até o destino, a parada seguinte a ele é a "próxima"', async ({ page }) => {
+    await abrirApp(page, { url: AS_1005 })
+    const dia = await diaPc(page, 1)
+    await expect(dia.locator('.stop', { hasText: "St. Patrick's" }).locator('.selo-proxima')).toHaveText('a caminho')
+    await expect(dia.locator('.stop', { hasText: 'FAO Schwarz' }).locator('.selo-proxima')).toHaveText('próxima')
+  })
+
+  test('sem internet, o cartão Agora continua marcando', async ({ page, context }) => {
+    await abrirApp(page, { url: AS_1005 })
+    await context.setOffline(true)
+    await cartao(page).getByRole('button', { name: 'Cheguei', exact: true }).click()
+    await expect(cartao(page)).toContainText("St. Patrick's")
+    expect((await andamento(page))[U[1]]).toEqual({ inicio: '10:05' })
+    await context.setOffline(false)
+  })
+
+  test('duplicar o último dia numa tela baixa: a cópia aparece aberta e à vista', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 700 })
+    await abrirApp(page)
+    const ultimo = await diaPc(page, 5)
+    await ultimo.getByRole('button', { name: 'Duplicar dia' }).click()
+    const aberto = page.locator('.days .day.on')
+    await expect(aberto).toHaveCount(1)
+    const a = await aberto.boundingBox(), c = await page.locator('.days .cols').boundingBox()
+    expect(a.y).toBeGreaterThanOrEqual(c.y - 1)
+    expect(a.y).toBeLessThan(c.y + c.height)
+  })
+
+  test('coluna "Custo" do painel da viagem marca o valor estimado', async ({ page }) => {
+    const det = JSON.parse(fs.readFileSync(new URL('../../docs/contrato-dados/locais-detalhes.exemplo.json', import.meta.url), 'utf8'))
+    delete det.exemplo
+    const p = structuredClone(REFERENCIA)
+    p.grupo = { pessoas: [{ uid: 'p1', faixa: 'adulto' }] }
+    await abrirApp(page, { plano: p, detalhes: det })
+    await page.locator('header').getByRole('button', { name: 'Indicadores' }).click()
+    const celulas = page.locator('.ind-viagem table tbody tr td:last-child')
+    await expect(celulas.filter({ hasText: 'US$' }).first()).toContainText('est.')
+  })
+})
+
+test.describe('rodada 5: celular', () => {
+  test.skip(({ isMobile }) => !isMobile, 'só celular')
+
+  test('ficha no celular sem ids repetidos da avaliação', async ({ page }) => {
+    await abrirApp(page)
+    // a mesma ficha (Rockefeller) aberta na aba Locais e na aba Roteiro: duas avaliações montadas
+    await page.locator('.tabbar').getByRole('button', { name: 'Roteiro' }).click()
+    await page.locator('.seletor-dia button').nth(2).click()
+    await page.locator('.folha .day .stop', { hasText: 'Rockefeller' }).locator('.t').click()
+    await page.locator('.tabbar').getByRole('button', { name: 'Locais' }).click()
+    await page.locator('.item-local', { hasText: 'Rockefeller Center' }).locator('.il-nome').click()
+    const ids = await page.locator('[id^="aval-tit"], .avaliacao h4[id]').evaluateAll(es => es.map(e => e.id))
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  test('plano B no celular: nome numa linha própria e lista de sugestões sem rolagem interna', async ({ page }) => {
+    const p = structuredClone(REFERENCIA)
+    p.days[1].stops[1].planoB = { chuva: MET }
+    await abrirApp(page, { plano: p })
+    await page.locator('.seletor-dia button').nth(2).click()
+    await page.locator('.folha .day .stop', { hasText: "St. Patrick's" }).locator('.t').click()
+    const linha = page.locator('.ficha .plano-b .pb-linha', { hasText: 'Com chuva' })
+    const nome = await linha.locator('.pb-nome').boundingBox(), l = await linha.boundingBox()
+    expect(nome.width).toBeGreaterThan(l.width * 0.6)
+    const cansaco = page.locator('.ficha .plano-b .pb-linha', { hasText: 'Com cansaço' })
+    await cansaco.getByRole('button', { name: /Escolher/ }).click()
+    expect(await cansaco.locator('.pb-escolha ul').evaluate(u => getComputedStyle(u).overflowY)).toBe('visible')
+  })
+
+  test('320 px: o bloco Reservas do painel do dia não estoura', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    const det = JSON.parse(fs.readFileSync(new URL('../../docs/contrato-dados/locais-detalhes.exemplo.json', import.meta.url), 'utf8'))
+    delete det.exemplo
+    await abrirApp(page, { detalhes: det })
+    await selecionarDia(page, 1)
+    await page.locator('.folha-resumo .ind-abrir, .folha-resumo .selo-alertas').first().click()
+    const blocos = page.locator('.indicadores .ind-tiles > *')
+    await expect(blocos.first()).toBeVisible()
+    expect(await blocos.evaluateAll(es => es.filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > e.parentElement.getBoundingClientRect().right + 0.5).map(e => e.textContent.slice(0, 30)))).toEqual([])
+    expect(await page.locator('.indicadores').evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true)
   })
 })

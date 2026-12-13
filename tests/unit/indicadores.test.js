@@ -75,3 +75,12 @@ test('reserva "não se aplica" conta como informada', () => {
   const r = ind(diaCheio(), { 'NYC-01-02': { reserva: env({ tipo: 'nao_se_aplica' }) }, 'NYC-01-04': { reserva: env({ tipo: 'nao_necessaria' }) } })
   expect(r.reservas).toEqual({ obrigatoria: 0, recomendada: 0, semInfo: 2 })
 })
+
+test('origem do ambiente: "confirmado" só se todos os registros com ambiente estão confirmados', () => {
+  const env = (v, status) => ({ valor: v, status, fonte: 'curadoria' })
+  const conf = { 'NYC-01-02': { clima: env({ ambiente: 'externo' }, 'confirmado') }, 'NYC-01-04': { clima: env({ ambiente: 'interno' }, 'confirmado') } }
+  expect(ind(diaCheio(), conf).ambienteOrigem).toBe('confirmado')
+  const mist = { ...conf, 'NYC-01-05': { clima: env({ ambiente: 'externo' }, 'estimado') } }
+  expect(ind(diaCheio(), mist).ambienteOrigem).toBe('estimado')
+  expect(ind(diaCheio(), {}).ambienteOrigem).toBe(null)
+})

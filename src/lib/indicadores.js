@@ -69,7 +69,7 @@ export function indicadoresDoDia(day, st, byId, detalhes) {
   const tempo = partes.map((c, i) => ({ ...c, min: min[c.k], pct: pcts[i] }))
 
   // detalhes turísticos dos locais do dia (cada local uma vez)
-  let ambiente = null, reservas = null, fatores = null
+  let ambiente = null, reservas = null, fatores = null, ambienteOrigem = null
   if (detalhes) {
     ambiente = { interno: 0, externo: 0, misto: 0, semInfo: 0 }
     reservas = { obrigatoria: 0, recomendada: 0, semInfo: 0 }
@@ -81,8 +81,11 @@ export function indicadoresDoDia(day, st, byId, detalhes) {
     for (const id of ids) {
       const r = detalhes[id]
       const amb = valor(r, 'clima')?.ambiente
-      if (amb in ambiente && amb !== 'semInfo') ambiente[amb]++
-      else ambiente.semInfo++
+      if (amb in ambiente && amb !== 'semInfo') {
+        ambiente[amb]++
+        // origem: "confirmado" só se todos os registros com ambiente estão confirmados
+        ambienteOrigem = r.clima.status === 'confirmado' && ambienteOrigem !== 'estimado' ? 'confirmado' : 'estimado'
+      } else ambiente.semInfo++
       const res = valor(r, 'reserva')?.tipo
       if (res === 'obrigatoria' || res === 'recomendada') reservas[res]++
       else if (!res) reservas.semInfo++
@@ -95,6 +98,6 @@ export function indicadoresDoDia(day, st, byId, detalhes) {
 
   return {
     caminhadaKm: st.walkKm, totalMin: st.totalMin, fim: st.end, atracoes, atividades,
-    deslocamentoMin: min.deslocamento, descansoMin: min.descanso, tempo, ambiente, reservas, fatores, esforco: st.esforco, ativoMin: st.ativoMin,
+    deslocamentoMin: min.deslocamento, descansoMin: min.descanso, tempo, ambiente, ambienteOrigem, reservas, fatores, esforco: st.esforco, ativoMin: st.ativoMin,
   }
 }

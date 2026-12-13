@@ -745,6 +745,9 @@ button.primary:hover{background:#1d4ed8}
 .pb-escolha input{border:1px solid var(--cinza-3);border-radius:8px;padding:6px 9px;font:inherit}
 .pb-escolha ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto}
 .pb-escolha li button{width:100%;justify-content:flex-start;text-align:left;white-space:normal;font-size:12.5px}
+/* celular: o nome do plano B numa linha própria (os botões descem) e a lista sem rolagem dentro da folha */
+@media (max-width:768px){.pb-nome{flex-basis:100%}.pb-escolha ul{max-height:none;overflow:visible}}
+.ind-est{color:var(--cinza-2);font-weight:400}
 .pb-vazio{margin:0;font-size:12.5px;color:var(--cinza-1)}
 .pb-icone{width:13px;height:13px;margin-left:3px;vertical-align:-2px;color:var(--cinza-1)}
 .imp-planob{font-size:.92em;color:#374151;margin-top:1px}

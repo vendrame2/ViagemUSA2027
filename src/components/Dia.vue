@@ -42,6 +42,13 @@ const nAlertas = computed(() => (recolhido.value ? alertasDoDia(props.index).len
 const nParadas = computed(() => props.day.stops.length)
 // "Ajustes do dia" fechado: a primeira linha da observação aparece no resumo, para não sumir
 const previaNota = computed(() => (ui.ajustesDia ? '' : primeiraLinha(props.day.note)))
+// pelo horário, no trecho até o destino ("a caminho"), a parada depois dele é a "próxima" (como com marcas)
+const depoisDoDestino = computed(() => {
+  const pr = p.value
+  if (!pr || pr.atual !== null || pr.proxima === null) return null
+  const k = pr.paradas.findIndex((x, i) => i > pr.proxima && !x.pulada && !x.feita)
+  return k < 0 ? null : k
+})
 // soltar na linha recolhida (um local da lista ou uma parada do dia aberto): vai para o fim deste dia,
 // sem trocar o dia aberto. A linha recebe o soltar numa lista própria que fica sempre vazia (model-value
 // fixo): o vuedraggable entrega a lista nova em update:model-value e o item vai direto para o dia.
@@ -162,6 +169,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
                   <span v-else-if="p?.atual === k" class="selo selo-agora">{{ p.estado === 'a-caminho' ? 'a caminho' : 'agora' }}</span>
                   <!-- no trecho até ela (nenhuma parada em andamento), o destino é "a caminho", como no cartão -->
                   <span v-else-if="p?.proxima === k" class="selo selo-proxima">{{ p.atual === null ? 'a caminho' : 'próxima' }}</span>
+                  <span v-else-if="depoisDoDestino === k" class="selo selo-proxima">próxima</span>
                 </div>
                 <div class="m">
                   <span v-if="ini(k) !== null">{{ hhmm(ini(k)) }}<s v-if="desvio(k)" class="previsto">{{ hhmm(p.paradas[k].iniPrevisto) }}</s><Lock v-if="element.fixo" class="ic ic-fixo" role="img" :aria-label="'horário fixo ' + element.fixo" /></span>
