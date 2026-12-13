@@ -4,7 +4,9 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ## [Não publicado]
 
-Nada por enquanto.
+### Corrigido
+
+- **Rodada 5 das pendências menores (#23, #24, #25, #38):** ferramentas dos detalhes (fontes com a mesma página contam uma vez; correção repetida fica a com fonte; datas inexistentes recusadas sem quebrar; caminho com espaço; categoria a escolher para local sem registro); "Próximo não avaliado" na ordem da tela; limites do esforço próprios em Versões e na importação; restaurar cópia avisa só de itens de fato inválidos; Desfazer de "Incluir no dia" volta ao dia anterior; "próxima" depois do destino pelo horário; origem do Ambiente pelo status; "est." no custo estimado do dia; plano B no celular sem nome espremido; testes que faltavam no celular (prioridade, plano B, evento em previsão, folga no "Editar dia").
 
 ## 2026-12-12 — publicado (3ª publicação do dia)
 
