@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp, diaPc } from './helpers.js'
+import { abrirApp, diaPc, acaoDoTopo } from './helpers.js'
 
 // Dívida, rodada 4 (#23, #24, #25, #38). Dados FICTÍCIOS.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -189,7 +189,7 @@ test.describe('acessibilidade e visual (PC)', () => {
 
   test('"Versões" com o mesmo nome no botão, na janela e no aviso da importação', async ({ page }) => {
     await abrirApp(page)
-    await page.locator('header').getByRole('button', { name: 'Versões' }).click()
+    await acaoDoTopo(page, 'Versões')
     await expect(page.getByRole('dialog', { name: 'Versões', exact: true })).toBeVisible()
   })
 
@@ -323,6 +323,37 @@ test.describe('revisão final (PC)', () => {
     const janela = page.getByRole('dialog', { name: /Corrigir horário/ })
     for (const el of [janela.locator('h3'), janela.locator('label').first(), janela.locator('.muted')]) {
       expect(await el.evaluate(e => getComputedStyle(e).color)).not.toBe('rgb(255, 255, 255)')
+    }
+  })
+})
+
+// ---------- topo do PC: menu "Mais" (decisão do dono, 12/12) ----------
+test.describe('topo do PC', () => {
+  test.skip(({ isMobile }) => isMobile, 'só PC')
+
+  test('Versões, Proposta inicial e Limpar ficam no menu "Mais"', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await abrirApp(page)
+    const topo = page.locator('header')
+    for (const n of ['Versões', 'Proposta inicial', 'Limpar']) await expect(topo.getByRole('button', { name: n, exact: true })).toHaveCount(0)
+    const mais = topo.getByRole('button', { name: 'Mais', exact: true })
+    await expect(mais).toHaveAttribute('aria-haspopup', 'menu')
+    await mais.click()
+    await expect(page.getByRole('menuitem')).toHaveText(['Versões', 'Proposta inicial', 'Limpar'])
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(mais).toBeFocused()
+    await mais.click()
+    await page.getByRole('menuitem', { name: 'Versões' }).click()
+    await expect(page.getByRole('dialog', { name: 'Versões', exact: true })).toBeVisible()
+  })
+
+  test('o topo fica numa linha só de 800 a 1600 px', async ({ page }) => {
+    for (const w of [1600, 1100, 1024, 900, 800]) {
+      await page.setViewportSize({ width: w, height: 800 })
+      await abrirApp(page)
+      const h = (await page.locator('header:has(h1)').boundingBox()).height
+      expect(h, `altura do topo em ${w} px`).toBeLessThan(60)
     }
   })
 })

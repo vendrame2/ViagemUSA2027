@@ -17,6 +17,13 @@ header h1{font-size:16px;margin:0;font-weight:700;white-space:nowrap;letter-spac
 header .sub{color:var(--cinza-2);font-size:12px}
 header{flex-wrap:wrap;row-gap:6px} /* janela estreita: as ações descem para a linha de baixo, sem rolar para o lado */
 header .actions{display:flex;gap:8px;flex-wrap:wrap}
+.menu-mais{position:relative}
+.menu-mais .menu-lista button{font-size:13.5px;padding:9px 12px}
+/* topo do PC numa linha: até 1100 px só os ícones (o nome fica para o leitor de tela e na dica) */
+@media (max-width:1100px) and (min-width:769px){
+  header .actions .rotulo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  header .actions>button,header .menu-mais>button{padding:6px 8px}
+}
 button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 button:hover{background:#f0f3f7}
 header button{background:#fff;color:#374151;border-color:var(--cinza-3);font-size:13px}

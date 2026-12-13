@@ -103,3 +103,12 @@ export async function abrirAjustes(dia) {
 }
 // o dia em foco: a aba marcada do seletor quando ele está à vista (celular); no PC, o cabeçalho do dia aberto
 export const diaEmFoco = page => page.locator('.seletor-dia [aria-selected="true"]:visible, .days .day.on .dh .r1 b').first()
+
+// Ações gerais do topo do PC: Versões, Proposta inicial e Limpar ficam no menu "Mais" (12/12)
+export async function acaoDoTopo(page, nome) {
+  const mais = page.locator('header').getByRole('button', { name: 'Mais', exact: true })
+  if (await mais.isVisible()) {
+    await mais.click()
+    await page.getByRole('menuitem', { name: nome, exact: true }).click()
+  } else await page.getByRole('button', { name: nome, exact: true }).click()
+}

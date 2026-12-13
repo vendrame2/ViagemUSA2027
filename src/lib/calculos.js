@@ -105,8 +105,11 @@ export function dayStats(d, byId, limites = LIMITES_PADRAO) {
   let backLeg = { km: 0, min: 0, mode: 'walk' }
   if (d.back && d.stops.length) {
     backLeg = fim === HOTEL ? SEM_TRECHO() : leg(fim, HOTEL, 'auto')
+    // a volta automática ganha a folga como qualquer trecho real a partir do 2º (igual à atividade "Volta ao hotel")
+    if (backLeg.mode && reais > 0 && folga) backLeg.folga = folga
     if (backLeg.mode === 'walk') walkKm += backLeg.km
-    t += backLeg.min
+    t += backLeg.min + (backLeg.folga || 0)
+    pausaMin += backLeg.folga || 0
   }
   const totalMin = t - toMin(d.start)
   const ativoMin = totalMin - pausaMin

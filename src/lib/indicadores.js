@@ -62,6 +62,7 @@ export function indicadoresDoDia(day, st, byId, detalhes) {
     min.margem += (st.esperas[k] || 0) + (st.legs[k].folga || 0)
   })
   min.deslocamento += st.backLeg.min || 0
+  min.margem += st.backLeg.folga || 0
 
   const partes = CATEGORIAS_TEMPO.filter(c => min[c.k] > 0)
   const pcts = porcentagens(partes.map(c => min[c.k]))

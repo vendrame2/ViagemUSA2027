@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, acaoDoTopo } from './helpers.js'
 
 const catalogo = JSON.parse(fs.readFileSync(new URL('../../src/data/locais.json', import.meta.url), 'utf8'))
 const nome = id => catalogo.items.find(i => i.id === id).name
@@ -63,7 +63,7 @@ test('Proposta inicial mantém a curadoria', async ({ page, isMobile }) => {
   const ficha = await abrirFicha(page, isMobile, 'NYC-01-01')
   await botaoClasse(ficha, 'Quero conhecer').click()
   page.once('dialog', d => d.accept())
-  await page.getByRole('button', { name: 'Proposta inicial' }).click()
+  await acaoDoTopo(page, 'Proposta inicial')
   await expect(itemDe(page, 'NYC-01-01').locator('.selo-cur.cur-quero')).toHaveCount(1)
 })
 

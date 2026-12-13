@@ -179,7 +179,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
         </template>
       </draggable>
       <div v-if="day.back && day.stops.length && st.backLeg.mode" class="leg volta">
-        <BedDouble class="ic" aria-hidden="true" />volta ao hotel · {{ fmtKm(st.backLeg.km) }} · {{ st.backLeg.min }} min
+        <BedDouble class="ic" aria-hidden="true" />volta ao hotel · {{ fmtKm(st.backLeg.km) }} · {{ st.backLeg.min }} min<template v-if="st.backLeg.folga"> + folga {{ st.backLeg.folga }} min</template>
       </div>
       <button type="button" class="mais-atividade" aria-label="Adicionar atividade" @click="ui.atividadePara = index"><Plus class="ic" aria-hidden="true" />atividade</button>
     </div>

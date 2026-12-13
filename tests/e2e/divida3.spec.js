@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp, diaPc } from './helpers.js'
+import { abrirApp, diaPc, acaoDoTopo } from './helpers.js'
 
 // Dívida, rodada 3 (itens de alto risco de #24, #25 e #38). Dados FICTÍCIOS.
 const REFERENCIA = JSON.parse(fs.readFileSync(new URL('../fixtures/proposta-referencia.json', import.meta.url), 'utf8'))
@@ -29,7 +29,7 @@ test('"Proposta inicial" avisa antes quando um ingresso ligado a uma parada vai 
   await abrirApp(page, { plano: p })
   let mensagem = ''
   page.once('dialog', d => { mensagem = d.message(); d.dismiss() })
-  await page.getByRole('button', { name: 'Proposta inicial' }).click()
+  await acaoDoTopo(page, 'Proposta inicial')
   await expect.poll(() => mensagem).toContain('1 lançamento de custo ligado a um dia ou parada passa a valer para a viagem inteira')
 })
 

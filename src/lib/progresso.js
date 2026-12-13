@@ -35,7 +35,7 @@ export function progressoDoDia(day, st, marcas, agoraMin, statsDe = null) {
     if (feita) { p.ini = p.inicioReal ?? p.ini; p.fim = p.fimReal }
     return p
   })
-  const backMin = stE.backLeg?.min || 0
+  const backMin = (stE.backLeg?.min || 0) + (stE.backLeg?.folga || 0) // deslocamento + folga do dia
   const volta = fim => (day.back && n && fim !== null ? fim + backMin : null)
   const resultado = (extra) => {
     const alvo = extra.alvo ?? null

@@ -225,8 +225,9 @@ test('folga entre trechos reais', () => {
   const st = dayStats(comFolga([TS(), RO()], 10), byId)
   expect(st.inicios).toEqual([560, 613])
   expect(st.legs.map(l => l.folga)).toEqual([0, 10])
-  expect(st.end).toBe('11:01')
-  expect(st.ativoMin).toBe(st.totalMin - 10)
+  expect(st.backLeg.folga).toBe(10) // a volta automática também (decisão do dono, 12/12)
+  expect(st.end).toBe('11:11')
+  expect(st.ativoMin).toBe(st.totalMin - 20)
 })
 
 test('folga só em trecho real', () => {
@@ -288,4 +289,13 @@ test('normalização dos limites', () => {
   for (const l of [{ leve: 9, moderado: 9 }, { leve: 0, moderado: 5 }, { leve: 4.5, moderado: 8 }, { leve: 4, moderado: 99 }, 'x', null, undefined]) {
     expect(normalizarLimites(l), JSON.stringify(l)).toBeUndefined()
   }
+})
+
+test('volta automática ao hotel ganha a folga, como a atividade "Volta ao hotel" (decisão do dono, 12/12)', () => {
+  const sem = dayStats({ ...comFolga([TS(), RO()], 0), back: true }, byId)
+  const com = dayStats({ ...comFolga([TS(), RO()], 10), back: true }, byId)
+  expect(com.backLeg.folga).toBe(10)
+  expect(com.totalMin - sem.totalMin).toBe(20) // a do 2º trecho e a da volta
+  expect(com.ativoMin).toBe(sem.ativoMin)
+  expect(dayStats({ ...comFolga([TS(), RO()], 10), back: false }, byId).backLeg.folga ?? 0).toBe(0)
 })

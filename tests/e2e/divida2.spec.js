@@ -13,13 +13,15 @@ const focoNo = page => page.evaluate(() => {
 })
 
 // ---------- janelas: Esc, foco e aria-modal ----------
-const JANELAS_PC = ['Importar', 'Grupo', 'Indicadores', 'Custos', 'Reservas', 'Eventos', 'Imprimir', 'Versões']
+const JANELAS_PC = ['Importar', 'Grupo', 'Indicadores', 'Custos', 'Reservas', 'Eventos', 'Imprimir', 'Versões'] // Versões: pelo menu "Mais"
 test('janelas do topo: foco entra, Esc fecha e o foco volta ao botão (PC)', async ({ page, isMobile }) => {
   test.skip(isMobile, 'PC')
   await abrirApp(page)
   for (const nome of JANELAS_PC) {
-    const botao = page.locator('header .actions').getByRole('button', { name: nome, exact: true })
+    const noMais = nome === 'Versões'
+    const botao = page.locator('header .actions').getByRole('button', { name: noMais ? 'Mais' : nome, exact: true })
     await botao.click()
+    if (noMais) await page.getByRole('menuitem', { name: nome, exact: true }).click()
     await expect(janela(page), nome).toHaveAttribute('aria-modal', 'true')
     await expect.poll(() => focoNaJanela(page), nome).toBe(true)
     await page.keyboard.press('Escape')

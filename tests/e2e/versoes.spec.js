@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js'
 import fs from 'node:fs'
-import { abrirApp } from './helpers.js'
+import { abrirApp, acaoDoTopo } from './helpers.js'
 
 const CURADORIA = { 'NYC-01-01': { c: 'quero' }, 'NYC-01-02': { c: 'talvez' } }
 
@@ -72,13 +72,13 @@ test('Limpar e Proposta inicial têm Desfazer', async ({ page, isMobile }) => {
   page.on('dialog', d => d.accept())
   await abrirApp(page)
   const n0 = await page.locator('.stop').count()
-  await page.getByRole('button', { name: 'Limpar' }).click()
+  await acaoDoTopo(page, 'Limpar')
   await expect(page.locator('.stop')).toHaveCount(0)
   await desfazer(page)
   await expect(page.locator('.stop')).toHaveCount(n0)
   await page.locator('.day').first().locator('.stop').first().getByRole('button', { name: 'Tirar do dia' }).click()
   await expect(page.locator('.stop')).toHaveCount(n0 - 1)
-  await page.getByRole('button', { name: 'Proposta inicial' }).click()
+  await acaoDoTopo(page, 'Proposta inicial')
   await expect(page.locator('.stop')).not.toHaveCount(n0 - 1)
   await desfazer(page)
   await expect(page.locator('.stop')).toHaveCount(n0 - 1)
@@ -121,7 +121,7 @@ async function abrirVersoes(page, isMobile) {
     await page.getByRole('button', { name: 'Mais ações' }).click()
     await page.getByRole('menu').getByRole('button', { name: 'Versões', exact: true }).click()
   } else {
-    await page.getByRole('button', { name: 'Versões', exact: true }).click()
+    await acaoDoTopo(page, 'Versões')
   }
   return page.locator('.modal .versoes')
 }
@@ -130,7 +130,7 @@ async function limpar(page, isMobile) {
     await page.getByRole('button', { name: 'Mais ações' }).click()
     await page.getByRole('menu').getByRole('button', { name: 'Limpar' }).click()
   } else {
-    await page.getByRole('button', { name: 'Limpar' }).click()
+    await acaoDoTopo(page, 'Limpar')
   }
 }
 const primeiraParada = page => page.locator('.day:visible').first().locator('.stop .t').first()

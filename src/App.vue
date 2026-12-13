@@ -1,8 +1,9 @@
 <script setup>
-import { List, Map as MapIcon, Download, Upload, Printer, RotateCcw, Trash2, History, BarChart3, Users, Wallet, Ticket, CalendarDays } from 'lucide-vue-next'
+import { List, Map as MapIcon, Download, Upload, Printer, BarChart3, Users, Wallet, Ticket, CalendarDays } from 'lucide-vue-next'
 import Catalogo from './components/Catalogo.vue'
 import Dias from './components/Dias.vue'
 import Divisoria from './components/Divisoria.vue'
+import MenuMais from './components/MenuMais.vue'
 import { MapaSobDemanda as Mapa } from './components/MapaSobDemanda.js'
 import Roteiro from './components/Roteiro.vue'
 import Ficha from './components/Ficha.vue'
@@ -17,7 +18,7 @@ import { defineAsyncComponent } from 'vue'
 import { topoJanela, carregandoJanela } from './lib/useJanela.js'
 import ImprimirModal from './components/ImprimirModal.vue'
 import ImpressaoPlano from './components/ImpressaoPlano.vue'
-import { items, plannedCount, ui, salvamento, notify, exportJson, resetPlan, clearPlan, fecharFicha, executarAcaoToast, mostrarAvisoImportar, dispensarAvisoImportar } from './store.js'
+import { items, plannedCount, ui, salvamento, notify, exportJson, fecharFicha, executarAcaoToast, mostrarAvisoImportar, dispensarAvisoImportar } from './store.js'
 import { isMobile } from './lib/useMobile.js'
 import { useOnline } from './lib/useOnline.js'
 import { recarregarParaAtualizar, reabrirDepoisDaRecarga } from './lib/recarga.js'
@@ -65,17 +66,15 @@ function irPara(tab) { if (tab === 'locais') fecharFicha(); ui.tab = tab }
         <span class="sub">{{ items.length }} locais · {{ plannedCount }} agendados · Hotel New Yorker (481 8th Ave)</span>
         <span class="sp"></span>
         <div class="actions">
-          <button @click="exportJson" title="Baixar o plano em JSON"><Download class="ic" aria-hidden="true" />Exportar</button>
-          <button @click="ui.showImport = true" title="Carregar um plano JSON"><Upload class="ic" aria-hidden="true" />Importar</button>
-          <button @click="ui.grupo = true" title="Quem viaja (fica só neste aparelho e no plano exportado)"><Users class="ic" aria-hidden="true" />Grupo</button>
-          <button @click="ui.indicadoresViagem = true" title="Indicadores da viagem e limites do esforço"><BarChart3 class="ic" aria-hidden="true" />Indicadores</button>
-          <button @click="ui.custos = true" title="Lançamentos e totais dos custos da viagem"><Wallet class="ic" aria-hidden="true" />Custos</button>
-          <button @click="ui.reservas = true" title="Reservas registradas e as que faltam"><Ticket class="ic" aria-hidden="true" />Reservas</button>
-          <button @click="ui.eventos = true" title="Eventos do período (confirmados ou previstos)"><CalendarDays class="ic" aria-hidden="true" />Eventos</button>
-          <button @click="printPlan" title="Imprimir os dias"><Printer class="ic" aria-hidden="true" />Imprimir</button>
-          <button @click="ui.showVersoes = true" title="Cópias guardadas antes de importar, limpar ou usar a proposta"><History class="ic" aria-hidden="true" />Versões</button>
-          <button @click="resetPlan" title="Voltar à proposta do Roteiro_USA_2027.md"><RotateCcw class="ic" aria-hidden="true" />Proposta inicial</button>
-          <button @click="clearPlan" title="Esvaziar todos os dias"><Trash2 class="ic" aria-hidden="true" />Limpar</button>
+          <button @click="exportJson" title="Baixar o plano em JSON"><Download class="ic" aria-hidden="true" /><span class="rotulo">Exportar</span></button>
+          <button @click="ui.showImport = true" title="Carregar um plano JSON"><Upload class="ic" aria-hidden="true" /><span class="rotulo">Importar</span></button>
+          <button @click="ui.grupo = true" title="Quem viaja (fica só neste aparelho e no plano exportado)"><Users class="ic" aria-hidden="true" /><span class="rotulo">Grupo</span></button>
+          <button @click="ui.indicadoresViagem = true" title="Indicadores da viagem e limites do esforço"><BarChart3 class="ic" aria-hidden="true" /><span class="rotulo">Indicadores</span></button>
+          <button @click="ui.custos = true" title="Lançamentos e totais dos custos da viagem"><Wallet class="ic" aria-hidden="true" /><span class="rotulo">Custos</span></button>
+          <button @click="ui.reservas = true" title="Reservas registradas e as que faltam"><Ticket class="ic" aria-hidden="true" /><span class="rotulo">Reservas</span></button>
+          <button @click="ui.eventos = true" title="Eventos do período (confirmados ou previstos)"><CalendarDays class="ic" aria-hidden="true" /><span class="rotulo">Eventos</span></button>
+          <button @click="printPlan" title="Imprimir os dias"><Printer class="ic" aria-hidden="true" /><span class="rotulo">Imprimir</span></button>
+          <MenuMais />
         </div>
       </header>
       <div class="main">

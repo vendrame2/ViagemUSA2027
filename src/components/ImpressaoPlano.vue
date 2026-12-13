@@ -52,7 +52,7 @@ const numeros = computed(() => plan.days.map(d => numerosDoDia(d.stops)))
           <div v-if="op.notas && s.note" class="imp-nota">Nota: {{ s.note }}</div>
         </li>
       </ul>
-      <p v-if="d.back && d.stops.length && stats[i].backLeg.mode" class="imp-volta">Volta ao hotel: {{ modo(stats[i].backLeg.mode) }} · {{ fmtKm(stats[i].backLeg.km) }} · {{ stats[i].backLeg.min }} min</p>
+      <p v-if="d.back && d.stops.length && stats[i].backLeg.mode" class="imp-volta">Volta ao hotel: {{ modo(stats[i].backLeg.mode) }} · {{ fmtKm(stats[i].backLeg.km) }} · {{ stats[i].backLeg.min }} min<template v-if="stats[i].backLeg.folga"> · folga {{ stats[i].backLeg.folga }} min</template></p>
       <p v-if="!d.stops.length" class="imp-vazio">Nenhuma parada planejada.</p>
       <p v-if="op.notas && d.note" class="imp-obs">Observações: {{ d.note }}</p>
     </section>

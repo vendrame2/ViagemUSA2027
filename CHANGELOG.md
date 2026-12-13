@@ -6,6 +6,7 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ### Adicionado
 
+- **Topo do PC (decisão do dono):** Versões, Proposta inicial e Limpar num menu "Mais"; até 1100 px os botões do topo ficam só com o ícone (o nome segue na dica e no leitor de tela), e o topo cabe numa linha de 800 a 1600 px.
 - **Card resumido da lista (#19):** cada local mostra, quando se sabe, categoria, duração recomendada, preço curto e reserva ("Observatório · 1h30 · a partir de US$ 42 · reserva recomendada"); "reserva obrigatória" em destaque.
 - **Ficha do local (#20):** botão "Copiar" (nome, endereço, horário, link do mapa e site, para mandar à família); resumo de relance no alto (duração, entrada, esforço, acessibilidade, ambiente, reserva, com "a verificar" no que não se sabe); "Perto daqui" com os 5 locais mais próximos; fotos com autor e licença, "Foto não é deste local", "Voltar à capa automática" e capa que não carrega caindo numa alternativa.
 - **Nome do lugar pelo link (#39):** colar um link do Google Maps (ou o texto compartilhado pelo app) numa atividade traz o nome do lugar: preenche o título se ele ainda é o padrão; se já foi escrito, aparece "Usar o nome do link".
@@ -14,6 +15,7 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ### Corrigido
 
+- A volta automática ao hotel ganha a folga do dia, como a atividade "Volta ao hotel" (decisão do dono).
 - **Rodada 4 das pendências menores (#23, #24, #25, #38):** Modo Agora (−15 não aumenta parada de 0 min; parada pulada mostra a duração ajustada; hora apagada pela metade no Corrigir é recusada; "Dada como feita às…" nas paradas marcadas ao marcar uma seguinte; "a caminho" na linha do tempo; plano B "o grupo já chegou", mapa vai ao novo local e transporte volta ao automático); Versões sem cópias idênticas seguidas; avisos de importação com o limite real; limites do esforço na comparação da importação; nota da avaliação sem salvar a cada tecla; acessibilidade (contraste do "Descartado", aviso com Desfazer dentro da janela aberta, Esc durante o carregamento, rádios em grupo, "Versões" com um nome só); horário fixo e título da atividade sem piscar ou ficar vazio; Início do evento sugere maio de 2027; aviso ao incluir o mesmo evento de novo; alerta de reserva com o local repetido; rótulos distintos nos custos; coordenadas com vírgula e "O"; aviso longo quebra a linha no celular; Corrigir pelo cartão Agora legível; ferramentas dos detalhes mais seguras antes dos lotes (fontes de exemplo recusadas, até 20 locais, BOM, "não se aplica" preservado, rodada sem mudança não regrava).
 - Importar (ou usar a Proposta inicial) durante a viagem abre o dia de hoje, não o primeiro.
 - O mapa não quebra mais quando a janela cruza a largura do celular no meio de uma animação de zoom.
