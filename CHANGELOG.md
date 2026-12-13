@@ -4,6 +4,10 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ## [Não publicado]
 
+Nada por enquanto.
+
+## 2026-12-12 — publicado (3ª publicação do dia)
+
 ### Adicionado
 
 - **Topo do PC (decisão do dono):** Versões, Proposta inicial e Limpar num menu "Mais"; até 1100 px os botões do topo ficam só com o ícone (o nome segue na dica e no leitor de tela), e o topo cabe numa linha de 800 a 1600 px.
