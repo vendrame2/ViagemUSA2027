@@ -3,13 +3,14 @@
 //   node scripts/detalhes/cli.mjs mesclar <rodada.json>
 //   node scripts/detalhes/cli.mjs pedido              (próximo lote da rodada complementar, em dados/pedidos/)
 import fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { lerJson } from './arquivo.mjs'
 import path from 'node:path'
 import { validarDetalhes } from './validar.mjs'
 import { mesclarRodada, dataLocal } from './mesclar.mjs'
 import { montarPedido, proximaRodada, pedidosAnteriores, CAMPOS_RODADA_2 } from './pedido.mjs'
 
-const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..') // caminho com espaço/acento: fileURLToPath, não .pathname
 const CATALOGO = path.join(RAIZ, 'src/data/locais.json')
 const CONSOLIDADO = path.join(RAIZ, 'public/dados/locais-detalhes.json')
 const RODADAS = path.join(RAIZ, 'dados/rodadas')

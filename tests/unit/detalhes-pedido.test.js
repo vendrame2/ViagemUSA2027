@@ -86,3 +86,12 @@ test('próximo id de rodada livre no dia e locais já pedidos nas rodadas comple
   const rodadas = [{ modo: 'complemento', locais: { 'NYC-01-01': {}, 'NYC-01-02': {} } }, { locais: { 'NYC-09-09': {} } }]
   expect([...pedidosAnteriores(rodadas)].sort()).toEqual(['NYC-01-01', 'NYC-01-02'])
 })
+
+test('local do catálogo sem registro: a tabela pede para escolher a categoria (com a lista do contrato)', () => {
+  const id = catalogo.items[0].id
+  const semRegistro = { ...consolidado, locais: Object.fromEntries(Object.entries(consolidado.locais).filter(([k]) => k !== id)) }
+  const p = montarPedido({ catalogo, consolidado: semRegistro, hoje: '2026-12-12', rodada: '2026-12-12-r9', tamanho: 500 })
+  const linha = p.texto.split('\n').find(l => l.startsWith(`| ${id} |`))
+  expect(linha).toContain('(escolha)')
+  expect(p.texto).toContain('museu, parque, jardim')
+})

@@ -3,10 +3,13 @@
 // (docs/contrato-dados/LOCAIS_DETALHES_SCHEMA.md §11). O texto traz tudo o que a IA precisa (formatos,
 // regras, fontes para reaproveitar e o limite de fontes de cada local), sem depender de link.
 // Funções puras: não gravam nada (a CLI escolhe o id da rodada e os locais já pedidos).
-import { fontesDoRegistro } from './validar.mjs'
+import fs from 'node:fs'
+import { fontesDoRegistro, LIMITES } from './validar.mjs'
 
 export const CAMPOS_RODADA_2 = ['precos', 'reserva', 'horarios', 'endereco']
-export const TAMANHO_LOTE = 20
+export const TAMANHO_LOTE = LIMITES.locaisPorRodada
+// categorias do contrato (para o local que ainda não tem registro: a tabela pede para escolher)
+const CATEGORIAS = JSON.parse(fs.readFileSync(new URL('../../docs/contrato-dados/locais-detalhes.schema.json', import.meta.url), 'utf8')).$defs.local.properties.categoria.enum
 const MAX_FONTES = 4
 
 // campo que falta: ausente, ou presente só como "desconhecido" ("não se aplica" é informação)
@@ -29,7 +32,7 @@ export function lacunas(catalogo, consolidado, campos, jaPedidos = new Set()) {
     const r = locais[item.id]
     const faltam = campos.filter(c => falta(r, c))
     if (!faltam.length) continue
-    lista.push({ id: item.id, nome: item.name, categoria: r?.categoria || '', regiao: catalogo.regions?.[item.region] || item.region, faltam, prio: item.prio })
+    lista.push({ id: item.id, nome: item.name, categoria: r?.categoria || '(escolha)', regiao: catalogo.regions?.[item.region] || item.region, faltam, prio: item.prio })
   }
   const grupo = x => (['museu', 'observatorio'].includes(x.categoria) && x.faltam.includes('precos') ? 0 : x.prio === 'Alta' ? 1 : 2)
   return lista.sort((a, b) => grupo(a) - grupo(b) || a.id.localeCompare(b.id)).map(({ prio, ...x }) => x) // eslint-disable-line no-unused-vars
@@ -96,7 +99,7 @@ Complete os detalhes turísticos de ${doLote.length} atrações de Nova York (vi
 \`\`\`
 
 - Mantenha \`"rodada": "${rodada}"\` e \`"modo": "complemento"\` exatamente assim.
-- Em cada local: **copie a \`categoria\`** da tabela, ponha \`verificado_em\` (data da consulta) e **só os campos pedidos**.
+- Em cada local: **copie a \`categoria\`** da tabela (se ela disser "(escolha)", use uma destas: ${CATEGORIAS.join(', ')}), ponha \`verificado_em\` (data da consulta) e **só os campos pedidos**.
 - **Fontes:** todo \`"fonte"\` usado precisa estar em \`"fontes"\` da resposta. Para reaproveitar uma fonte da lista abaixo, **copie a linha dela sem mudar** para \`"fontes"\`. Fontes novas: chave começando com \`${prefixo}\` (letras minúsculas, números e hífen), de preferência sites oficiais.
 - **Limite de ${MAX_FONTES} fontes por atração** (somando as que ela já tem): respeite a coluna "fontes" da tabela; sem vaga, reaproveite as que ela já usa.
 

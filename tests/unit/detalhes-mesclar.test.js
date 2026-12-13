@@ -230,3 +230,43 @@ test('mesclar de novo a mesma rodada não muda nada: inalterado (a linha de coma
   expect(r.inalterado).toBe(true)
   expect(r.resumo).toEqual(['nada mudou'])
 })
+
+// ---------- rodada 5 (#23) ----------
+import { validarDetalhes, contarFontesDistintas, LIMITES } from '../../scripts/detalhes/validar.mjs'
+import { TAMANHO_LOTE } from '../../scripts/detalhes/pedido.mjs'
+test('duas chaves com a mesma URL contam como uma fonte no limite de 4', () => {
+  const fontes = { a: { url: 'https://www.site.com/x' }, b: { url: 'https://site.com/x/' }, c: { url: 'https://outro.com' } }
+  expect(contarFontesDistintas(new Set(['a', 'b', 'c']), fontes)).toBe(2)
+})
+test('correção repetida: fica a que tem fonte', () => {
+  const c = mesclar(vazio(), rodada()).resultado
+  const semFonte = { ...c.correcoes_sugeridas[0] }
+  delete semFonte.fonte
+  c.correcoes_sugeridas = [semFonte]
+  const r = rodada()
+  r.correcoes_sugeridas = [{ ...semFonte, fonte: Object.keys(r.fontes)[0] }]
+  const { resultado, erros } = mesclar(c, r)
+  expect(erros).toEqual([])
+  expect(resultado.correcoes_sugeridas).toHaveLength(1)
+  expect(resultado.correcoes_sugeridas[0].fonte).toBe(Object.keys(r.fontes)[0])
+})
+test('datas que não existem (30/02) são recusadas; "modo" na raiz do consolidado é erro', () => {
+  const r = rodada()
+  const k = Object.keys(r.fontes)[0]
+  r.fontes[k].consultado_em = '2026-02-30'
+  expect(validarDetalhes(r, catalogo).erros.join('\n')).toContain('data que não existe')
+  const c = mesclar(vazio(), rodada()).resultado
+  expect(validarDetalhes({ ...c, modo: 'complemento' }, catalogo, { modo: 'consolidado' }).erros.join('\n')).toContain('"modo" só vale numa rodada')
+})
+test('dataLocal difere do UTC à noite (fuso de São Paulo)', () => {
+  const antes = process.env.TZ
+  process.env.TZ = 'America/Sao_Paulo'
+  try {
+    const d = new Date('2026-12-13T01:30:00Z') // 12/12 22:30 em São Paulo
+    expect(d.toISOString().slice(0, 10)).toBe('2026-12-13')
+    expect(dataLocal(d)).toBe('2026-12-12')
+  } finally { if (antes === undefined) delete process.env.TZ; else process.env.TZ = antes }
+})
+test('o tamanho do lote do pedido é o limite da rodada', () => {
+  expect(TAMANHO_LOTE).toBe(LIMITES.locaisPorRodada)
+})

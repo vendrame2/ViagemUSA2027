@@ -1,20 +1,12 @@
 // Consolidação de uma rodada de pesquisa no locais-detalhes.json publicado
 // (regras: docs/contrato-dados/LOCAIS_DETALHES_SCHEMA.md §11). Função pura: não grava nada.
 import { validarDetalhes, fontesDoRegistro, ciclosDeRelacao } from './validar.mjs'
+import { normalizarUrl } from './url.mjs'
 
 const temValor = e => !!e && typeof e === 'object' && !Array.isArray(e) && 'valor' in e
 
-// URL de fonte comparável: sem fragmento, sem barra final, sem parâmetros de rastreio (utm_*, fbclid,
-// gclid), host em minúsculas (a mesma página não é conflito)
-const RASTREIO = /^(utm_.*|fbclid|gclid)$/i
-export function normalizarUrl(url) {
-  try {
-    const u = new URL(url)
-    u.hash = ''
-    for (const k of [...u.searchParams.keys()]) if (RASTREIO.test(k)) u.searchParams.delete(k)
-    return (u.protocol + '//' + u.host.toLowerCase().replace(/^www\./, '') + u.pathname.replace(/\/+$/, '') + u.search) // www. ou não: a mesma página
-  } catch { return String(url || '').trim().replace(/\/+$/, '') }
-}
+export { normalizarUrl } from './url.mjs'
+
 // data AAAA-MM-DD no relógio local (gerado_em não pode virar o dia seguinte à noite, como no UTC)
 export function dataLocal(d = new Date()) {
   const z = n => String(n).padStart(2, '0')
@@ -97,7 +89,13 @@ export function mesclarRodada(consolidado, rodada, catalogo, { hoje = dataLocal(
   const chave = c => JSON.stringify([c.id, c.campo, c.sugerido ?? null])
   const correcoes = [...(res.correcoes_sugeridas || [])]
   const vistas = new Set(correcoes.map(chave))
-  for (const c of rodada.correcoes_sugeridas || []) if (!vistas.has(chave(c))) { vistas.add(chave(c)); correcoes.push(c) }
+  for (const c of rodada.correcoes_sugeridas || []) {
+    const k = chave(c)
+    if (!vistas.has(k)) { vistas.add(k); correcoes.push(c); continue }
+    // repetida: fica a que tem fonte
+    const i = correcoes.findIndex(x => chave(x) === k && !x.fonte)
+    if (c.fonte && i >= 0) correcoes[i] = c
+  }
   if (correcoes.length) res.correcoes_sugeridas = correcoes
   else delete res.correcoes_sugeridas
 
@@ -110,7 +108,7 @@ export function mesclarRodada(consolidado, rodada, catalogo, { hoje = dataLocal(
   if (ciclos.length) return { resultado: null, avisos, erros: ciclos }
 
   // nada mudou (todo local pulado ou recusado, sem correção nova): a linha de comando não grava
-  const correcoesNovas = correcoes.length !== (consolidado.correcoes_sugeridas || []).length
+  const correcoesNovas = JSON.stringify(correcoes) !== JSON.stringify(consolidado.correcoes_sugeridas || [])
   const fontesDepois = new Set(Object.keys(res.fontes))
   const acrescentadas = [...fontesDepois].filter(k => !fontesAntes.has(k)).sort()
   const removidas = [...fontesAntes].filter(k => !fontesDepois.has(k)).sort()

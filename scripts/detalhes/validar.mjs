@@ -3,6 +3,7 @@
 // Uso em Node (testes e linha de comando); nunca entra no bundle do app.
 import Ajv2020 from 'ajv/dist/2020.js'
 import fs from 'node:fs'
+import { normalizarUrl } from './url.mjs'
 
 export const LIMITES = {
   bytesPorLocal: 3000,        // teto por registro
@@ -29,6 +30,13 @@ export function fontesDoRegistro(registro) {
   return usadas
 }
 
+// fontes distintas de um registro: duas chaves com a mesma página contam uma vez (limite de 4)
+export function contarFontesDistintas(usadas, fontes) {
+  return new Set([...usadas].map(f => (fontes?.[f]?.url ? normalizarUrl(fontes[f].url) : f))).size
+}
+// data AAAA-MM-DD que existe no calendário (2026-02-30 não)
+const dataExiste = s => { if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return true; const d = new Date(s + 'T12:00:00Z'); return !Number.isNaN(d) && d.toISOString().slice(0, 10) === s }
+
 const minutos = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m }
 
 // "/locais/NYC-01-03/precos/valor/tipo" → "NYC-01-03 › precos.valor.tipo" (o local e o campo, para corrigir)
@@ -51,6 +59,9 @@ export function validarDetalhes(dados, catalogo, { modo = 'rodada', rejeitarExem
     }
   }
   if (dados?.exemplo === true) avisos.push('arquivo marcado como exemplo (exemplo=true): não pode ser consolidado')
+  if (modo === 'consolidado' && dados?.modo !== undefined) erros.push('"modo" só vale numa rodada (a mesclagem o tira do consolidado)')
+  if (!dataExiste(dados?.gerado_em)) erros.push(`gerado_em com data que não existe (${dados.gerado_em})`)
+  for (const [k, f] of Object.entries(dados?.fontes && typeof dados.fontes === 'object' ? dados.fontes : {})) if (!dataExiste(f?.consultado_em)) erros.push(`fonte "${k}": consultado_em com data que não existe (${f.consultado_em})`)
   if (modo === 'rodada' && dados?.locais && typeof dados.locais === 'object' && Object.keys(dados.locais).length > LIMITES.locaisPorRodada)
     erros.push(`${Object.keys(dados.locais).length} locais na rodada (máx. ${LIMITES.locaisPorRodada}): divida em lotes`)
   // fontes de exemplo copiadas do modelo (a IA às vezes devolve o exemplo): recusadas na linha de comando
@@ -72,7 +83,9 @@ export function validarDetalhes(dados, catalogo, { modo = 'rodada', rejeitarExem
 
     const usadas = fontesDoRegistro(r)
     for (const f of usadas) if (!fontes[f]) erros.push(`${id}: fonte "${f}" não existe em fontes`)
-    if (usadas.size > LIMITES.fontesPorLocal) erros.push(`${id}: ${usadas.size} fontes (máx. ${LIMITES.fontesPorLocal})`)
+    const distintas = contarFontesDistintas(usadas, fontes)
+    if (distintas > LIMITES.fontesPorLocal) erros.push(`${id}: ${distintas} fontes (máx. ${LIMITES.fontesPorLocal})`)
+    if (!dataExiste(r.verificado_em)) erros.push(`${id}: verificado_em com data que não existe (${r.verificado_em})`)
 
     const b = bytesJson(r)
     bytesPorLocal[id] = b
