@@ -526,3 +526,35 @@ test.describe('rodada 5: cobertura no celular', () => {
     expect((await planoSalvo(page)).days[1].folga).toBe(15)
   })
 })
+
+test.describe('rodada 5: revisão (PC)', () => {
+  test.skip(({ isMobile }) => isMobile, 'coberto no PC')
+
+  test('restaurar uma cópia comum (com a atividade de um evento tirado) não acusa itens inválidos', async ({ page }) => {
+    // o evento é tirado com a atividade dele no roteiro: a atividade guarda a referência (para o Desfazer)
+    const p = { ...structuredClone(REFERENCIA), eventos: [{ uid: 'e1', nome: 'Feira Fictícia', inicio: '2027-05-17', status: 'previsao' }] }
+    await abrirApp(page, { plano: p })
+    page.on('dialog', d => d.accept())
+    await page.locator('header').getByRole('button', { name: 'Eventos' }).click()
+    await page.locator('.eventos-viagem').getByRole('button', { name: 'Incluir no dia: Feira Fictícia' }).click()
+    await page.locator('.eventos-viagem').getByRole('button', { name: 'Tirar Feira Fictícia' }).click()
+    await page.keyboard.press('Escape')
+    await acaoDoTopo(page, 'Limpar')
+    let pergunta = ''
+    await acaoDoTopo(page, 'Versões')
+    page.removeAllListeners('dialog')
+    page.once('dialog', d => { pergunta = d.message(); d.dismiss() })
+    await page.locator('.modal .versoes li.versao').first().getByRole('button', { name: 'Restaurar' }).click()
+    await expect.poll(() => pergunta).toContain('Restaurar a versão')
+    expect(pergunta).not.toContain('continuam fora')
+  })
+
+  test('a tela de Versões mostra quando a cópia tem limites do esforço próprios', async ({ page }) => {
+    const p = { ...structuredClone(REFERENCIA), limitesEsforco: { leve: 4, moderado: 8 } }
+    await abrirApp(page, { plano: p })
+    page.on('dialog', d => d.accept())
+    await acaoDoTopo(page, 'Limpar')
+    await acaoDoTopo(page, 'Versões')
+    await expect(page.locator('.modal .versoes li.versao').first()).toContainText('limites do esforço próprios')
+  })
+})

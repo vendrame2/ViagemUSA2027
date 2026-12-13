@@ -270,3 +270,11 @@ test('dataLocal difere do UTC à noite (fuso de São Paulo)', () => {
 test('o tamanho do lote do pedido é o limite da rodada', () => {
   expect(TAMANHO_LOTE).toBe(LIMITES.locaisPorRodada)
 })
+test('datas com mês ou dia impossível (13, 32, 00) são listadas como erro, sem quebrar o validador', () => {
+  for (const data of ['2026-13-01', '2026-01-32', '2026-00-10', '2026-02-00']) {
+    const r = rodada()
+    r.gerado_em = data
+    expect(() => validarDetalhes(r, catalogo)).not.toThrow()
+    expect(validarDetalhes(r, catalogo).erros.join('\n')).toContain('data que não existe')
+  }
+})

@@ -38,10 +38,9 @@ export function contarClasses(curadoria, ids) {
   return n
 }
 
-// Próximo não avaliado depois do atual, na ordem da lista (= ordem dos IDs); dá a volta.
-// O atual pode não estar na lista (ex.: saiu pelo filtro "Não avaliado" ao ser classificado).
-// na ordem da lista (a da tela), a partir do atual, dando a volta; atual fora da lista (saiu pelo filtro
-// ao ser avaliado): continua de onde estaria, pela ordem dos ids
+// Próximo não avaliado na ordem da lista (a da tela, por região), a partir do atual, dando a volta.
+// Atual fora da lista (saiu pelo filtro "Não avaliado" ao ser classificado): continua de onde estaria,
+// pela ordem dos ids (hoje igual à da tela: os ids seguem a região, NYC-<região>-NN).
 export function proximoNaoAvaliado(lista, curadoria, atualId) {
   let i = lista.indexOf(atualId)
   if (i < 0) { const j = lista.findIndex(id => id > atualId); i = (j < 0 ? lista.length : j) - 1 }

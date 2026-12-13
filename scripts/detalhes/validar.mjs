@@ -35,7 +35,7 @@ export function contarFontesDistintas(usadas, fontes) {
   return new Set([...usadas].map(f => (fontes?.[f]?.url ? normalizarUrl(fontes[f].url) : f))).size
 }
 // data AAAA-MM-DD que existe no calendário (2026-02-30 não)
-const dataExiste = s => { if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return true; const d = new Date(s + 'T12:00:00Z'); return !Number.isNaN(d) && d.toISOString().slice(0, 10) === s }
+const dataExiste = s => { if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return true; const t = Date.parse(s + 'T12:00:00Z'); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s }
 
 const minutos = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m }
 

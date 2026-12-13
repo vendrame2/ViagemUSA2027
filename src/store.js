@@ -2,7 +2,7 @@
 import { reactive, computed, watch, ref, nextTick } from 'vue'
 import catalog from './data/locais.json'
 import { proposal, makeStop, makeDay } from './data/proposta.js'
-import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia, paraExportar, temDadosProprios, novosAvisos, houvePerdas } from './lib/plano.js'
+import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia, paraExportar, temDadosProprios, novosAvisos, houvePerdas, soltarReferencias } from './lib/plano.js'
 import { ErroPlano, versaoMaisNova } from './lib/versao.js'
 import { COLORS, MODES } from './lib/constantes.js'
 import { dayStats, hhmm, caminhadaDoDia, trechosReais } from './lib/calculos.js'
@@ -124,7 +124,8 @@ export function restaurarVersao(i) {
   if (!v) return
   let escolhido
   const avisos = novosAvisos()
-  try { escolhido = prepararPlano(JSON.parse(JSON.stringify(v.plano)), byId, avisos) } catch (e) {
+  // sem as referências que o app deixa penduradas para o Desfazer (não são itens inválidos)
+  try { escolhido = prepararPlano(soltarReferencias(JSON.parse(JSON.stringify(v.plano))), byId, avisos) } catch (e) {
     notify(e instanceof ErroPlano ? e.message : 'Esta cópia está danificada e não pode ser restaurada')
     return
   }

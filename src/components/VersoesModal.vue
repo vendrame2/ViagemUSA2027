@@ -12,7 +12,7 @@ const caixa = ref(null)
 useJanela(caixa, { aberta: () => ui.showVersoes, fechar })
 // baixar a cópia como estava (ex.: a guardada ao abrir um plano com itens inválidos, para conferir ou corrigir)
 const baixar = v => baixarArquivo(`nyc2027-versao-${String(v.em).slice(0, 10)}.json`, JSON.stringify(v.plano, null, 2), 'Versão do plano NYC 2027')
-const linhaResumo = p => { const r = resumoPlano(p); return [plural(r.dias, 'dia', 'dias'), plural(r.paradas, 'parada', 'paradas'), plural(r.avaliacoes, 'avaliação', 'avaliações')].join(' · ') }
+const linhaResumo = p => { const r = resumoPlano(p); return [plural(r.dias, 'dia', 'dias'), plural(r.paradas, 'parada', 'paradas'), plural(r.avaliacoes, 'avaliação', 'avaliações'), r.limites && 'limites do esforço próprios'].filter(Boolean).join(' · ') }
 </script>
 
 <template>
