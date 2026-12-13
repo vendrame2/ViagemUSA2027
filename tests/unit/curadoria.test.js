@@ -34,3 +34,11 @@ test('proximoNaoAvaliado: depois do atual, dá a volta, pula avaliados, null se 
   expect(proximoNaoAvaliado(lista, c, 'NYC-01-025')).toBe('NYC-02-01') // atual fora da lista (saiu pelo filtro)
   expect(proximoNaoAvaliado(['NYC-01-01'], {}, 'NYC-01-01')).toBeNull()
 })
+
+// ---------- rodada 5 ----------
+test('"Próximo não avaliado" segue a ordem da lista na tela (não a dos ids) e dá a volta', () => {
+  expect(proximoNaoAvaliado(['NYC-02-01', 'NYC-01-05', 'NYC-03-01'], {}, 'NYC-02-01')).toBe('NYC-01-05')
+  expect(proximoNaoAvaliado(['NYC-02-01', 'NYC-01-05', 'NYC-03-01'], {}, 'NYC-03-01')).toBe('NYC-02-01')
+  expect(proximoNaoAvaliado(['NYC-02-01', 'NYC-01-05'], { 'NYC-01-05': { c: 'quero' } }, 'NYC-02-01')).toBe(null)
+  expect(proximoNaoAvaliado(['NYC-02-01', 'NYC-01-05'], {}, 'NYC-99-99')).toBe('NYC-02-01') // atual fora da lista: o 1º
+})

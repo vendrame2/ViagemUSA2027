@@ -237,6 +237,8 @@ export const novosAvisos = () => ({ completados: { dias: 0, paradas: 0 }, versao
 // Plano guardado neste aparelho, ao abrir o app: perdas = algo foi ignorado na leitura (ex.: data
 // 2027-02-30 de um JSON editado à mão), para o app guardar o plano como estava antes de sobrescrevê-lo.
 // completados só existe ao importar "Só o roteiro".
+// algo foi ignorado na leitura (fora o "completados" do Só o roteiro)
+export const houvePerdas = A => algum({ ...A, completados: 0 })
 const algum = v => (typeof v === 'number' ? v > 0 : typeof v === 'boolean' ? v : Array.isArray(v) ? v.length > 0
   : v && typeof v === 'object' ? Object.values(v).some(algum) : false)
 // Referências que o próprio app deixa penduradas de propósito (o Desfazer as recupera): atividade
@@ -277,13 +279,16 @@ export const paraExportar = (plano, agora) => ({ ...soltarReferencias(plano), ex
 export function prepararSalvo(salvo, byId) {
   const A = novosAvisos()
   const plano = prepararPlano(soltarReferencias(salvo), byId, A)
-  return { plano, perdas: algum({ ...A, completados: 0 }) }
+  return { plano, perdas: houvePerdas(A) }
 }
 
 // algo feito pela pessoa além dos dias (avaliações, grupo, lançamentos, eventos): importar substituiria
 export function temDadosProprios(p) {
   const n = v => (Array.isArray(v) ? v.length : 0)
-  return Object.keys(ehObj(p?.curadoria) ? p.curadoria : {}).length > 0 || n(p?.grupo?.pessoas) > 0 || n(p?.lancamentos) > 0 || n(p?.eventos) > 0
+  const k = v => Object.keys(ehObj(v) ? v : {}).length
+  return k(p?.curadoria) > 0 || n(p?.grupo?.pessoas) > 0 || n(p?.lancamentos) > 0 || n(p?.eventos) > 0
+    || k(p?.covers) > 0 || k(p?.fotosOcultas) > 0 || ehObj(p?.limitesEsforco)
+    || (Array.isArray(p?.days) && p.days.some(d => Array.isArray(d?.stops) && d.stops.some(s => s?.reserva)))
 }
 
 // true se o plano ainda é a proposta inicial, sem nenhuma edição (uids e datas de exportação não contam)

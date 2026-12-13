@@ -357,3 +357,32 @@ test.describe('topo do PC', () => {
     }
   })
 })
+
+// ---------- rodada 5 ----------
+test.describe('rodada 5 (PC)', () => {
+  test.skip(({ isMobile }) => isMobile, 'coberto no PC')
+
+  test('restaurar a cópia guardada com itens inválidos avisa que eles continuam fora', async ({ page }) => {
+    const p = structuredClone(REFERENCIA)
+    p.eventos = [{ uid: 'ev1', nome: 'Feira Fictícia', inicio: '2027-02-30', status: 'previsao' }]
+    await abrirApp(page, { plano: p })
+    await page.locator('.toast').getByRole('button', { name: 'Ver versões' }).click()
+    let pergunta = ''
+    page.once('dialog', d => { pergunta = d.message(); d.dismiss() })
+    await page.locator('.modal .versoes li.versao').first().getByRole('button', { name: 'Restaurar' }).click()
+    await expect.poll(() => pergunta).toContain('continuam fora')
+    expect(pergunta).toContain('Baixar')
+  })
+
+  test('nota colada com 600 caracteres fica com 500; curadoria malformada importada é avisada', async ({ page }) => {
+    await abrirApp(page)
+    await page.locator('.item-local', { hasText: 'Times Square' }).locator('.il-nome').click()
+    const nota = page.locator('.ficha .avaliacao textarea')
+    await nota.fill('x'.repeat(600))
+    expect((await nota.inputValue()).length).toBe(500)
+    await page.locator('header').getByRole('button', { name: 'Importar' }).click()
+    const p = { ...structuredClone(REFERENCIA), curadoria: { 'NYC-01-01': { c: 'xyz' }, 'NYC-01-02': { c: 'quero' } } }
+    await page.locator('.modal textarea').fill(JSON.stringify(p))
+    await expect(page.locator('.modal')).toContainText('1 avaliação da curadoria ignorada')
+  })
+})

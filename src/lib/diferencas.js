@@ -2,6 +2,7 @@
 // importação. Função pura. Cada linha diz o que muda, em texto curto, e se é perda (algo daqui que sai,
 // ou um campo preenchido aqui que fica vazio no arquivo). Ordem: o que sai, o que muda, o que entra.
 import { CLASSES } from './curadoria.js'
+import { limitesProprios } from './versoes.js'
 import { rotuloStatus } from './reservas.js'
 import { MODES } from './constantes.js'
 import { PRIORIDADES } from './prioridade.js'
@@ -183,7 +184,7 @@ export function diferencasPlanos(atual, arquivo, byId, { inicial = false } = {})
   const r = {}
   for (const k of ['dias', 'paradas', 'avaliacoes']) r[k] = [...sai[k], ...muda[k], ...entra[k]]
   // do plano inteiro: limites do esforço (sem eles no arquivo, voltam os padrões: perda)
-  const lim = p => (ehObj(p?.limitesEsforco) ? p.limitesEsforco : null)
+  const lim = p => limitesProprios(p) // iguais aos padrões contam como sem limites
   const limA = lim(atual), limB = lim(arquivo)
   const txtLim = l => (l ? `leve até ${l.leve}, moderado até ${l.moderado}` : 'os padrões')
   r.outros = JSON.stringify(limA) === JSON.stringify(limB) ? [] : [linha(`Limites do esforço: ${txtLim(limA)} → ${txtLim(limB)}`, limA && !limB, 'detalhe')]

@@ -23,6 +23,8 @@ const lido = computed(() => (text.value.trim() ? lerPlano(text.value, byId, modo
 const comparacao = computed(() => comparacaoImportacao(lido.value))
 // O que muda item a item (#15): seções com as perdas primeiro, até 30 linhas cada
 const LIMITE_LINHAS = 30
+// linha de sim/não (limites do esforço próprios) em vez de 1/0
+const valorLinha = (l, v) => (l.campo === 'limites' ? (v ? 'sim' : 'não') : v)
 const diferencas = computed(() => {
   const c = comparacao.value
   if (!c || c.erro || !lido.value?.plano) return null
@@ -109,7 +111,7 @@ function baixarContexto() {
           <thead><tr><th></th><th>Atual</th><th>Arquivo</th></tr></thead>
           <tbody>
             <tr v-for="l in comparacao.linhas" :key="l.campo" :class="{ perde: l.perde }">
-              <td>{{ l.rotulo }}</td><td>{{ l.atual }}</td><td>{{ l.arquivo }}<span v-if="l.perde" class="perde-aviso"> <TriangleAlert class="ic" aria-hidden="true" />serão perdidas</span></td>
+              <td>{{ l.rotulo }}</td><td>{{ valorLinha(l, l.atual) }}</td><td>{{ valorLinha(l, l.arquivo) }}<span v-if="l.perde" class="perde-aviso"> <TriangleAlert class="ic" aria-hidden="true" />{{ l.campo === 'limites' ? 'voltam os padrões' : 'serão perdidas' }}</span></td>
             </tr>
           </tbody>
         </table>

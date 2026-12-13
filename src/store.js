@@ -2,7 +2,7 @@
 import { reactive, computed, watch, ref, nextTick } from 'vue'
 import catalog from './data/locais.json'
 import { proposal, makeStop, makeDay } from './data/proposta.js'
-import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia, paraExportar, temDadosProprios } from './lib/plano.js'
+import { normalizarPlano, prepararPlano, prepararSalvo, ehProposta, copiaDoDia, paraExportar, temDadosProprios, novosAvisos, houvePerdas } from './lib/plano.js'
 import { ErroPlano, versaoMaisNova } from './lib/versao.js'
 import { COLORS, MODES } from './lib/constantes.js'
 import { dayStats, hhmm, caminhadaDoDia, trechosReais } from './lib/calculos.js'
@@ -123,11 +123,14 @@ export function restaurarVersao(i) {
   const v = versoes.value[i]
   if (!v) return
   let escolhido
-  try { escolhido = prepararPlano(JSON.parse(JSON.stringify(v.plano)), byId) } catch (e) {
+  const avisos = novosAvisos()
+  try { escolhido = prepararPlano(JSON.parse(JSON.stringify(v.plano)), byId, avisos) } catch (e) {
     notify(e instanceof ErroPlano ? e.message : 'Esta cópia está danificada e não pode ser restaurada')
     return
   }
-  if (!confirm(`Restaurar a versão de ${dataHora(v.em)}? O plano atual vira uma cópia.`)) return
+  // cópia guardada com itens inválidos (ex.: a de "antes de abrir"): eles continuam fora ao restaurar
+  const extra = houvePerdas(avisos) ? '\n\nAlguns itens desta cópia são inválidos e continuam fora. Para o arquivo como estava, use "Baixar".' : ''
+  if (!confirm(`Restaurar a versão de ${dataHora(v.em)}? O plano atual vira uma cópia.${extra}`)) return
   const copia = prepararTroca('antes de restaurar')
   if (!copia) return
   replacePlan(escolhido, { keepActive: true })
@@ -870,7 +873,8 @@ export function anotar(id, nota) {
   limparEntrada(id)
 }
 export function irParaProximoNaoAvaliado(atualId) {
-  const id = proximoNaoAvaliado(filtered.value.map(i => i.id), plan.curadoria, atualId)
+  // na ordem em que a lista aparece (por região, como na tela)
+  const id = proximoNaoAvaliado(groupedCatalog.value.flatMap(g => g.items.map(i => i.id)), plan.curadoria, atualId)
   if (id) abrirFicha(id)
   else notify('Nenhum outro local não avaliado na lista')
 }

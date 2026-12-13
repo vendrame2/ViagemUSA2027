@@ -16,7 +16,8 @@
  *   pull?(): Promise<Plano | null>          versão remota mais nova, ao abrir o app
  *   subscribe?(cb: (Plano) => void): () => void   mudanças feitas por outra pessoa (realtime)
  *
- * Plano: mesmo formato do JSON exportado — ver docs/contrato-dados/PLANO.md e plano.schema.json.
+ * Plano: mesmo formato do JSON exportado (dias, capas, curadoria, fotos escondidas, grupo, eventos,
+ * lançamentos, limites do esforço…) — ver docs/contrato-dados/PLANO.md e plano.schema.json.
  * O que vem de um adaptador remoto passa por prepararPlano (migração + normalização), como na importação.
  */
 import { localAdapter } from './local.js'

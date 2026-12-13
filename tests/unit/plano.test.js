@@ -238,3 +238,11 @@ test('temDadosProprios: avaliações, grupo, lançamentos ou eventos contam (o a
   expect(temDadosProprios({ days: [], eventos: [{ uid: 'e' }] })).toBe(true)
   expect(temDadosProprios({ days: [], grupo: { pessoas: [] }, lancamentos: [], eventos: [] })).toBe(false)
 })
+test('temDadosProprios: reservas, capas escolhidas, fotos escondidas e limites próprios também contam', () => {
+  const dia = s => ({ days: [{ uid: 'd', stops: [{ uid: 's', id: 'NYC-01-01', ...s }] }] })
+  expect(temDadosProprios(dia({ reserva: { status: 'confirmada' } }))).toBe(true)
+  expect(temDadosProprios(dia({}))).toBe(false)
+  expect(temDadosProprios({ days: [], covers: { 'NYC-01-01': { thumb: 'a', big: 'b' } } })).toBe(true)
+  expect(temDadosProprios({ days: [], fotosOcultas: { 'NYC-01-01': ['x.jpg'] } })).toBe(true)
+  expect(temDadosProprios({ days: [], limitesEsforco: { leve: 4, moderado: 8 } })).toBe(true)
+})

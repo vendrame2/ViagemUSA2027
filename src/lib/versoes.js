@@ -1,6 +1,7 @@
 // Cópias de segurança do plano neste aparelho (antes de importar, proposta inicial, limpar e
 // restaurar), resumo para comparar planos e aviso de arquivo mais antigo. Funções puras; o
 // armazenamento entra como parâmetro (localStorage no app, memória nos testes).
+import { normalizarLimites, LIMITES_PADRAO } from './calculos.js'
 
 export const VERSOES_MAX = 10
 export const CHAVE_VERSOES = 'nyc2027-versoes-v1'
@@ -8,6 +9,9 @@ export const CHAVE_EDITADO = 'nyc2027-editado-v1'
 
 const temTexto = v => typeof v === 'string' && v.trim() !== ''
 const objeto = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}
+
+// limites do esforço diferentes dos padrões (os padrões valem sem eles)
+export const limitesProprios = p => { const l = normalizarLimites(p?.limitesEsforco); return l && (l.leve !== LIMITES_PADRAO.leve || l.moderado !== LIMITES_PADRAO.moderado) ? l : null }
 
 export function resumoPlano(p) {
   const dias = Array.isArray(p?.days) ? p.days : []
@@ -24,12 +28,13 @@ export function resumoPlano(p) {
     eventos: Array.isArray(p?.eventos) ? p.eventos.length : 0,
     reservas: (p?.days || []).reduce((n, d) => n + (d.stops || []).filter(s => s?.reserva).length, 0),
     fotosOcultas: Object.values(objeto(p?.fotosOcultas)).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0),
+    limites: limitesProprios(p) ? 1 : 0,
   }
 }
 
-const LINHAS = [['dias', 'Dias'], ['paradas', 'Paradas'], ['avaliacoes', 'Avaliações'], ['notas', 'Notas'], ['capas', 'Capas escolhidas'], ['pessoas', 'Grupo (pessoas)'], ['lancamentos', 'Lançamentos de custos'], ['reservas', 'Reservas'], ['eventos', 'Eventos'], ['fotosOcultas', 'Fotos escondidas']]
+const LINHAS = [['dias', 'Dias'], ['paradas', 'Paradas'], ['avaliacoes', 'Avaliações'], ['notas', 'Notas'], ['capas', 'Capas escolhidas'], ['pessoas', 'Grupo (pessoas)'], ['lancamentos', 'Lançamentos de custos'], ['reservas', 'Reservas'], ['eventos', 'Eventos'], ['fotosOcultas', 'Fotos escondidas'], ['limites', 'Limites do esforço próprios']]
 // o grupo é digitado à mão (idades, alturas): perder num import é perder trabalho
-const PERDA_IMPORTA = new Set(['paradas', 'avaliacoes', 'notas', 'pessoas', 'lancamentos', 'reservas', 'eventos', 'fotosOcultas'])
+const PERDA_IMPORTA = new Set(['paradas', 'avaliacoes', 'notas', 'pessoas', 'lancamentos', 'reservas', 'eventos', 'fotosOcultas', 'limites'])
 
 export function compararPlanos(atual, arquivo) {
   const a = resumoPlano(atual), b = resumoPlano(arquivo)

@@ -182,3 +182,6 @@ test('limites do esforço: a mudança aparece em "outros", e voltar ao padrão �
   expect(diferencasPlanos(b, a, byId).outros[0]).toMatchObject({ texto: 'Limites do esforço: os padrões → leve até 4, moderado até 8', perda: false })
   expect(diferencasPlanos(a, structuredClone(a), byId).outros).toEqual([])
 })
+test('limites iguais aos padrões contra arquivo sem limites: não é mudança', () => {
+  expect(diferencasPlanos({ ...base(), limitesEsforco: { leve: 5, moderado: 9 } }, base(), byId).outros).toEqual([])
+})
