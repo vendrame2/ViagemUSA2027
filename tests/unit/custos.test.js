@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import catalogo from '../../src/data/locais.json'
-import { custoDaParada, custoDoDia, custoDaViagem, normalizarCambio, emReais, fmtUSD, fmtBRL } from '../../src/lib/custos.js'
+import { custoDaParada, custoDoDia, custoDaViagem, normalizarCambio, cambioIncomum, emReais, fmtUSD, fmtBRL, fmtTaxa } from '../../src/lib/custos.js'
 
 // detalhes e grupo FICTÍCIOS de teste
 const byId = Object.fromEntries(catalogo.items.map(i => [i.id, i]))
@@ -84,6 +84,19 @@ test('câmbio', () => {
   }
   expect(emReais(10, { brlPorUsd: 5.4, data: '2026-12-11' })).toBeCloseTo(54, 9)
   expect(emReais(10, undefined)).toBeNull()
+})
+
+test('câmbio fora do comum (vírgula no lugar errado) é válido, mas pede conferência (#41)', () => {
+  const c = brlPorUsd => ({ brlPorUsd, data: '2026-12-11' })
+  expect(normalizarCambio(c(0.55))).toEqual(c(0.55)) // o contrato do plano não muda: não some ao abrir
+  for (const t of [0.5, 0.55, 1.99, 10.01, 20]) expect(cambioIncomum(c(t)), String(t)).toBe(true)
+  for (const t of [2, 5.4, 5.4321, 10]) expect(cambioIncomum(c(t)), String(t)).toBe(false)
+  for (const x of [undefined, null, {}, c(0), c(55)]) expect(cambioIncomum(x)).toBe(false) // sem câmbio válido não há o que conferir
+})
+
+test('taxa: 2 a 4 casas', () => {
+  expect(fmtTaxa(5.5)).toMatch(/^R\$\s5,50$/)
+  expect(fmtTaxa(5.4321)).toMatch(/^R\$\s5,4321$/)
 })
 
 test('formatação', () => {

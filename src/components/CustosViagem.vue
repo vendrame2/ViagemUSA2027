@@ -2,8 +2,9 @@
 import { computed, ref, reactive, nextTick } from 'vue'
 import { useJanela } from '../lib/useJanela.js'
 import { X, Plus, Pencil, Trash2, Ticket } from 'lucide-vue-next'
+import CampoCambio from './CampoCambio.vue'
 import { CATEGORIAS, SITUACOES, MOEDAS, LANCAMENTOS_MAX, novoLancamento, liquido, rotulosDosDias, rotulosDasParadas } from '../lib/lancamentos.js'
-import { fmtUSD, fmtBRL, normalizarCambio } from '../lib/custos.js'
+import { fmtUSD, fmtBRL, fmtTaxa, normalizarCambio } from '../lib/custos.js'
 import { lerDinheiro, escreverDinheiro } from '../lib/dinheiro.js'
 import { pareceSegredo, MSG_SEGREDO } from '../lib/reservas.js'
 import { plan, ui, byId, custos, totaisCustos, estadoDetalhes, notify, diaDoLancamento, todosLancamentos } from '../store.js'
@@ -20,7 +21,8 @@ const fechar = () => {
   cancelar()
 }
 const caixa = ref(null)
-useJanela(caixa, { aberta: () => ui.custos, fechar })
+// ui.custos = 'cambio' (botão da ficha): abre já no campo do câmbio
+useJanela(caixa, { aberta: () => ui.custos, fechar, foco: () => ui.custos === 'cambio' && caixa.value?.querySelector('.ind-cambio input') })
 const lancs = computed(() => plan.lancamentos || [])
 // valores das reservas (editados na reserva da parada)
 const daReserva = computed(() => todosLancamentos.value.filter(l => l.origem === 'reserva'))
@@ -44,7 +46,7 @@ const aPagar = computed(() => {
   return { usd: c.usd + p.usd, brlSemCambio: c.brlSemCambio + p.brlSemCambio, incompleto: false }
 })
 const cambio = computed(() => normalizarCambio(plan.cambio))
-const temReal = computed(() => lancs.value.some(l => l.moeda === 'BRL'))
+const temReal = computed(() => todosLancamentos.value.some(l => l.moeda === 'BRL'))
 const notaEstimativa = computed(() => {
   if (estadoDetalhes.value === 'carregando') return 'Ingressos: carregando os detalhes turísticos.'
   if (estadoDetalhes.value === 'indisponivel') return 'Ingressos: detalhes turísticos indisponíveis agora.'
@@ -163,9 +165,11 @@ function trocarDia() { if (!paradasDoDia.value.some(s => s.uid === rascunho.para
         <span class="custos-rot">Total</span>
         <b class="custos-val">{{ valor(t) }}</b>
         <span class="custos-sit">Pago {{ valor(t.porSituacao.pago) }} · A pagar {{ valor(aPagar) }} · Estimado {{ valor(t.porSituacao.estimado) }}</span>
-        <span v-if="cambio && temReal" class="custos-nota">Real convertido pelo câmbio de {{ dataBR(cambio.data) }} ({{ fmtBRL(cambio.brlPorUsd) }} por US$).</span>
+        <span v-if="cambio && temReal" class="custos-nota">Real convertido pelo câmbio de {{ dataBR(cambio.data) }} ({{ fmtTaxa(cambio.brlPorUsd) }} por US$).</span>
         <span v-if="notaEstimativa" class="custos-nota">{{ notaEstimativa }}</span>
       </section>
+
+      <CampoCambio />
 
       <div class="custos-acoes">
         <button ref="botaoNovo" type="button" aria-label="Adicionar lançamento" :disabled="editando !== null || lancs.length >= LANCAMENTOS_MAX" @click="abrirForm(null, $event)"><Plus class="ic" aria-hidden="true" />lançamento</button>

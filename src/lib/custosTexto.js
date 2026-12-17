@@ -1,13 +1,13 @@
-// Textos dos custos para a tela (ficha, painéis): valor em US$ (e R$ com o câmbio e a data dele),
+// Textos dos custos para a tela (ficha, painéis): valor em US$ (e R$ com a taxa e a data do câmbio),
 // sempre como estimativa; parcial ou com preço faltando = "pelo menos" (≥); detalhes ainda carregando
 // ou indisponíveis não viram "sem preço".
-import { fmtUSD, fmtBRL, emReais, normalizarCambio } from './custos.js'
+import { fmtUSD, fmtBRL, fmtTaxa, emReais, normalizarCambio } from './custos.js'
 import { liquido } from './lancamentos.js'
 
 const dataBR = iso => iso.split('-').reverse().join('/')
 const reaisComData = (usd, cambio) => {
-  const r = emReais(usd, cambio)
-  return r === null ? '' : `${fmtBRL(r)}, câmbio de ${dataBR(normalizarCambio(cambio).data)}`
+  const r = emReais(usd, cambio), c = normalizarCambio(cambio)
+  return r === null ? '' : `${fmtBRL(r)}, câmbio de ${dataBR(c.data)} a ${fmtTaxa(c.brlPorUsd)}`
 }
 const comReais = (usd, cambio) => { const r = reaisComData(usd, cambio); return r ? `${fmtUSD(usd)} (${r})` : fmtUSD(usd) }
 const ESTADO_DETALHES = { carregando: 'carregando…', indisponivel: 'indisponível (sem os detalhes turísticos)' }

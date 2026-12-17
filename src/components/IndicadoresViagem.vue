@@ -3,13 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { useJanela } from '../lib/useJanela.js'
 import { X } from 'lucide-vue-next'
 import DistribuicaoTempo from './DistribuicaoTempo.vue'
+import CampoCambio from './CampoCambio.vue'
 import { indicadoresDaViagem } from '../lib/indicadores.js'
 import { resumoGrupo } from '../lib/grupo.js'
 import { fmtKm, fmtMin, LIMITES_PADRAO, normalizarLimites } from '../lib/calculos.js'
 import { plan, byId, stats, ui, alertasDoDia, custos, estadoDetalhes, lancamentosDoDia, lancamentosDaViagem, caminhadas } from '../store.js'
 import { blocoCusto } from '../lib/custosTexto.js'
-import { fmtUSD, normalizarCambio } from '../lib/custos.js'
-import { lerTaxa, escreverDinheiro } from '../lib/dinheiro.js'
 
 // Painel "Indicadores da viagem": somas de todos os dias, uma linha por dia e os limites do
 // esforço da família (gravados no plano, valem para o rótulo de todos os dias)
@@ -46,27 +45,6 @@ const grupoTile = computed(() => {
 const alertasPorDia = computed(() => plan.days.map((_, i) => alertasDoDia(i)))
 const totalAlertas = computed(() => alertasPorDia.value.reduce((a, l) => a + l.length, 0))
 const conflitos = computed(() => alertasPorDia.value.reduce((a, l) => a + l.filter(x => x.nivel === 'conflito').length, 0))
-
-// ---------- câmbio US$→R$ (manual, com data) ----------
-const hojeLocal = () => new Date().toLocaleDateString('sv') // AAAA-MM-DD no fuso do aparelho
-const brl = ref('')
-const dataCambio = ref(hojeLocal())
-const erroCambio = ref('')
-// os campos acompanham o plano: ao abrir a janela e quando o câmbio muda por fora (Desfazer, importar)
-const sincronizarCambio = () => { brl.value = escreverDinheiro(plan.cambio?.brlPorUsd); dataCambio.value = plan.cambio?.data ?? hojeLocal(); erroCambio.value = '' }
-sincronizarCambio()
-watch(() => ui.indicadoresViagem, aberto => { if (aberto) sincronizarCambio() }, { immediate: true })
-watch(() => plan.cambio, sincronizarCambio)
-// grava ao confirmar o campo e só se válido; valor vazio tira o câmbio (volta a só US$)
-function aplicarCambio() {
-  if (String(brl.value ?? '').trim() === '') { delete plan.cambio; erroCambio.value = ''; return }
-  if (dataCambio.value > hojeLocal()) { erroCambio.value = 'A data do câmbio não pode ser futura'; return }
-  const taxa = lerTaxa(brl.value)
-  if (Number.isNaN(taxa)) { erroCambio.value = 'Use vírgula para os decimais (ex.: 5,4321)'; return }
-  const c = normalizarCambio({ brlPorUsd: taxa, data: dataCambio.value })
-  if (c) { plan.cambio = c; erroCambio.value = '' }
-  else erroCambio.value = 'Câmbio de 0,50 a 20 reais por dólar, com a data'
-}
 
 // ---------- limites do esforço ----------
 const limites = computed(() => normalizarLimites(plan.limitesEsforco) || LIMITES_PADRAO)
@@ -147,16 +125,7 @@ function custoDoDiaTexto(i) {
         </div>
       </section>
 
-      <section class="ind-secao ind-cambio">
-        <h4>Câmbio</h4>
-        <p>Os custos vêm em dólar (ingressos estimados pelos detalhes turísticos e pelo grupo). Informe o câmbio para ver em real.</p>
-        <div class="ind-limites-campos">
-          <label>1 US$ = R$ <input type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 5,40" v-model="brl" aria-label="R$ por US$" :aria-invalid="!!erroCambio" @change="aplicarCambio"></label>
-          <label>em <input type="date" :max="hojeLocal()" v-model="dataCambio" aria-label="Data do câmbio" @change="aplicarCambio"></label>
-        </div>
-        <p v-if="erroCambio" class="ind-erro" role="alert">{{ erroCambio }}</p>
-        <p v-else-if="!plan.cambio" class="ind-nota">Informe o câmbio para ver em R$.</p>
-      </section>
+      <CampoCambio />
 
       <section class="ind-secao ind-limites">
         <h4>Limites do esforço</h4>

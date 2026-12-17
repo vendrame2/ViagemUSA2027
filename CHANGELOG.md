@@ -4,7 +4,9 @@ Mudanças do planejador NYC 2027, das mais novas para as mais antigas. O site pu
 
 ## [Não publicado]
 
-Nada por enquanto.
+### Corrigido
+
+- **Câmbio à vista e fácil de achar (#41):** toda conversão para real mostra a taxa usada, além da data; o campo do câmbio aparece também em Custos da viagem, com um exemplo enquanto se digita, e a ficha ganha um botão "Câmbio" que leva direto a ele; taxa fora do comum (ex.: 0,55 em vez de 5,50) ganha um aviso para conferir a vírgula.
 
 ## 2026-12-12 — publicado (4ª publicação do dia)
 

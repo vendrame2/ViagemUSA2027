@@ -9,6 +9,9 @@ const moeda = m => new Intl.NumberFormat('pt-BR', { style: 'currency', currency:
 const USD = moeda('USD'), BRL = moeda('BRL')
 export const fmtUSD = v => USD.format(v)
 export const fmtBRL = v => BRL.format(v)
+// taxa de câmbio: 2 a 4 casas (R$ 5,40 · R$ 5,4321)
+const TAXA = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 4 })
+export const fmtTaxa = v => TAXA.format(v)
 
 // câmbio do plano: { brlPorUsd (0,5 a 20), data AAAA-MM-DD } ou undefined
 export function normalizarCambio(c) {
@@ -16,6 +19,12 @@ export function normalizarCambio(c) {
   const ok = typeof c.brlPorUsd === 'number' && Number.isFinite(c.brlPorUsd) && c.brlPorUsd >= 0.5 && c.brlPorUsd <= 20
     && dataISOValida(c.data)
   return ok ? { brlPorUsd: c.brlPorUsd, data: c.data } : undefined
+}
+// válido, mas fora do comum para o dólar (menos de 2 ou mais de 10 reais): quase sempre a vírgula no
+// lugar errado (0,55 por 5,50). Só avisa: recusar aqui apagaria o câmbio de planos já guardados.
+export function cambioIncomum(c) {
+  const n = normalizarCambio(c)
+  return Boolean(n) && (n.brlPorUsd < 2 || n.brlPorUsd > 10)
 }
 export function emReais(usd, cambio) {
   const c = normalizarCambio(cambio)

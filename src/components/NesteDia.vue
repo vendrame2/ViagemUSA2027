@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue'
-import { Trash2, Check, Undo2, X, Ticket, ExternalLink } from 'lucide-vue-next'
+import { Trash2, Check, Undo2, X, Ticket, ExternalLink, ArrowLeftRight } from 'lucide-vue-next'
 import { hhmm } from '../lib/calculos.js'
 import { MODES } from '../lib/constantes.js'
 import { ehAtividade, fixoValido, temPosicao } from '../lib/atividades.js'
@@ -9,6 +9,7 @@ import PlanoB from './PlanoB.vue'
 import CorrigirHorario from './CorrigirHorario.vue'
 import { reservaAtiva, resumoReserva, reservaDaParada } from '../lib/reservas.js'
 import { textoIngresso, detalheIngresso } from '../lib/custosTexto.js'
+import { cambioIncomum } from '../lib/custos.js'
 import { fmtKm } from '../lib/calculos.js'
 import { plan, stats, ui, moveStop, localizarParada, tirarParada, marcaDe, ehHojeNaViagem, ajustarDuracao, voltarAoPrevisto, voltarParada, marcarFeito, desfazerFeito, progressoDe, custoParada, estadoDetalhes, ingressosDaParada, necessidadeDosDetalhes } from '../store.js'
 
@@ -32,6 +33,9 @@ const durMostrada = computed(() => (hojeNaViagem.value && prog.value ? prog.valu
 const atividade = computed(() => Boolean(stop.value) && ehAtividade(stop.value))
 // ingresso estimado (detalhes × perfil do grupo); atividades não têm
 const ingresso = computed(() => (pos.value && !atividade.value ? custoParada(pos.value.dayIdx, pos.value.stopIdx) : null))
+const ingressoTexto = computed(() => (ingresso.value ? textoIngresso(ingresso.value, plan.cambio, estadoDetalhes.value, ingressosDaParada(pos.value.dayIdx, pos.value.stopIdx)) : ''))
+// valor em dólar na linha: oferece o câmbio ali mesmo (#41)
+const emDolar = computed(() => ingressoTexto.value.includes('US$'))
 // espera/atraso pelo horário fixo (ajustados no modo Agora)
 const esperaAtraso = computed(() => {
   const k = pos.value.stopIdx
@@ -147,8 +151,12 @@ watch(() => [props.stopUid, ui.ficha?.foco], () => {
     </div>
     <div v-if="ingresso" class="row ingresso">
       <span>Ingresso</span>
-      <span class="v">{{ textoIngresso(ingresso, plan.cambio, estadoDetalhes, ingressosDaParada(pos.dayIdx, pos.stopIdx)) }}</span>
+      <span class="v">
+        <span>{{ ingressoTexto }}</span>
+        <button v-if="emDolar" type="button" class="cambio-abrir" :aria-label="plan.cambio ? 'Editar câmbio' : 'Informar câmbio'" @click="ui.custos = 'cambio'"><ArrowLeftRight class="ic" aria-hidden="true" />Câmbio</button>
+      </span>
     </div>
+    <p v-if="emDolar && cambioIncomum(plan.cambio)" class="cambio-aviso">Câmbio fora do comum: confira a vírgula.</p>
     <p v-if="detalheIngresso(ingresso)" class="ingresso-detalhe">{{ detalheIngresso(ingresso) }}</p>
     <PlanoB v-if="!atividade" :stop-uid="stopUid" />
     <input class="nota" v-model="stop.note" placeholder="Nota (reserva, ingresso, horário…)" aria-label="Nota">

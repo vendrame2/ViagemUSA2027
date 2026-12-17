@@ -165,7 +165,7 @@ export const ui = reactive({
   indicadoresDia: null, // índice do dia com o painel de indicadores aberto
   indicadoresViagem: false, // painel de indicadores da viagem aberto
   grupo: false,         // tela do grupo da viagem aberta
-  custos: false,        // tela dos custos da viagem aberta
+  custos: false,        // tela dos custos da viagem aberta ('cambio': já no campo do câmbio)
   reserva: null,        // formulário da reserva de uma parada: { stopUid }
   reservas: false,      // lista das reservas da viagem aberta
   eventos: false,       // lista dos eventos do período aberta

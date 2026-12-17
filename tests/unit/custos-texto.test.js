@@ -73,3 +73,15 @@ test('ingresso que veio da reserva diz "pela reserva"', () => {
   const c = { estado: 'lancado', usd: 0, notas: [] }
   expect(ti(c, undefined, 'ok', [{ valor: 120, moeda: 'USD', situacao: 'confirmado', origem: 'reserva' }])).toBe('US$ 120,00 · confirmado (pela reserva)')
 })
+
+// ---------- câmbio visível (#41) ----------
+test('toda conversão mostra a taxa usada, não só a data', () => {
+  const c = { brlPorUsd: 5.5, data: '2026-12-11' }
+  const reserva = [{ valor: 50, moeda: 'USD', situacao: 'pendente', origem: 'reserva' }]
+  expect(ti({ estado: 'lancado', usd: 0, notas: [] }, c, 'ok', reserva))
+    .toBe('US$ 50,00 (R$ 275,00, câmbio de 11/12/2026 a R$ 5,50) · pendente (pela reserva)')
+  expect(bc(R({ usd: 50, estimadas: 1 }), c, 'ok').fonte).toContain('R$ 275,00, câmbio de 11/12/2026 a R$ 5,50')
+  expect(bc(R(), c, 'ok', { usd: 50, brlSemCambio: 0, n: 1 }).fonte).toContain('R$ 275,00, câmbio de 11/12/2026 a R$ 5,50')
+  // taxa com 4 casas (PTAX) aparece inteira
+  expect(bc(R({ usd: 50, estimadas: 1 }), { ...c, brlPorUsd: 5.4321 }, 'ok').fonte).toContain('a R$ 5,4321')
+})
