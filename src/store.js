@@ -10,7 +10,7 @@ import { rotaGuardada, rotaAPe, versaoRotas } from './lib/rotas.js'
 import { progressoDoDia } from './lib/progresso.js'
 import { chaveFoto } from './lib/fotos.js'
 import { migrarAndamento, fimsDoAndamento, durEfetiva, comChegada, comSaida, comPulo, comAjuste, comHorarios, novaDuracao } from './lib/andamento.js'
-import { proximaData } from './lib/datas.js'
+import { proximaData, rotuloData, diasEmOrdem } from './lib/datas.js'
 import { lerSimulacao, agoraNY, indiceDoDia } from './lib/hoje.js'
 import { storage } from './sync/index.js'
 import { NOTA_MAX, proximoNaoAvaliado, classeDe, contarClasses } from './lib/curadoria.js'
@@ -58,6 +58,7 @@ function planoInicial() {
       perdasNaAbertura = true
       try { salvarVersao(localStorage, { em: new Date().toISOString(), motivo: 'antes de abrir (itens inválidos ignorados)', plano: saved }) } catch { /* sem espaço: segue */ }
     }
+    plano.days = diasEmOrdem(plano.days) // antes da #42, trocar a data não mudava a ordem dos dias
     return plano
   } catch (e) {
     if (!(e instanceof ErroPlano)) throw e
@@ -523,6 +524,19 @@ export function addDay() {
   ui.active = n
 }
 
+export function definirDataDia(dia, iso) { const r = rotuloData(iso); if (r) dia.date = r }
+// Dias em ordem de data depois de mudar uma data (#42): o dia aberto e a janela do dia seguem o mesmo dia,
+// não o índice. true se a ordem mudou.
+export function porDiasEmOrdem() {
+  const ordem = diasEmOrdem(plan.days)
+  if (ordem.every((d, i) => d.uid === plan.days[i].uid)) return false
+  const abertos = ['active', 'editarDia', 'indicadoresDia'].map(k => [k, plan.days[ui[k]]?.uid]).filter(([, uid]) => uid)
+  plan.days.splice(0, plan.days.length, ...ordem)
+  for (const [k, uid] of abertos) ui[k] = plan.days.findIndex(d => d.uid === uid)
+  notify('Dias reordenados pela data')
+  return true
+}
+
 // Parada de mesma posição em outro dia (cópia ↔ original); null se não houver
 function paradaCorrespondente(de, para, stopUid) {
   const k = de.stops.findIndex(s => s.uid === stopUid)
@@ -583,7 +597,7 @@ export function removeDay(i) {
 
 // manterCuradoria: "Proposta inicial" troca só os dias; importar substitui tudo
 function replacePlan(p, { keepActive = false, manterCuradoria = false } = {}) {
-  plan.days.splice(0, plan.days.length, ...p.days)
+  plan.days.splice(0, plan.days.length, ...diasEmOrdem(p.days))
   plan.covers = p.covers || {}
   if (!manterCuradoria) {
     // o plano inteiro segue o arquivo/cópia, inclusive campos que esta versão do app não conhece

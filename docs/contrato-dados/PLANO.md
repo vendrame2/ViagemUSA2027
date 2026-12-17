@@ -84,7 +84,7 @@ O plano é um objeto JSON na **versão 1**. Os campos opcionais ausentes valem o
 |---|---|
 | `version` | sempre `1` (seção 7) |
 | `exported` | data e hora da exportação (só no arquivo exportado) |
-| `days` | os dias (4.2) |
+| `days` | os dias (4.2), em ordem de data: ao abrir, importar ou mudar uma data, o app põe os dias em ordem (mesma data mantém a ordem entre eles; dia sem data fica na posição em que está) |
 | `covers` | capa escolhida por local: `{ "NYC-01-02": { "thumb": …, "big": … } }`, com `thumb` (miniatura) e `big` (imagem grande); pode levar `page`, `artist` e `licenca` para o crédito |
 | `fotosOcultas` | fotos marcadas como "não é deste local": `{ "NYC-01-02": ["Arquivo.jpg", …] }` (nome do arquivo, até 30 por local); somem da galeria e da capa; não vão para o contexto da IA |
 | `curadoria` | avaliação da família por local: `c` (`imperdivel`, `quero`, `talvez`, `alternativa` ou `descartado`) e `nota` (até 500 caracteres) |

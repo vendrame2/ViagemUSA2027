@@ -30,3 +30,11 @@ export function proximaData(days) {
   const seguinte = new Date(Date.UTC(a, m - 1, d + 1))
   return rotuloData(seguinte.toISOString().slice(0, 10))
 }
+
+// Os dias em ordem de data (lista nova, mesmos objetos). Mesma data (cenários) mantém a ordem entre eles;
+// dia sem data ("Dia 2", vazio) fica na posição em que está.
+export function diasEmOrdem(days) {
+  const comData = days.filter(d => dataISODoDia(d.date))
+    .sort((a, b) => dataISODoDia(a.date).localeCompare(dataISODoDia(b.date)))
+  return days.map(d => (dataISODoDia(d.date) ? comData.shift() : d))
+}

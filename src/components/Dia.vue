@@ -5,10 +5,10 @@ import { BedDouble, Clock, Footprints, Trash2, Check, Lock, Plus, Copy, CloudRai
 import Marcas from './Marcas.vue'
 import SeloAlertas from './SeloAlertas.vue'
 import CartaoAgora from './CartaoAgora.vue'
+import CampoDataDia from './CampoDataDia.vue'
 import { ICONE_MODO, ICONE_ATIVIDADE } from '../lib/icones.js'
 import { ehAtividade, nomeDaParada, numerosDoDia } from '../lib/atividades.js'
 import { fmtKm, fmtMin, hhmm } from '../lib/calculos.js'
-import { dataISODoDia, rotuloData } from '../lib/datas.js'
 import { primeiraLinha } from '../lib/layoutPc.js'
 import { plan, byId, stats, ui, color, abrirFicha, setActive, removeDay, tirarParada, opcoesFolga, definirFolga, duplicarDia, abrirDiaPc, alertasDoDia, notify } from '../store.js'
 import { isMobile } from '../lib/useMobile.js'
@@ -77,7 +77,6 @@ const notaLinha = computed(() => (recolhido.value ? primeiraLinha(props.day.note
 const comeco = e => { ui.arrastando = true; ui.origemArraste = { diaUid: props.day.uid, k: e.oldIndex } }
 
 // No celular, com "Todos" empilhados, não troca para a visão de um dia só ao soltar
-function trocarData(iso) { const r = rotuloData(iso); if (r) props.day.date = r }
 function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(props.index) }
 </script>
 
@@ -126,7 +125,7 @@ function onChange() { if (!(isMobile.value && ui.active === 'all')) setActive(pr
       <details v-if="!compacto" class="ajustes" :open="ui.ajustesDia" @toggle="ui.ajustesDia = $event.target.open" @click.stop>
         <summary><ChevronRight class="ic seta" aria-hidden="true" />Ajustes do dia<span v-if="previaNota" class="aj-previa"> · {{ previaNota }}</span></summary>
         <div class="ctl">
-          <label>data <input type="date" class="data-ajuste" :value="dataISODoDia(day.date)" aria-label="Data do dia" @change="trocarData($event.target.value)"></label>
+          <label>data <CampoDataDia class="data-ajuste" :dia="day" /></label>
           <label>saída <input type="time" v-model="day.start" aria-label="Saída do hotel"></label>
           <label><input type="checkbox" v-model="day.back"> volta ao hotel</label>
           <label>folga <select :value="day.folga || 0" aria-label="Folga entre atividades (min)" title="Folga somada a cada troca de lugar" @change="definirFolga(day, $event.target.value)">
