@@ -39,3 +39,9 @@ test('dias em ordem de data (#42): troca de datas, cenários e dias sem data', (
   expect(diasEmOrdem(original)[0]).toBe(original[1])
   expect(original.map(d => d.n).join('')).toBe('ab')
 })
+
+import { proposal as propostaAtual } from '../../src/data/proposta.js'
+test('a proposta inicial já vem em ordem de data', () => {
+  const { days } = propostaAtual()
+  expect(diasEmOrdem(days).map(d => d.date)).toEqual(days.map(d => d.date))
+})

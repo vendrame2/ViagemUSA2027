@@ -117,3 +117,18 @@ test('plano guardado fora de ordem abre em ordem, sem contar como alteração', 
   expect((await planoSalvo(page)).days.slice(0, 2).map(d => d.title)).toEqual([temas[1], temas[0]])
   expect(await page.evaluate(() => localStorage.getItem('nyc2027-editado-v1'))).toBeNull()
 })
+
+test('importar um arquivo fora de ordem põe os dias em ordem', async ({ page, isMobile }, testInfo) => {
+  test.skip(isMobile, 'importação coberta no PC')
+  await abrirApp(page)
+  const plano = { ...structuredClone(REFERENCIA), version: 1 }
+  const temas = plano.days.map(d => d.title)
+  ;[plano.days[0].date, plano.days[1].date] = [plano.days[1].date, plano.days[0].date]
+  const arquivo = testInfo.outputPath('fora-de-ordem.json')
+  fs.writeFileSync(arquivo, JSON.stringify(plano))
+  await page.locator('header').getByRole('button', { name: 'Importar' }).click()
+  await page.locator('.modal input[type="file"]').setInputFiles(arquivo)
+  await page.locator('.modal').getByRole('button', { name: 'Importar', exact: true }).click()
+  await expect.poll(async () => (await planoSalvo(page)).days.slice(0, 2).map(d => [d.date, d.title]))
+    .toEqual([['16/05 dom', temas[1]], ['17/05 seg', temas[0]]])
+})
